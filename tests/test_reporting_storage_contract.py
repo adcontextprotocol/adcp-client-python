@@ -85,7 +85,7 @@ def test_a_storage_release_of_an_older_contract_is_refused_with_the_fix() -> Non
     message = str(error)
     assert f"storage contract {REPORTING_STORAGE_CONTRACT}" in message
     assert "implements contract 1" in message
-    assert "Install adcp-reporting-storage>=0.2.0b25" in message
+    assert "Install adcp-reporting-storage>=0.2.0b32" in message
     assert 'run "python -m adcp migrate"' in message and "before starting" in message
 
 

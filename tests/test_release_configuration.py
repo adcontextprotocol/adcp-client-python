@@ -193,7 +193,7 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
 
     The floor is the minimum adcp release of the storage contract the package
     implements (``adcp_reporting_storage.contract``): on next that is
-    10.4.4 for adjustment breakdowns (contract 6). A floor
+    10.5.2 for adjustment breakdowns (contract 6). A floor
     below the contract lets an adcp of another contract install beside the
     storage and fail every reporting turn, as 10.0.0b4 did beside 0.2.0b0
     (#1763). The ceiling stays the next major (see RELEASING.md).
@@ -206,10 +206,12 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
         assert Version("10.2.1") not in requirement.specifier
         assert Version("10.3.0") not in requirement.specifier
         assert Version("10.4.1") not in requirement.specifier
-        assert Version("10.4.4") in requirement.specifier
+        assert Version("10.4.4") not in requirement.specifier
+        assert Version("10.5.1") not in requirement.specifier
+        assert Version("10.5.2") in requirement.specifier
         assert Version("11.0.0") not in requirement.specifier
         assert max(
             Version(spec.version) for spec in requirement.specifier if spec.operator == ">="
-        ) == Version("10.4.4")
+        ) == Version("10.5.2")
     else:
         assert re.search(r'"adcp>=9\.0\.0(?:b\d+)?,<10"', pyproject), "adcp range must be one major"

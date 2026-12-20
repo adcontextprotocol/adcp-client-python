@@ -19,9 +19,9 @@ integer on each side, bumped together whenever the shared layout changes:
 * **4** — ``data_through_precision`` on revisions (schema migration ``0011``). Shipped by
   adcp-reporting-storage 0.2.0b11 and 0.2.0b12.
 * **5** — materialized reporting-status walk headers and ordinal records
-  (schema migration ``0012``). Shipped by adcp-reporting-storage 0.2.0b13–0.2.0b24.
+  (schema migration ``0012``). Shipped by adcp-reporting-storage 0.2.0b13–0.2.0b31.
 * **6** — optional per-buy adjustment deltas (schema migration ``0013``).
-  Shipped by adcp-reporting-storage 0.2.0b25 and later.
+  Shipped by adcp-reporting-storage 0.2.0b32 and later.
 
 :func:`require_adcp_contract` runs when a PostgreSQL ledger store is built, so
 an incompatible pair fails at startup with the pair named and the fix spelled
@@ -38,14 +38,14 @@ __all__ = ["STORAGE_CONTRACT", "adcp_storage_contract", "require_adcp_contract"]
 #: The reporting storage contract this distribution's DDL and stores implement.
 STORAGE_CONTRACT = 6
 #: The minimum adcp distribution version supported with :data:`STORAGE_CONTRACT`.
-_FIRST_ADCP = "10.4.4"
+_FIRST_ADCP = "10.5.2"
 #: The last adcp-reporting-storage release of each earlier contract.
 _LAST_STORAGE = {
     1: "0.2.0b0",
     2: "0.2.0b4",
     3: "0.2.0b9",
     4: "0.2.0b12",
-    5: "0.2.0b24",
+    5: "0.2.0b31",
 }
 
 
