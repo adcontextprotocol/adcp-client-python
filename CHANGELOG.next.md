@@ -6,6 +6,20 @@
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 
+## [10.6.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.5.1...v10.6.0) (2026-12-20)
+
+
+### Features
+
+* **reporting:** settle not-owed coverage in Python producer ([#2095](https://github.com/adcontextprotocol/adcp-client-python/issues/2095)) ([20f4760](https://github.com/adcontextprotocol/adcp-client-python/commit/20f47609145efcbcfe471ba2824e9b8d1b7c8ec2))
+
+
+### Bug Fixes
+
+* **reporting-storage:** accept baselines completed by a concurrent worker ([#2157](https://github.com/adcontextprotocol/adcp-client-python/issues/2157)) ([f512342](https://github.com/adcontextprotocol/adcp-client-python/commit/f51234219cb46d7742b85bdfd6e29446a8c1b5b1))
+* **reporting-storage:** keep pool capacity available for exact revision reads ([#2156](https://github.com/adcontextprotocol/adcp-client-python/issues/2156)) ([9fd9229](https://github.com/adcontextprotocol/adcp-client-python/commit/9fd922921f7c47940fdfea756ed110859b885e95))
+* **reporting:** bound producer lock waits for latest-period closes ([#2151](https://github.com/adcontextprotocol/adcp-client-python/issues/2151)) ([368322a](https://github.com/adcontextprotocol/adcp-client-python/commit/368322a031bc08168eec9ef23fdba17502d26d2f))
+
 ## [10.5.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.5.0...v10.5.1) (2026-12-20)
 
 
