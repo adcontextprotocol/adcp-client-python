@@ -36,7 +36,7 @@ dependencies = [
     # The release PR sets this floor to the first adcp version of the storage
     # contract this package implements. The companion publish gate rejects a
     # mismatched pair; RELEASING.md orders the two releases of a contract bump.
-    "adcp>=10.4.1,<11",
+    "adcp>=10.6.0,<11",
     # RFC 8785 canonical JSON for row bodies and object keys; the same pin as adcp.
     "rfc8785>=0.1.4",
 ]
