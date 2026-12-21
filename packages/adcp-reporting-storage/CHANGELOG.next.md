@@ -12,6 +12,13 @@
 * **reporting-storage:** Defer PostgreSQL deadline sweeps after bounded retries on a busy account. Report deferrals and the age of the oldest due checkpoint, including leased work.
 * **reporting-storage:** Batch PostgreSQL checkpoint updates so projection and deadline sweeps spend less time holding the account lock while producers and consumer status writers wait.
 
+## [0.2.0-beta.34](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.33...adcp-reporting-storage-v0.2.0-beta.34) (2026-12-21)
+
+
+### Bug Fixes
+
+* **reporting-storage:** reuse projected scopes when loading status checkpoints ([#2161](https://github.com/adcontextprotocol/adcp-client-python/issues/2161)) ([a6c932a](https://github.com/adcontextprotocol/adcp-client-python/commit/a6c932a7ac72f468388d18c3e5c6c1da03fb023d))
+
 ## [0.2.0-beta.33](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.32...adcp-reporting-storage-v0.2.0-beta.33) (2026-12-20)
 
 
