@@ -250,39 +250,50 @@ async def _enqueue_on(connection: Any, event: ReportingDomainEvent) -> None:
     )
 
 
-def _scope_checkpoint(row: Any) -> tuple[ReportingStatusScope, StatusCheckpoint | None]:
-    scope = decode_status_scope(_decoded_json(row[0]))
+def _checkpoint_for_scope(scope: ReportingStatusScope, row: Any) -> StatusCheckpoint | None:
     if not row[-1]:
-        return scope, None
+        return None
     values = list(row[1:-1])
     values[2] = _decoded_json(values[2])
-    return scope, StatusCheckpoint(scope, *values)
+    return StatusCheckpoint(scope, *values)
 
 
 def _checkpoint(row: Any) -> StatusCheckpoint | None:
     if row is None:
         return None
-    return _scope_checkpoint(row)[1]
+    return _checkpoint_for_scope(decode_status_scope(_decoded_json(row[0])), row)
 
 
 def _checkpoints_from_rows(rows: tuple[Any, ...]) -> tuple[StatusCheckpoint | None, ...]:
-    return tuple(_scope_checkpoint(row)[1] for row in rows)
+    return tuple(_checkpoint(row) for row in rows)
 
 
 def _status_scope_input(
     snapshot: ReportingStatusSnapshot, checkpoint_rows: tuple[Any, ...]
 ) -> tuple[tuple[ReportingStatusScope, ...], tuple[StatusCheckpoint | None, ...]]:
-    stored = tuple(_scope_checkpoint(row) for row in checkpoint_rows)
-    by_key = {scope.checkpoint_key: checkpoint for scope, checkpoint in stored}
-    scopes = tuple(
-        sorted(
-            {
-                *(scope for scope, _checkpoint in stored),
-                *projection_scopes(snapshot),
-            },
-            key=lambda scope: scope.checkpoint_key,
-        )
+    projected = projection_scopes(snapshot)
+    checkpoints = []
+    for scope, row in zip(projected, checkpoint_rows, strict=False):
+        if _decoded_json(row[0]) != ledger_asdict(scope):
+            break
+        checkpoints.append(_checkpoint_for_scope(scope, row))
+    matched = len(checkpoints)
+    if matched == len(projected) == len(checkpoint_rows):
+        return projected, tuple(checkpoints)
+
+    by_key = {projected[i].checkpoint_key: checkpoint for i, checkpoint in enumerate(checkpoints)}
+    combined = set(projected)
+    remaining = (
+        {json.dumps(ledger_asdict(scope), sort_keys=True): scope for scope in projected[matched:]}
+        if matched < len(checkpoint_rows)
+        else {}
     )
+    for row in checkpoint_rows[matched:]:
+        value = _decoded_json(row[0])
+        scope = remaining.get(json.dumps(value, sort_keys=True)) or decode_status_scope(value)
+        combined.add(scope)
+        by_key[scope.checkpoint_key] = _checkpoint_for_scope(scope, row)
+    scopes = tuple(sorted(combined, key=lambda scope: scope.checkpoint_key))
     return scopes, tuple(by_key.get(scope.checkpoint_key) for scope in scopes)
 
 

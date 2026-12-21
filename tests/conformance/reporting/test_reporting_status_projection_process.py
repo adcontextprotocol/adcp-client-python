@@ -533,6 +533,40 @@ async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
     assert max(lag_seconds) < 0.25
 
 
+@pytest.mark.parametrize("reverse_rows", [False, True])
+def test_scope_input_reuses_projected_scopes_for_matching_checkpoints(
+    monkeypatch: pytest.MonkeyPatch,
+    reverse_rows: bool,
+) -> None:
+    config = configuration()
+    snapshot = ReportingStatusSnapshot("acct_a", NOW, (config,), (obligation_for(config),))
+    expected = projection_scopes(snapshot)
+    rows = tuple(_checkpoint_row(scope) for scope in expected)
+    stored = status_pg._checkpoints_from_rows(rows)
+    if reverse_rows:
+        rows = rows[::-1]
+    monkeypatch.setattr(status_pg, "projection_scopes", lambda snapshot: expected)
+
+    scopes, checkpoints = status_pg._status_scope_input(snapshot, rows)
+
+    assert checkpoints == stored
+    for projected, scope, checkpoint in zip(expected, scopes, checkpoints, strict=True):
+        assert scope is projected
+        assert checkpoint is not None and checkpoint.scope is projected
+
+
+def test_scope_input_preserves_distinct_scopes_with_the_same_checkpoint_key() -> None:
+    snapshot = ReportingStatusSnapshot("acct_a", NOW, (configuration(),))
+    (projected,) = projection_scopes(snapshot)
+    stored = replace(projected, feed_purpose="billing")
+    assert projected.checkpoint_key == stored.checkpoint_key
+
+    scopes, checkpoints = status_pg._status_scope_input(snapshot, (_checkpoint_row(stored),))
+
+    assert set(scopes) == {projected, stored}
+    assert all(checkpoint is not None and checkpoint.scope == stored for checkpoint in checkpoints)
+
+
 @pytest.mark.asyncio
 async def test_projection_worker_restarts_after_child_exit(tmp_path: Path) -> None:
     worker_pid = await status_projection_worker.run_status_projection(
