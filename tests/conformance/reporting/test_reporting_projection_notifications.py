@@ -79,7 +79,7 @@ def _slow_once(monkeypatch, module, name, *, release: Event | None = None):
     original = getattr(module, name)
     paused = False
 
-    def slow(*args, **kwargs):
+    def pause():
         nonlocal paused
         if not paused:
             paused = True
@@ -88,9 +88,16 @@ def _slow_once(monkeypatch, module, name, *, release: Event | None = None):
                 time.sleep(0.75)
             else:
                 assert release.wait(5)
+
+    def slow(*args, **kwargs):
+        pause()
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(module, name, slow)
+    async def slow_async(*args, **kwargs):
+        await asyncio.to_thread(pause)
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, slow_async if asyncio.iscoroutinefunction(original) else slow)
     return entered
 
 
@@ -153,7 +160,7 @@ async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
         await h.projection.activate(account_id=account)
         await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
         held = _measure_account_locks(monkeypatch, h.projection)
-        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary_in_worker")
 
         projection = asyncio.create_task(h.projection.project_one(account_id=account))
         await _wait_for_projection_work(entered, projection)
@@ -217,7 +224,7 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         async with h.projection._transaction(account) as connection:
             assert await h.projection._held_on(connection, lease)
         held = _measure_account_locks(monkeypatch, h.projection)
-        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary_in_worker")
 
         projection = asyncio.create_task(h.projection.complete_due(lease))
         await _wait_for_projection_work(entered, projection)

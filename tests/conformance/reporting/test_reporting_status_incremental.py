@@ -14,12 +14,14 @@ from adcp_reporting_storage.outbox.status_pg import (
 )
 
 from adcp.reporting.ledger import ReportingScheduleSpec, derive_period
+from adcp.reporting.ledger.models import ledger_asdict
 from adcp.reporting.ledger.notification_models import ReportingStatusDirty, ReportingStatusEvidence
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionInput,
     project_status_scope,
+    projection_scopes,
 )
 from adcp.reporting.outbox import ReportingStatusScope, ReportingStatusSweeper
 from adcp.reporting.outbox.status import advance_checkpoint
@@ -152,10 +154,14 @@ async def test_changed_and_due_scopes_share_a_boundary_and_missing_evidence_rebu
         target.generation_key,
         due.generation_key,
     ]
-    assert len(_compare_to_full(replace(boundary, dirty=()))) == len(boundary.scopes)
+    assert len(_compare_to_full(replace(boundary, dirty=()))) == len(
+        projection_scopes(boundary.snapshot)
+    )
     (change,) = boundary.dirty
     unrelated = replace(change, scope=replace(change.scope, generation_key=future.generation_key))
-    assert len(_compare_to_full(replace(boundary, dirty=(unrelated,)))) == len(boundary.scopes)
+    assert len(_compare_to_full(replace(boundary, dirty=(unrelated,)))) == len(
+        projection_scopes(boundary.snapshot)
+    )
 
 
 def test_retention_tracks_full_periods_and_expires_the_first_missing_close():
@@ -277,7 +283,7 @@ async def test_unscoped_change_forces_full_projection(store):
     )
     boundary = await status._boundary_input("acct_a")
     assert boundary is not None
-    assert len(_compare_to_full(boundary)) == len(boundary.scopes) == 2
+    assert len(_compare_to_full(boundary)) == len(projection_scopes(boundary.snapshot)) == 2
 
 
 @pytest.mark.parametrize("change", [False, True])
@@ -291,9 +297,27 @@ def test_staging_size_projection_cpu_and_scope_count(record_property, change):
             source_sequence=initial.cursor,
             baseline=True,
         )[0]
-        for scope in initial.scopes
+        for scope in projection_scopes(initial.snapshot)
     )
-    tick = replace(initial, checkpoints=checkpoints, baseline=False, requires_no_boundary=True)
+    rows = tuple(
+        (
+            ledger_asdict(c.scope),
+            c.fingerprint,
+            c.generation,
+            c.snapshot,
+            c.next_due_at,
+            c.source_sequence,
+            c.baseline,
+            c.publishable,
+            c.lease_token,
+            c.lease_expires_at,
+            c.selector_semantics_version,
+            c.selector_writer_floor,
+            True,
+        )
+        for c in checkpoints
+    )
+    tick = replace(initial, checkpoint_rows=rows, baseline=False, requires_no_boundary=True)
     if change:
         owner = tick.snapshot.obligations[0]
         revision, _ = revision_for(owner)

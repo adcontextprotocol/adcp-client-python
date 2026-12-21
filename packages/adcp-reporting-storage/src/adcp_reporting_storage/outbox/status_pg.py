@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 from asyncio import sleep, to_thread
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -352,8 +352,7 @@ class _StatusBoundaryInput:
     through: int
     snapshot: ReportingStatusSnapshot
     persisted: ReportingStatusSnapshot
-    scopes: tuple[ReportingStatusScope, ...]
-    checkpoints: tuple[StatusCheckpoint | None, ...]
+    checkpoint_rows: tuple[tuple[Any, ...], ...]
     fired_at: datetime
     revision_transition: StatusRevisionTransition | None
     rebuilding: bool = False
@@ -370,8 +369,6 @@ class _StatusBoundaryInput:
 class _StatusProjectionTargets:
     configurations: tuple[ReportingConfiguration, ...]
     obligations: tuple[ReportingObligationRecord, ...]
-    scopes: tuple[ReportingStatusScope, ...]
-    checkpoints: tuple[StatusCheckpoint | None, ...]
 
 
 @deferred_adapter
@@ -382,6 +379,7 @@ def _targets_adapter() -> TypeAdapter[_StatusProjectionTargets]:
 @dataclass(frozen=True)
 class _StatusBoundaryChanges:
     lifecycle_writes: ReportingStatusSnapshot
+    missing: tuple[tuple[Any, ...], ...]
     checkpoint_batches: tuple[tuple[str, int], ...]
     events: tuple[ReportingDomainEvent | None, ...]
     replay_storage: str
@@ -401,8 +399,6 @@ class _StatusProjectionRequest:
         targets = _StatusProjectionTargets(
             value.snapshot.configurations,
             value.snapshot.obligations,
-            value.scopes,
-            value.checkpoints,
         )
         persisted = value.persisted
         lifecycle_state = ReportingStatusSnapshot(
@@ -415,8 +411,6 @@ class _StatusProjectionRequest:
             value,
             snapshot=replace(value.snapshot, configurations=(), obligations=()),
             persisted=lifecycle_state,
-            scopes=(),
-            checkpoints=(),
         )
         return type(self), (evidence, to_json(targets))
 
@@ -431,8 +425,6 @@ class _StatusProjectionRequest:
                     configurations=targets.configurations,
                     obligations=targets.obligations,
                 ),
-                scopes=targets.scopes,
-                checkpoints=targets.checkpoints,
             )
         return _project_status_changes(value, escalation)
 
@@ -443,8 +435,8 @@ class _PreparedStatusBoundary:
     through: int
     snapshot: ReportingStatusSnapshot
     lifecycle_writes: ReportingStatusSnapshot
-    checkpoints_before: tuple[StatusCheckpoint | None, ...]
-    missing: tuple[ReportingStatusScope, ...]
+    checkpoints_before: tuple[tuple[Any, ...], ...]
+    missing: tuple[tuple[Any, ...], ...]
     checkpoint_batches: tuple[tuple[str, int], ...]
     events: tuple[ReportingDomainEvent | None, ...]
     enqueue: bool
@@ -452,6 +444,19 @@ class _PreparedStatusBoundary:
     rebuilding: bool
     complete_rebuild: bool
     requires_no_boundary: bool
+
+    def checkpoints_match(self, rows: tuple[tuple[Any, ...], ...]) -> bool:
+        if len(rows) != len(self.events):
+            return False
+        if not self.missing:
+            return rows == self.checkpoints_before
+        return tuple(row for row in rows if row[-1]) == tuple(
+            row for row in self.checkpoints_before if row[-1]
+        )
+
+
+def _placeholder(scope: ReportingStatusScope) -> tuple[Any, ...]:
+    return (*scope.checkpoint_key, json.dumps(ledger_asdict(scope)), "0" * 64)
 
 
 _CHECKPOINT_BATCH_SIZE = 256
@@ -530,6 +535,8 @@ def _changed_obligations(
 
 def _affected_scopes(
     value: _StatusBoundaryInput,
+    scopes: tuple[ReportingStatusScope, ...],
+    checkpoints: tuple[StatusCheckpoint | None, ...],
 ) -> set[ReportingStatusScope] | None:
     if (
         value.baseline
@@ -581,7 +588,7 @@ def _affected_scopes(
         obligations.update(affected)
 
     selected: set[ReportingStatusScope] = set()
-    for scope, previous in zip(value.scopes, value.checkpoints, strict=True):
+    for scope, previous in zip(scopes, checkpoints, strict=True):
         if previous is not None and (
             previous.source_sequence != value.cursor or previous.scope != scope
         ):
@@ -642,9 +649,13 @@ def _project_status_changes(
         or persisted_scopes.get(issue.issue_id) != scopes.get(issue.issue_id)
     )
     lifecycle_write_ids = {issue.issue_id for issue in lifecycle_writes}
-    selected = None if lifecycle_writes else _affected_scopes(value)
+    targets, checkpoints = _status_scope_input(value.snapshot, value.checkpoint_rows)
+    selected = None if lifecycle_writes else _affected_scopes(value, targets, checkpoints)
+    missing = []
     advanced: list[tuple[StatusCheckpoint, ReportingDomainEvent | None]] = []
-    for scope, checkpoint in zip(value.scopes, value.checkpoints, strict=True):
+    for scope, checkpoint in zip(targets, checkpoints, strict=True):
+        if checkpoint is None:
+            missing.append(_placeholder(scope))
         if selected is not None and scope not in selected and checkpoint is not None:
             advanced.append((replace(checkpoint, source_sequence=value.through), None))
             continue
@@ -678,6 +689,7 @@ def _project_status_changes(
                 if issue_id in lifecycle_write_ids
             ),
         ),
+        tuple(missing),
         _checkpoint_batches(tuple(item[0] for item in advanced)),
         tuple(item[1] for item in advanced),
         _replay_storage(snapshot),
@@ -692,12 +704,8 @@ def _assemble_status_boundary(
         value.through,
         value.snapshot,
         changes.lifecycle_writes,
-        value.checkpoints,
-        tuple(
-            scope
-            for scope, previous in zip(value.scopes, value.checkpoints, strict=True)
-            if previous is None
-        ),
+        value.checkpoint_rows,
+        changes.missing,
         changes.checkpoint_batches,
         changes.events,
         value.enqueue,
@@ -913,29 +921,27 @@ class PgStatusNotificationStore:
 
     async def _lock_scopes_on(self, connection: Any, snapshot: ReportingStatusSnapshot) -> None:
         await self._lock_prepared_scopes_on(
-            connection, snapshot.account_id, projection_scopes(snapshot)
+            connection,
+            snapshot.account_id,
+            (_placeholder(scope) for scope in projection_scopes(snapshot)),
         )
 
     async def _lock_prepared_scopes_on(
         self,
         connection: Any,
         account_id: str,
-        scopes: tuple[ReportingStatusScope, ...],
+        placeholders: Iterable[tuple[Any, ...]],
     ) -> None:
         # Insert placeholders before allocating random IDs. New and existing
         # typed scopes have exactly the same row-lock/notification boundary.
-        for scope in scopes:
+        for placeholder in placeholders:
             await connection.execute(
                 f"INSERT INTO reporting_status_scope_checkpoints ({_KEY}, scope,"  # nosec B608
                 " fingerprint, snapshot, source_sequence, baseline, publishable,"
                 " selector_writer_floor) VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,"
                 ' \'{"health":"waiting"}\',0,FALSE,FALSE,2)'
                 f" ON CONFLICT ({_KEY}) DO NOTHING",  # nosec B608
-                (
-                    *scope.checkpoint_key,
-                    json.dumps(ledger_asdict(scope)),
-                    "0" * 64,
-                ),
+                placeholder,
             )
         await (
             await connection.execute(
@@ -1236,7 +1242,7 @@ class PgStatusNotificationStore:
 
     async def _checkpoint_input_on(
         self, connection: Any, snapshot: ReportingStatusSnapshot
-    ) -> tuple[tuple[ReportingStatusScope, ...], tuple[StatusCheckpoint | None, ...]]:
+    ) -> tuple[tuple[Any, ...], ...]:
         checkpoint_rows = await (
             await connection.execute(
                 f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
@@ -1244,7 +1250,7 @@ class PgStatusNotificationStore:
                 (snapshot.account_id,),
             )
         ).fetchall()
-        return await to_thread(_status_scope_input, snapshot, tuple(checkpoint_rows))
+        return tuple(checkpoint_rows)
 
     async def _boundary_input(self, account_id: str) -> _StatusBoundaryInput | None:
         async with (
@@ -1315,15 +1321,14 @@ class PgStatusNotificationStore:
                 through = int(row[1])
                 dirty = await to_thread(_dirty_from_text, tuple(item[0] for item in dirty_rows))
                 complete_rebuild = False
-            scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
+            checkpoint_rows = await self._checkpoint_input_on(connection, snapshot)
             fired_at = await database_now(connection, self.ledger._clock)
         return _StatusBoundaryInput(
             cursor,
             through,
             snapshot,
             persisted,
-            scopes,
-            checkpoints,
+            checkpoint_rows,
             fired_at,
             revision_transition_from_dirty(snapshot, dirty),
             rebuilding,
@@ -1376,15 +1381,14 @@ class PgStatusNotificationStore:
             if due is None or due[0] is None:
                 return None
             snapshot = replace(snapshot, as_of=due[0].astimezone(timezone.utc))
-            scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
+            checkpoint_rows = await self._checkpoint_input_on(connection, snapshot)
             fired_at = await database_now(connection, self.ledger._clock)
         return _StatusBoundaryInput(
             cursor,
             cursor,
             snapshot,
             persisted,
-            scopes,
-            checkpoints,
+            checkpoint_rows,
             fired_at,
             None,
             requires_no_boundary=True,
@@ -1461,14 +1465,8 @@ class PgStatusNotificationStore:
     ) -> int | None:
         """Write a prepared status fanout if its checkpoints still match."""
         await self._lock_prepared_scopes_on(connection, value.snapshot.account_id, value.missing)
-        rows = await (
-            await connection.execute(
-                f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
-                f" WHERE account_id=%s ORDER BY {_KEY}",
-                (value.snapshot.account_id,),
-            )
-        ).fetchall()
-        if await to_thread(_checkpoints_from_rows, tuple(rows)) != value.checkpoints_before:
+        rows = await self._checkpoint_input_on(connection, value.snapshot)
+        if not value.checkpoints_match(rows):
             return None
         await persist_replay_lifecycles_on(self.ledger, connection, value.lifecycle_writes)
         for batch, expected in value.checkpoint_batches:

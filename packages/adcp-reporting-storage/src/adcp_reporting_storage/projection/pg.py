@@ -44,7 +44,8 @@ from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
     _DeferredAccountLock,
     _enqueue_on,
-    _prepare_status_boundary,
+    _placeholder,
+    _prepare_status_boundary_in_worker,
     _PreparedStatusBoundary,
     _readiness_read,
     _StatusBoundaryInput,
@@ -504,7 +505,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             account_id=snapshot.account_id,
             as_of=snapshot.as_of,
         )
-        scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
+        checkpoint_rows = await self._checkpoint_input_on(connection, snapshot)
         transition = (
             revision_transition_from_snapshots(
                 previous.core,
@@ -519,8 +520,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             int(state[3]) + cursor,
             snapshot,
             persisted,
-            scopes,
-            checkpoints,
+            checkpoint_rows,
             await database_now(connection, self.ledger._clock),
             transition,
             reconciliation=value.reconciliation,
@@ -737,7 +737,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await self._lock_prepared_scopes_on(
                 connection,
                 account_id,
-                tuple(step.checkpoint.scope for step in prepared.steps),
+                (_placeholder(step.checkpoint.scope) for step in prepared.steps),
             )
             for step in prepared.steps:
                 key = checkpoint_key(step.checkpoint)
@@ -826,7 +826,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 value.state,
                 value.cursor,
                 value.value,
-                await asyncio.to_thread(_prepare_status_boundary, value.status, self.escalation),
+                await _prepare_status_boundary_in_worker(value.status, self.escalation),
             )
             committed = await self._commit_projection(prepared, activation=activation)
             if committed is not None:
@@ -871,7 +871,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 value.state,
                 value.cursor,
                 value.value,
-                await asyncio.to_thread(_prepare_status_boundary, value.status, self.escalation),
+                await _prepare_status_boundary_in_worker(value.status, self.escalation),
             )
             committed = await self._commit_projection(prepared, lease=lease)
             if committed is not None:
