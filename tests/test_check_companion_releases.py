@@ -169,7 +169,7 @@ def test_without_a_built_distribution_only_the_range_is_checked() -> None:
     assert runner.commands == []
 
 
-def _storage_wheel(path: Path, requirement: str) -> Path:
+def _storage_wheel(path: Path, requirement: str, contract: int | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w") as wheel:
         wheel.writestr(
@@ -177,6 +177,8 @@ def _storage_wheel(path: Path, requirement: str) -> Path:
             "Metadata-Version: 2.1\nName: adcp-reporting-storage\nVersion: 0.2.0b1\n"
             f"Requires-Dist: {requirement}\nRequires-Dist: psycopg>=3; extra == 'pg'\n",
         )
+        if contract is not None:
+            wheel.writestr(gate.STORAGE_CONTRACT_MODULE, f"STORAGE_CONTRACT = {contract}\n")
     return path
 
 
@@ -296,28 +298,190 @@ def test_an_unpublished_floor_without_a_same_commit_adcp_is_refused(
 @pytest.mark.parametrize(
     ("filename", "version", "name"),
     [
-        ("adcp-10.0.0b25-py3-none-any.whl", "10.0.0b25", "adcp"),
         ("adcp-10.0.0b23-py3-none-any.whl", "10.0.0b23", "adcp"),
+        ("adcp-11.0.0-py3-none-any.whl", "11.0.0", "adcp"),
         (
             "adcp_reporting_storage-10.0.0b24-py3-none-any.whl",
             "10.0.0b24",
             "adcp-reporting-storage",
         ),
     ],
-    ids=["newer-commit", "older-commit", "not-adcp"],
+    ids=["older-commit", "outside-the-range", "not-adcp"],
 )
-def test_a_same_commit_wheel_that_is_not_the_floor_is_refused(
+def test_a_same_commit_wheel_the_requirement_does_not_accept_is_refused(
     tmp_path: Path, filename: str, version: str, name: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     dist = _storage_wheel(
-        tmp_path / "adcp_reporting_storage-0.2.0b5-py3-none-any.whl", "adcp<11,>=10.0.0b24"
+        tmp_path / "adcp_reporting_storage-0.2.0b5-py3-none-any.whl", "adcp<11,>=10.0.0b24", 3
     )
     adcp = _adcp_wheel(tmp_path / filename, version, name)
     fetch = _fetch({}, adcp={"10.0.0b23": False})
     runner = _Runner()
-    assert gate.main(_storage_gate(dist, "--adcp-dist", str(adcp)), fetch=fetch, run=runner) == 1
+    sources = _ReleaseSources({"10.0.0b24": 3})
+    args = _storage_gate(dist, "--adcp-dist", str(adcp))
+    assert gate.main(args, fetch=fetch, run=runner, release_source=sources) == 1
     assert runner.commands == []
+    assert sources.asked == []
     assert "is not published" in capsys.readouterr().err
+
+
+# -- a later adcp release PR merged before the storage of its contract (#2160) --
+
+
+class _ReleaseSources:
+    """Fake release tags: the storage contract each tagged adcp version declares."""
+
+    def __init__(self, contracts: dict[str, int | None]) -> None:
+        self.contracts = {Version(version): value for version, value in contracts.items()}
+        self.asked: list[tuple[Version, str]] = []
+
+    def __call__(self, version: Version, path: str) -> str | None:
+        self.asked.append((version, path))
+        if version not in self.contracts:
+            return None  # no release tag
+        contract = self.contracts[version]
+        if contract is None:
+            return '"""predates the declaration"""\n'
+        return (
+            f"__all__ = ['REPORTING_STORAGE_CONTRACT']\n\nREPORTING_STORAGE_CONTRACT = {contract}\n"
+        )
+
+
+def test_a_later_same_commit_adcp_is_smoked_when_the_floor_declares_the_contract(
+    tmp_path: Path,
+) -> None:
+    """adcp 10.6.1 merged before any storage of contract 6 published: b35 still releases."""
+    dist = _storage_wheel(
+        tmp_path / "adcp_reporting_storage-0.2.0b35-py3-none-any.whl", "adcp<11,>=10.6.0", 6
+    )
+    adcp = _adcp_wheel(tmp_path / "adcp-10.6.1-py3-none-any.whl", "10.6.1")
+    fetch = _fetch({}, adcp={"10.5.1": False})
+    runner = _Runner()
+    sources = _ReleaseSources({"10.5.1": 5, "10.6.0": 6})
+    args = _storage_gate(dist, "--adcp-dist", str(adcp))
+    assert gate.main(args, fetch=fetch, run=runner, release_source=sources) == 0
+    assert sources.asked == [(Version("10.6.0"), gate.ADCP_CONTRACT_SOURCE)]
+    assert runner.smoked() == 1
+    assert runner.installed() == [str(adcp), f"{dist}[pg]"]
+
+
+def test_the_same_commit_floor_never_reads_a_release_tag(tmp_path: Path) -> None:
+    dist = _storage_wheel(
+        tmp_path / "adcp_reporting_storage-0.2.0b33-py3-none-any.whl", "adcp<11,>=10.6.0", 6
+    )
+    adcp = _adcp_wheel(tmp_path / "adcp-10.6.0-py3-none-any.whl", "10.6.0")
+    sources = _ReleaseSources({})
+    args = _storage_gate(dist, "--adcp-dist", str(adcp))
+    fetch = _fetch({}, adcp={"10.5.1": False})
+    assert gate.main(args, fetch=fetch, run=_Runner(), release_source=sources) == 0
+    assert sources.asked == []
+
+
+@pytest.mark.parametrize(
+    ("tags", "contract", "expected"),
+    [
+        ({"10.6.0": 5}, 6, "declares storage contract 5"),
+        ({}, 6, "no adcp 10.6.0 release tag declares a storage contract"),
+        ({"10.6.0": None}, 6, "no adcp 10.6.0 release tag declares a storage contract"),
+        ({"10.6.0": 6}, None, "declares no storage contract"),
+    ],
+    ids=["floor-of-an-older-contract", "untagged-floor", "undeclared-floor", "undeclared-storage"],
+)
+def test_a_later_same_commit_adcp_needs_a_floor_of_the_storage_contract(
+    tmp_path: Path,
+    tags: dict[str, int | None],
+    contract: int | None,
+    expected: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A floor below the contract's first adcp is refused, though the later wheel would pass."""
+    dist = _storage_wheel(
+        tmp_path / "adcp_reporting_storage-0.2.0b35-py3-none-any.whl",
+        "adcp<11,>=10.6.0",
+        contract,
+    )
+    adcp = _adcp_wheel(tmp_path / "adcp-10.6.1-py3-none-any.whl", "10.6.1")
+    runner = _Runner()
+    args = _storage_gate(dist, "--adcp-dist", str(adcp))
+    fetch = _fetch({}, adcp={"10.5.1": False})
+    assert gate.main(args, fetch=fetch, run=runner, release_source=_ReleaseSources(tags)) == 1
+    assert runner.commands == []
+    err = capsys.readouterr().err
+    assert "is not published" in err
+    assert expected in err
+
+
+def test_a_later_same_commit_adcp_that_fails_the_smoke_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A later adcp of a newer contract than the floor's is caught by the smoke."""
+    dist = _storage_wheel(
+        tmp_path / "adcp_reporting_storage-0.2.0b35-py3-none-any.whl", "adcp<11,>=10.6.0", 6
+    )
+    adcp = _adcp_wheel(tmp_path / "adcp-10.7.0-py3-none-any.whl", "10.7.0")
+    args = _storage_gate(dist, "--adcp-dist", str(adcp))
+    fetch = _fetch({}, adcp={"10.5.1": False})
+    sources = _ReleaseSources({"10.6.0": 6})
+    assert gate.main(args, fetch=fetch, run=_Runner(1), release_source=sources) == 1
+    assert "does not work with adcp 10.7.0" in capsys.readouterr().err
+
+
+def test_release_sources_are_read_at_the_tag_of_the_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tags are matched by version, so ``v10.0.0-beta.24`` is the tag of 10.0.0b24."""
+    commands: list[list[str]] = []
+
+    def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        if command[:2] == ["git", "tag"]:
+            tags = "v9.4.0\nv10.0.0-beta.24\nvnext\nv10.6.0\n"
+            return subprocess.CompletedProcess(command, 0, tags, "")
+        if command[-1].startswith("v10.0.0-beta.24:"):
+            return subprocess.CompletedProcess(command, 0, "REPORTING_STORAGE_CONTRACT = 3\n", "")
+        return subprocess.CompletedProcess(command, 128, "", "fatal: path not in tag")
+
+    monkeypatch.setattr(gate, "_run", run)
+    path = gate.ADCP_CONTRACT_SOURCE
+    assert gate._git_release_source(Version("10.0.0b24"), path) == (
+        "REPORTING_STORAGE_CONTRACT = 3\n"
+    )
+    assert commands[-1] == ["git", "show", f"v10.0.0-beta.24:{path}"]
+    assert gate._git_release_source(Version("10.6.0"), path) is None  # path absent at the tag
+    assert gate._git_release_source(Version("10.6.1"), path) is None  # no such tag
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("STORAGE_CONTRACT = 6\n", 6),
+        ("from typing import Final\nSTORAGE_CONTRACT: Final = 7\n", 7),
+        ("OTHER = 1\n", None),
+        ("STORAGE_CONTRACT = '6'\n", None),
+        ("STORAGE_CONTRACT = True\n", None),
+        ("STORAGE_CONTRACT = (\n", None),
+        (None, None),
+    ],
+    ids=["assign", "annotated", "absent", "not-an-int", "bool", "syntax-error", "no-source"],
+)
+def test_declared_contracts_are_read_without_importing(
+    source: str | None, expected: int | None
+) -> None:
+    assert gate.declared_int(source, "STORAGE_CONTRACT") == expected
+
+
+def test_both_packages_declare_contracts_the_gate_can_read() -> None:
+    """The static reads above must see what the packages export at runtime."""
+    from adcp.reporting.ledger.storage_contract import REPORTING_STORAGE_CONTRACT
+
+    root = Path(__file__).resolve().parents[1]
+    adcp_source = (root / gate.ADCP_CONTRACT_SOURCE).read_text(encoding="utf-8")
+    assert gate.declared_int(adcp_source, "REPORTING_STORAGE_CONTRACT") == (
+        REPORTING_STORAGE_CONTRACT
+    )
+    storage_source = root / "packages/adcp-reporting-storage/src" / gate.STORAGE_CONTRACT_MODULE
+    storage = gate.declared_int(storage_source.read_text(encoding="utf-8"), "STORAGE_CONTRACT")
+    assert storage == REPORTING_STORAGE_CONTRACT
 
 
 def test_a_yanked_floor_is_not_released_again(tmp_path: Path) -> None:
