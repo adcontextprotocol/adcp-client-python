@@ -133,12 +133,15 @@ so that merges in either direction never change the other line's release flow:
   2. Merge the `adcp` release PR. Its publish fails at the companion gate (no
      published storage implements the new contract); leave that run.
   3. Merge the storage release PR. Its publish smokes the storage wheel with
-     that commit's `adcp` wheel and publishes the storage release. The storage
-     publish also waits for green branch CI at its release commit; when CI
-     failed there, re-run the failed CI jobs, then re-run the storage publish.
+     that commit's `adcp` wheel and publishes the storage release.
   4. Re-run the failed `adcp` publish (`gh run rerun <run-id> --failed`), or
      let the next `adcp` release publish. The gate now finds the published
      storage of its contract and smokes the pair.
+
+  Every publish, of either package, also waits for green branch CI at its
+  release commit. When CI failed there, re-run the failed CI jobs; a publish
+  still waiting picks the green run up, and one that already gave up is re-run
+  with `gh run rerun <run-id> --failed`.
 
 One-time setup: add `next` to the `release-publish` environment's deployment
 branches (GitHub Settings → Environments). The PyPI Trusted Publisher needs no

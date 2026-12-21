@@ -122,6 +122,7 @@ def declared_int(source: str | None, name: str) -> int | None:
         module = ast.parse(source)
     except SyntaxError:
         return None
+    found = None
     for node in module.body:
         if isinstance(node, ast.Assign):
             targets, value = node.targets, node.value
@@ -130,9 +131,10 @@ def declared_int(source: str | None, name: str) -> int | None:
         else:
             continue
         named = any(isinstance(target, ast.Name) and target.id == name for target in targets)
-        if named and isinstance(value, ast.Constant) and type(value.value) is int:
-            return value.value
-    return None
+        if named:  # the last top-level assignment wins, as on import
+            literal = isinstance(value, ast.Constant) and type(value.value) is int
+            found = value.value if literal else None
+    return found
 
 
 def _adcp_requirement(requires_dist: list[str] | None) -> Requirement | None:
@@ -379,12 +381,14 @@ def _gate_unreleased_floor(
         or built < floor
         or not requirement.specifier.contains(built, prereleases=True)
     ):
-        found = f"adcp {built}" if built else f"{adcp_distribution.name}, not an adcp wheel"
+        if built is None:
+            found = f"{adcp_distribution.name}, which is not an adcp wheel"
+        else:
+            found = f"adcp {built}, which its requirement does not accept"
         print(
-            f"{unpublished}, and the adcp wheel built from this release commit is {found}, "
-            "which its requirement does not accept. Release the storage package from a commit "
-            "whose adcp version is its floor or later, or move the floor to the first adcp of "
-            "its storage contract.",
+            f"{unpublished}, and the adcp wheel built from this release commit is {found}. "
+            "Release the storage package from a commit whose adcp version is its floor or "
+            "later, or move the floor to the first adcp of its storage contract.",
             file=sys.stderr,
         )
         return 1
@@ -402,7 +406,7 @@ def _gate_unreleased_floor(
             floor_declares = (
                 f"the adcp {floor} release tag declares storage contract {declared}"
                 if declared is not None
-                else f"no adcp {floor} release tag declares a storage contract"
+                else f"no adcp {floor} release tag with a storage contract declaration was found"
             )
             storage_implements = (
                 f"implements contract {implemented}"

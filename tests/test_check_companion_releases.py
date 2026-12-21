@@ -381,8 +381,8 @@ def test_the_same_commit_floor_never_reads_a_release_tag(tmp_path: Path) -> None
     ("tags", "contract", "expected"),
     [
         ({"10.6.0": 5}, 6, "declares storage contract 5"),
-        ({}, 6, "no adcp 10.6.0 release tag declares a storage contract"),
-        ({"10.6.0": None}, 6, "no adcp 10.6.0 release tag declares a storage contract"),
+        ({}, 6, "no adcp 10.6.0 release tag with a storage contract declaration"),
+        ({"10.6.0": None}, 6, "no adcp 10.6.0 release tag with a storage contract declaration"),
         ({"10.6.0": 6}, None, "declares no storage contract"),
     ],
     ids=["floor-of-an-older-contract", "untagged-floor", "undeclared-floor", "undeclared-storage"],
@@ -456,13 +456,25 @@ def test_release_sources_are_read_at_the_tag_of_the_version(
     [
         ("STORAGE_CONTRACT = 6\n", 6),
         ("from typing import Final\nSTORAGE_CONTRACT: Final = 7\n", 7),
+        ("STORAGE_CONTRACT = 5\nSTORAGE_CONTRACT = 6\n", 6),
+        ("STORAGE_CONTRACT = 6\nSTORAGE_CONTRACT = compute()\n", None),
         ("OTHER = 1\n", None),
         ("STORAGE_CONTRACT = '6'\n", None),
         ("STORAGE_CONTRACT = True\n", None),
         ("STORAGE_CONTRACT = (\n", None),
         (None, None),
     ],
-    ids=["assign", "annotated", "absent", "not-an-int", "bool", "syntax-error", "no-source"],
+    ids=[
+        "assign",
+        "annotated",
+        "last-wins",
+        "last-not-literal",
+        "absent",
+        "not-an-int",
+        "bool",
+        "syntax-error",
+        "no-source",
+    ],
 )
 def test_declared_contracts_are_read_without_importing(
     source: str | None, expected: int | None
