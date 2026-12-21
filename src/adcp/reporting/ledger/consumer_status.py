@@ -134,7 +134,7 @@ class ConsumerStatusIngest:
     #: pass the same source here, or an issue's escalation clock and the
     #: snapshot that reads it will disagree about what time it is.
     clock: Callable[[], datetime] | None = None
-    chunk_size: int = 5
+    chunk_size: int = 2
     time_budget_seconds: float | None = 2.0
 
     def _require_enabled(self) -> None:

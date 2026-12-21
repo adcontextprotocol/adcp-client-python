@@ -812,6 +812,39 @@ async def test_consumer_status_chunk_rolls_back_and_retries(
     assert [item["result"] for item in retry["results"]] == ["recorded", "recorded"]
 
 
+async def test_consumer_status_task_cancellation_rolls_back_chunk(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=2)
+    request = {"statuses": [_statement_for_period(0), _statement_for_period(1)]}
+    first_recorded = asyncio.Event()
+    original = ConsumerStatusIngest._ingest_chunk
+
+    async def pause_after_first(self, statements, **kwargs):
+        await original(self, statements[:1], **kwargs)
+        first_recorded.set()
+        await asyncio.Event().wait()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ConsumerStatusIngest, "_ingest_chunk", pause_after_first)
+        task = asyncio.create_task(
+            ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+        )
+        await asyncio.wait_for(first_recorded.wait(), timeout=5)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert (
+        await store.list_consumer_statuses(
+            account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
+        )
+        == ()
+    )
+    retry = await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert [item["result"] for item in retry["results"]] == ["recorded", "recorded"]
+
+
 async def test_consumer_status_cancellation_replays_committed_chunks(
     store: PgReportingLedgerStore,
 ) -> None:
