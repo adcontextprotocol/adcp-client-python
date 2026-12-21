@@ -214,8 +214,7 @@ def _staging_sized_boundary() -> _StatusBoundaryInput:
         through=1,
         snapshot=snapshot,
         persisted=ReportingStatusSnapshot("acct_a", NOW),
-        scopes=scopes,
-        checkpoints=(None,) * len(scopes),
+        checkpoint_rows=(),
         fired_at=NOW,
         revision_transition=None,
         enqueue=False,
@@ -315,8 +314,10 @@ async def test_projection_worker_reuses_host_checkpoint_fences(
 
     async def commit_boundary(value: _PreparedStatusBoundary) -> StatusTurn:
         assert value == expected
-        assert value.checkpoints_before is boundary.checkpoints
-        assert all(a is b for a, b in zip(value.missing, boundary.scopes, strict=True))
+        assert value.checkpoints_before is boundary.checkpoint_rows
+        assert value.missing == tuple(
+            status_pg._placeholder(scope) for scope in projection_scopes(boundary.snapshot)
+        )
         assert not value.lifecycle_writes.configurations
         assert not value.lifecycle_writes.obligations
         return StatusTurn(True)
@@ -342,6 +343,32 @@ async def test_queued_boundary_expires_without_encoding(monkeypatch: pytest.Monk
             await status_pg._prepare_status_boundary_in_worker(boundary, None)
     finally:
         lane.release(ticket)
+
+
+def test_checkpoint_fence_accepts_only_expected_placeholder_inserts() -> None:
+    config = configuration()
+    snapshot = ReportingStatusSnapshot("acct_a", NOW, (config,), (obligation_for(config),))
+    first, second = projection_scopes(snapshot)
+    stored = _checkpoint_row(first)
+    placeholder = _checkpoint_row(second, initialized=False)
+    boundary = _StatusBoundaryInput(
+        cursor=1,
+        through=1,
+        snapshot=snapshot,
+        persisted=snapshot,
+        checkpoint_rows=(stored,),
+        fired_at=NOW,
+        revision_transition=None,
+        baseline=True,
+    )
+
+    prepared = _prepare_status_boundary(boundary, None)
+
+    assert prepared.checkpoints_match((stored, placeholder))
+    assert not prepared.checkpoints_match((stored,))
+    assert not prepared.checkpoints_match((stored, _checkpoint_row(second)))
+    leased = (*stored[:8], "claimed", *stored[9:])
+    assert not prepared.checkpoints_match((leased, placeholder))
 
 
 def test_scope_input_preserves_checkpoint_only_initialized_and_placeholder_scopes() -> None:
@@ -445,11 +472,46 @@ async def test_baseline_checkpoint_decode_and_projection_run_off_event_loop(
     assert all(thread_id != loop_thread for thread_id in projection_threads)
 
 
+def _project_with_scope_probes(operation: Callable[..., Any], *args: Any) -> Any:
+    original = projection_scopes
+    expanded = False
+
+    def build_scopes(snapshot: ReportingStatusSnapshot) -> tuple[Any, ...]:
+        nonlocal expanded
+        scopes = original(snapshot)
+        assert len(scopes) == 1_176
+        expanded = True
+        deadline = time.perf_counter() + 0.35
+        while time.perf_counter() < deadline:
+            pass
+        return scopes
+
+    original_loads = json.loads
+    delayed = False
+
+    def decode(value: str) -> Any:
+        nonlocal delayed
+        if not delayed:
+            delayed = True
+            deadline = time.perf_counter() + 0.35
+            while time.perf_counter() < deadline:
+                pass
+        return original_loads(value)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(status_pg, "projection_scopes", build_scopes)
+        patch.setattr(json, "loads", decode)
+        result = operation(*args)
+    assert expanded and delayed
+    return os.getpid(), result
+
+
 @pytest.mark.asyncio
 async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    snapshot = _staging_sized_boundary().snapshot
+    boundary = _staging_sized_boundary()
+    snapshot = boundary.snapshot
     raw_rows = tuple(
         (
             json.dumps(ledger_asdict(scope)),
@@ -484,30 +546,19 @@ async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
         async def execute(self, query: str, *args: Any, **kwargs: Any) -> CheckpointRows:
             return CheckpointRows(query)
 
-    original = projection_scopes
+    async def run_with_probes(operation: Callable[..., Any], *args: Any) -> Any:
+        pid, result = await status_projection_worker.run_status_projection(
+            _project_with_scope_probes, operation, *args
+        )
+        assert pid != os.getpid()
+        return result
 
-    def build_scopes(snapshot: ReportingStatusSnapshot) -> tuple[Any, ...]:
-        scopes = original(snapshot)
-        deadline = time.perf_counter() + 0.35
-        while time.perf_counter() < deadline:
-            pass
-        return scopes
+    def reject_host_expansion(*args: Any) -> Any:
+        pytest.fail("scope expansion ran in the host process")
 
-    monkeypatch.setattr(status_pg, "projection_scopes", build_scopes)
+    monkeypatch.setattr(status_pg, "run_status_projection", run_with_probes)
+    monkeypatch.setattr(status_pg, "_status_scope_input", reject_host_expansion)
     status = object.__new__(PgStatusNotificationStore)
-    original_loads = json.loads
-    delayed = False
-
-    def decode(value: str) -> Any:
-        nonlocal delayed
-        if not delayed:
-            delayed = True
-            deadline = time.perf_counter() + 0.35
-            while time.perf_counter() < deadline:
-                pass
-        return original_loads(value)
-
-    monkeypatch.setattr(json, "loads", decode)
     interval = 0.01
     lag_seconds: list[float] = []
     stopped = asyncio.Event()
@@ -524,12 +575,17 @@ async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
     heartbeat_task = asyncio.create_task(heartbeat())
     try:
         await asyncio.sleep(0)
-        scopes, checkpoints = await status._checkpoint_input_on(Connection(), snapshot)
+        rows = await status._checkpoint_input_on(Connection(), snapshot)
+        prepared = await status_pg._prepare_status_boundary_in_worker(
+            replace(boundary, checkpoint_rows=rows), None
+        )
     finally:
         stopped.set()
         await heartbeat_task
 
-    assert len(scopes) == len(checkpoints) == 1_176
+    assert len(prepared.events) == len(prepared.checkpoints_before) == 1_176
+    assert prepared.checkpoints_before is rows
+    assert not prepared.missing
     assert max(lag_seconds) < 0.25
 
 
@@ -959,6 +1015,23 @@ executor = status_projection_worker._executor_for_call()
 executor.submit(time.sleep, 30.0)
 time.sleep(0.5)
 """
+    _assert_projection_host_exits(script)
+
+
+def test_projection_worker_exits_when_host_dies_without_shutdown() -> None:
+    script = """
+import os
+from adcp_reporting_storage.outbox import status_projection_worker
+
+executor = status_projection_worker._executor_for_call()
+worker_pid = executor.submit(os.getpid).result()
+assert worker_pid != os.getpid()
+os._exit(0)
+"""
+    _assert_projection_host_exits(script)
+
+
+def _assert_projection_host_exits(script: str) -> None:
     process = subprocess.Popen(
         [sys.executable, "-c", script],
         start_new_session=True,

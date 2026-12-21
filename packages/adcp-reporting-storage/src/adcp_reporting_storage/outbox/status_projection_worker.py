@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import logging
+import os
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
-from multiprocessing import get_context
+from multiprocessing import get_context, parent_process
 from threading import Lock
 from typing import TypeVar, cast
 
@@ -80,8 +81,22 @@ _fallback_executor_lock = Lock()
 _execution_lane = _ExecutionLane()
 
 
+def _watch_projection_host() -> None:
+    host = parent_process()
+    if host is None:
+        raise RuntimeError("projection worker has no parent process")
+
+    def exit_with_host() -> None:
+        host.join()
+        os._exit(0)
+
+    threading.Thread(target=exit_with_host, daemon=True).start()
+
+
 def _start_executor() -> ProcessPoolExecutor:
-    return ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn"))
+    return ProcessPoolExecutor(
+        max_workers=1, mp_context=get_context("spawn"), initializer=_watch_projection_host
+    )
 
 
 def _executor_for_call() -> ProcessPoolExecutor:
