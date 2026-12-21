@@ -340,9 +340,9 @@ async def _ledger_with_statuses(obligations: int) -> InMemoryReportingLedgerStor
                 observed_revision_content_sha256=revision.revision_content_sha256,
             )
         )
-    result = await ConsumerStatusIngest(store, enabled=True, clock=store._clock).handle(
-        {"statuses": statements}, account_id=ACCOUNT, consumer_id="buyer_1"
-    )
+    result = await ConsumerStatusIngest(
+        store, enabled=True, clock=store._clock, time_budget_seconds=None
+    ).handle({"statuses": statements}, account_id=ACCOUNT, consumer_id="buyer_1")
     assert {item["result"] for item in result["results"]} == {"recorded"}
     return store
 
