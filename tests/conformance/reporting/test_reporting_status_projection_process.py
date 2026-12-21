@@ -1015,6 +1015,23 @@ executor = status_projection_worker._executor_for_call()
 executor.submit(time.sleep, 30.0)
 time.sleep(0.5)
 """
+    _assert_projection_host_exits(script)
+
+
+def test_projection_worker_exits_when_host_dies_without_shutdown() -> None:
+    script = """
+import os
+from adcp_reporting_storage.outbox import status_projection_worker
+
+executor = status_projection_worker._executor_for_call()
+worker_pid = executor.submit(os.getpid).result()
+assert worker_pid != os.getpid()
+os._exit(0)
+"""
+    _assert_projection_host_exits(script)
+
+
+def _assert_projection_host_exits(script: str) -> None:
     process = subprocess.Popen(
         [sys.executable, "-c", script],
         start_new_session=True,
