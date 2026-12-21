@@ -62,7 +62,9 @@ seller-advertised reliability statistics without corroboration.
 from __future__ import annotations
 
 import hashlib
+import time
 from collections.abc import Callable, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
@@ -82,7 +84,11 @@ from adcp.reporting.ledger.models import (
     ReportingObligationRecord,
     ReportingRevisionRecord,
 )
-from adcp.reporting.ledger.store import LedgerConflictError, ReportingLedgerStore
+from adcp.reporting.ledger.store import (
+    InMemoryReportingLedgerStore,
+    LedgerConflictError,
+    ReportingLedgerStore,
+)
 from adcp.reporting.revision_selection import select_reporting_revision
 
 __all__ = [
@@ -128,6 +134,8 @@ class ConsumerStatusIngest:
     #: pass the same source here, or an issue's escalation clock and the
     #: snapshot that reads it will disagree about what time it is.
     clock: Callable[[], datetime] | None = None
+    chunk_size: int = 2
+    time_budget_seconds: float | None = 2.0
 
     def _require_enabled(self) -> None:
         active = CONSUMER_STATUS_ENABLED if self.enabled is None else self.enabled
@@ -140,7 +148,12 @@ class ConsumerStatusIngest:
             )
 
     async def handle(
-        self, request: dict[str, Any], *, account_id: str, consumer_id: str
+        self,
+        request: dict[str, Any],
+        *,
+        account_id: str,
+        consumer_id: str,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         """Serve one ``sync_reporting_status`` batch.
 
@@ -156,8 +169,57 @@ class ConsumerStatusIngest:
             raise LedgerConflictError(
                 "EMPTY_BATCH", "a sync_reporting_status batch must carry at least one statement"
             )
+        if self.chunk_size < 1:
+            raise ValueError("chunk_size must be positive")
+        if self.time_budget_seconds is not None and self.time_budget_seconds <= 0:
+            raise ValueError("time_budget_seconds must be positive")
+        deadline = (
+            time.monotonic() + self.time_budget_seconds
+            if self.time_budget_seconds is not None
+            else None
+        )
         seen_chains: set[tuple[Any, ...]] = set()
         results: list[dict[str, Any]] = []
+        for offset in range(0, len(statements), self.chunk_size):
+            if cancelled is not None and cancelled():
+                reason = "PROCESSING_CANCELLED"
+                message = "the request was cancelled before this statement was processed"
+            elif deadline is not None and time.monotonic() >= deadline:
+                reason = "PROCESSING_DEADLINE_EXCEEDED"
+                message = "the server processing budget expired before this statement was processed"
+            else:
+                chunk_results: list[dict[str, Any]] = []
+                async with AsyncExitStack() as stack:
+                    transaction = getattr(self.store, "transaction", None)
+                    if transaction is not None and not isinstance(
+                        self.store, InMemoryReportingLedgerStore
+                    ):
+                        await stack.enter_async_context(transaction())
+                    await self._ingest_chunk(
+                        statements[offset : offset + self.chunk_size],
+                        account_id=account_id,
+                        consumer_id=consumer_id,
+                        seen_chains=seen_chains,
+                        results=chunk_results,
+                    )
+                results.extend(chunk_results)
+                continue
+            results.extend(
+                _failed(statement.get("reporting_status_id", ""), reason, message)
+                for statement in statements[offset:]
+            )
+            break
+        return {"status": "completed", "results": results}
+
+    async def _ingest_chunk(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        results: list[dict[str, Any]],
+    ) -> None:
         for statement in statements:
             status_id = statement.get("reporting_status_id", "")
             problems = _validate_consumer_status_wire(statement)
@@ -222,7 +284,6 @@ class ConsumerStatusIngest:
                     "consumer_status": _to_wire(stored),
                 }
             )
-        return {"status": "completed", "results": results}
 
     async def _open_issue_on_first_observation(self, stored: ConsumerStatusRecord) -> None:
         """Start the escalation clock when the statement arrives, not when polled.
