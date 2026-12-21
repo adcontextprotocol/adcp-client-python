@@ -85,6 +85,13 @@ async def _subscribed(allowed_tasks=None) -> tuple[_Seller, _Receipts]:
 
 
 @pytest.mark.asyncio
+async def test_consumer_status_service_passes_cancellation_to_ingest() -> None:
+    seller, _ = await _subscribed()
+    result = await seller.service.sync_reporting_status(_status(), cancelled=lambda: True)
+    assert result["results"][0]["errors"][0]["code"] == "PROCESSING_CANCELLED"
+
+
+@pytest.mark.asyncio
 async def test_a_reduced_reconciliation_grant_keeps_reconciliation_working() -> None:
     seller, receipts = await _subscribed(RECONCILIATION)
     view = await seller.status(AGENCY, "summary")

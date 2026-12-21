@@ -378,6 +378,8 @@ class ReportingProductionHandler(ReportingReceiptHandler):
         self,
         params: SyncReportingStatusRequest | dict[str, Any],
         context: ToolContext | None = None,
+        *,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any] | NotImplementedResponse:
         if not self._feed_consumer_status_enabled:
             return self._not_supported("sync_reporting_status")
@@ -391,6 +393,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                 request,
                 account_id=caller.account_id,
                 consumer_id=caller.consumer_id,
+                cancelled=cancelled,
             )
             if await self._authorize(request, context) != caller:
                 raise ReportingReceiptError("UNAUTHORIZED")

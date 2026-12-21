@@ -1046,6 +1046,239 @@ def _statement(**overrides) -> dict[str, object]:
     return payload
 
 
+def _statement_for_period(ordinal: int) -> dict[str, object]:
+    boundary = _boundary(ordinal)
+    return _statement(
+        reporting_status_id=f"status_pg_{ordinal + 1:012d}",
+        period={
+            "start": boundary.start.isoformat().replace("+00:00", "Z"),
+            "end": boundary.end.isoformat().replace("+00:00", "Z"),
+            "source_timezone": "UTC",
+        },
+        status_as_of=boundary.expected_at.isoformat().replace("+00:00", "Z"),
+    )
+
+
+async def test_consumer_status_chunks_preserve_results_and_duplicate_chains(
+    store: PgReportingLedgerStore,
+) -> None:
+    await store.put_configuration(_configuration())
+    first = _statement_for_period(0)
+    second = _statement_for_period(1)
+    prior = _statement_for_period(3)
+    await ConsumerStatusIngest(store, enabled=True).handle(
+        {"statuses": [prior]}, account_id=ACCOUNT, consumer_id="buyer_pg"
+    )
+    result = await ConsumerStatusIngest(store, enabled=True, chunk_size=2).handle(
+        {
+            "statuses": [
+                first,
+                _statement_for_period(2) | {"consumer_status": "received"},
+                first | {"reporting_status_id": "status_pg_duplicate"},
+                second,
+                prior | {"reporting_status_id": "status_pg_without_supersession"},
+                _statement_for_period(4),
+            ]
+        },
+        account_id=ACCOUNT,
+        consumer_id="buyer_pg",
+    )
+    assert [item["result"] for item in result["results"]] == [
+        "recorded",
+        "failed",
+        "failed",
+        "recorded",
+        "failed",
+        "recorded",
+    ]
+    assert result["results"][1]["errors"][0]["code"] == "INVALID_CONSUMER_STATUS"
+    assert result["results"][2]["errors"][0]["code"] == "DUPLICATE_CHAIN_IN_BATCH"
+    assert result["results"][4]["errors"][0]["code"] == "STATUS_SUPERSEDES_REQUIRED"
+    assert sorted(
+        item.reporting_status_id
+        for item in await store.list_consumer_statuses(
+            account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
+        )
+    ) == sorted(
+        [
+            first["reporting_status_id"],
+            second["reporting_status_id"],
+            prior["reporting_status_id"],
+            _statement_for_period(4)["reporting_status_id"],
+        ]
+    )
+
+
+async def test_consumer_status_chunk_rolls_back_and_retries(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=2)
+    request = {"statuses": [_statement_for_period(0), _statement_for_period(1)]}
+    original = ConsumerStatusIngest._validate_against_configuration
+    calls = 0
+
+    async def fail_second(self, record):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("interrupted chunk")
+        return await original(self, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ConsumerStatusIngest, "_validate_against_configuration", fail_second)
+        with pytest.raises(RuntimeError, match="interrupted chunk"):
+            await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert (
+        await store.list_consumer_statuses(
+            account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
+        )
+        == ()
+    )
+    retry = await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert [item["result"] for item in retry["results"]] == ["recorded", "recorded"]
+
+
+async def test_consumer_status_task_cancellation_rolls_back_chunk(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=2)
+    request = {"statuses": [_statement_for_period(0), _statement_for_period(1)]}
+    first_recorded = asyncio.Event()
+    original = ConsumerStatusIngest._ingest_chunk
+
+    async def pause_after_first(self, statements, **kwargs):
+        await original(self, statements[:1], **kwargs)
+        first_recorded.set()
+        await asyncio.Event().wait()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ConsumerStatusIngest, "_ingest_chunk", pause_after_first)
+        task = asyncio.create_task(
+            ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+        )
+        await asyncio.wait_for(first_recorded.wait(), timeout=5)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert (
+        await store.list_consumer_statuses(
+            account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
+        )
+        == ()
+    )
+    retry = await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert [item["result"] for item in retry["results"]] == ["recorded", "recorded"]
+
+
+async def test_consumer_status_cancellation_replays_committed_chunks(
+    store: PgReportingLedgerStore,
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=1)
+    request = {"statuses": [_statement_for_period(0), _statement_for_period(1)]}
+    checks = 0
+
+    def cancelled() -> bool:
+        nonlocal checks
+        checks += 1
+        return checks > 1
+
+    partial = await ingest.handle(
+        request, account_id=ACCOUNT, consumer_id="buyer_pg", cancelled=cancelled
+    )
+    assert [item["result"] for item in partial["results"]] == ["recorded", "failed"]
+    assert partial["results"][1]["errors"][0]["code"] == "PROCESSING_CANCELLED"
+    retry = await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert [item["result"] for item in retry["results"]] == ["unchanged", "recorded"]
+
+
+async def test_consumer_status_budget_stops_after_committed_chunk(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=1, time_budget_seconds=0.01)
+    request = {"statuses": [_statement_for_period(0), _statement_for_period(1)]}
+    original = ConsumerStatusIngest._ingest_chunk
+
+    async def slow_chunk(self, *args, **kwargs):
+        await original(self, *args, **kwargs)
+        await asyncio.sleep(0.02)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ConsumerStatusIngest, "_ingest_chunk", slow_chunk)
+        partial = await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+    assert [item["result"] for item in partial["results"]] == ["recorded", "failed"]
+    assert partial["results"][1]["errors"][0]["code"] == "PROCESSING_DEADLINE_EXCEEDED"
+    retry = await ConsumerStatusIngest(store, enabled=True).handle(
+        request, account_id=ACCOUNT, consumer_id="buyer_pg"
+    )
+    assert [item["result"] for item in retry["results"]] == ["unchanged", "recorded"]
+
+
+async def test_consumer_status_budget_advances_across_retries(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    ingest = ConsumerStatusIngest(store, enabled=True, chunk_size=2, time_budget_seconds=1.0)
+    request = {"statuses": [_statement_for_period(index) for index in range(6)]}
+    original = ConsumerStatusIngest._ingest_chunk
+
+    async def delay_changed_chunk(self, statements, **kwargs):
+        results = kwargs["results"]
+        await original(self, statements, **kwargs)
+        if any(item["result"] == "recorded" for item in results):
+            await asyncio.sleep(1.05)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ConsumerStatusIngest, "_ingest_chunk", delay_changed_chunk)
+        attempts = [
+            await ingest.handle(request, account_id=ACCOUNT, consumer_id="buyer_pg")
+            for _ in range(3)
+        ]
+    assert [[item["result"] for item in attempt["results"]] for attempt in attempts] == [
+        ["recorded", "recorded", "failed", "failed", "failed", "failed"],
+        ["unchanged", "unchanged", "recorded", "recorded", "failed", "failed"],
+        ["unchanged", "unchanged", "unchanged", "unchanged", "recorded", "recorded"],
+    ]
+
+
+async def test_consumer_status_creates_one_boundary_per_changed_chunk(
+    store: PgReportingLedgerStore,
+) -> None:
+    from adcp_reporting_storage import PgStatusNotificationStore
+
+    ledger = PgReportingLedgerStore(pool=store._pool, notifications=True)
+    await PgStatusNotificationStore(ledger).create_schema()
+    await ledger.put_configuration(_configuration())
+    async with store._pool.connection() as connection:
+        before = (
+            await (
+                await connection.execute(
+                    "SELECT count(*) FROM reporting_status_boundaries WHERE account_id = %s",
+                    (ACCOUNT,),
+                )
+            ).fetchone()
+        )[0]
+    result = await ConsumerStatusIngest(ledger, enabled=True, chunk_size=2).handle(
+        {"statuses": [_statement_for_period(index) for index in range(4)]},
+        account_id=ACCOUNT,
+        consumer_id="buyer_pg",
+    )
+    assert [item["result"] for item in result["results"]] == ["recorded"] * 4
+    async with store._pool.connection() as connection:
+        after = (
+            await (
+                await connection.execute(
+                    "SELECT count(*) FROM reporting_status_boundaries WHERE account_id = %s",
+                    (ACCOUNT,),
+                )
+            ).fetchone()
+        )[0]
+    assert after - before == 2
+
+
 async def test_consumer_status_records_and_supersedes_atomically(
     store: PgReportingLedgerStore,
 ) -> None:

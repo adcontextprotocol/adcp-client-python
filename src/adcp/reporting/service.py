@@ -2993,13 +2993,29 @@ class ReliableReportingService:
         )
 
     async def sync_reporting_status(
-        self, request: Any, context: Any | None = None
+        self,
+        request: Any,
+        context: Any | None = None,
+        *,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         if self._production is not None:
-            return _wire(await self._production.handler.sync_reporting_status(request, context))
-        return await self._lifecycle.call(lambda: self._sync_reporting_status(request, context))
+            return _wire(
+                await self._production.handler.sync_reporting_status(
+                    request, context, cancelled=cancelled
+                )
+            )
+        return await self._lifecycle.call(
+            lambda: self._sync_reporting_status(request, context, cancelled=cancelled)
+        )
 
-    async def _sync_reporting_status(self, request: Any, context: Any | None) -> dict[str, Any]:
+    async def _sync_reporting_status(
+        self,
+        request: Any,
+        context: Any | None,
+        *,
+        cancelled: Callable[[], bool] | None = None,
+    ) -> dict[str, Any]:
         if not self._consumer_status_enabled:
             raise ReliableReportingConfigurationError("consumer status ingest is disabled")
         caller = await self.caller_for(request, context)
@@ -3008,6 +3024,7 @@ class ReliableReportingService:
             _wire(request),
             account_id=caller.account_id,
             consumer_id=caller.consumer_id,
+            cancelled=cancelled,
         )
 
     async def sync_reporting_receipts(
