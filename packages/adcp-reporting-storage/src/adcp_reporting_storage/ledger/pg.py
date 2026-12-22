@@ -3617,11 +3617,17 @@ class PgReportingLedgerStore:
                 else:
                     prepared = evidence
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, status.account_id)
             projection = _CONSUMER_PROJECTION.get()
+            planned = (
+                projection is not None
+                and projection.plan.account_id == status.account_id
+                and self._bound_connection() is connection
+            )
+            if not planned:
+                await self._lock_account(connection, status.account_id)
             planned_evidence = (
                 projection.plan.evidence.get((status.consumer_id, status.reporting_status_id))
-                if projection is not None and self._bound_connection() is connection
+                if planned and projection is not None
                 else None
             )
             if planned_evidence is None:
