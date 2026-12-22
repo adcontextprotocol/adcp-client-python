@@ -54,6 +54,7 @@ if not TEST_URL:
 
 from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E402
 
+from adcp.reporting._errors import reporting_error  # noqa: E402
 from adcp.reporting.canonical_json import canonical_json_utf8_v1  # noqa: E402
 from adcp.reporting.ledger import (  # noqa: E402
     ConsumerStatusIngest,
@@ -1303,6 +1304,7 @@ async def test_consumer_status_exhausted_fingerprint_conflicts_release_lock_and_
 
     assert plans == 3
     assert caught.value.code == "REPORTING_STATUS_UNAVAILABLE"
+    assert reporting_error(caught.value.code, str(caught.value)).recovery == "transient"
     assert (
         await store.list_consumer_statuses(
             account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
