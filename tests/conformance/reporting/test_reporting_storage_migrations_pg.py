@@ -27,6 +27,7 @@ async def test_status_walk_migration_does_not_wait_for_existing_status_writers(
             PgReportingLedgerStore(pool=pool, notifications=True)
         ).create_schema()
         async with pool.connection() as connection:
+            await connection.execute("DROP TABLE reporting_status_walk_pages")
             await connection.execute("DROP TABLE reporting_status_walk_records")
             await connection.execute("DROP TABLE reporting_status_walks")
             await connection.execute("DELETE FROM adcp_schema_migrations WHERE version = '0012'")
@@ -64,14 +65,15 @@ async def test_migrate_applies_every_version_once_and_status_reads_it() -> None:
         lines = describe(await migration_status(pool))
         assert all(": applied " in line for line in lines)
         # A new ledger was never expanded: its contract step applied without --contract.
-        assert lines[-7].startswith("0007 reporting_contract_generation_keys: applied ")
-        assert lines[-7].endswith("[contract]")
-        assert lines[-6].startswith("0008 reporting_issue_events: applied ")
-        assert lines[-5].startswith("0009 reporting_all_media_buys: applied ")
-        assert lines[-4].startswith("0010 reporting_finality_evidence: applied ")
-        assert lines[-3].startswith("0011 reporting_data_through_precision: applied ")
-        assert lines[-2].startswith("0012 reporting_status_walks: applied ")
-        assert lines[-1].startswith("0013 reporting_revision_coverage: applied ")
+        assert lines[-8].startswith("0007 reporting_contract_generation_keys: applied ")
+        assert lines[-8].endswith("[contract]")
+        assert lines[-7].startswith("0008 reporting_issue_events: applied ")
+        assert lines[-6].startswith("0009 reporting_all_media_buys: applied ")
+        assert lines[-5].startswith("0010 reporting_finality_evidence: applied ")
+        assert lines[-4].startswith("0011 reporting_data_through_precision: applied ")
+        assert lines[-3].startswith("0012 reporting_status_walks: applied ")
+        assert lines[-2].startswith("0013 reporting_revision_coverage: applied ")
+        assert lines[-1].startswith("0014 reporting_status_walk_pages: applied ")
         assert not any("stopped-worker" in line for line in lines)
 
 
@@ -91,7 +93,7 @@ async def test_storage_refuses_a_schema_that_is_behind_and_starts_once_migrated(
         assert error.code == "REPORTING_SCHEMA_BEHIND" and error.recovery == "correctable"
         # The contract step alone never makes a schema "behind" (0007 is not listed).
         assert (
-            "pending: 0001, 0002, 0003, 0004, 0005, 0006, 0008, 0009, 0010, 0011, 0012, 0013)"
+            "pending: 0001, 0002, 0003, 0004, 0005, 0006, 0008, 0009, 0010, 0011, 0012, 0013, 0014)"
             in str(error)
         )
         assert "python -m adcp migrate" in str(error)
@@ -136,7 +138,7 @@ async def test_the_cli_migrates_and_reports_status(capsys) -> None:
             "0007 reporting_contract_generation_keys: pending  [contract: run once every"
             " earlier-release reporting process has stopped: python -m adcp migrate --contract]"
         ) in status
-        assert "13 pending" in status
+        assert "14 pending" in status
         assert await _run(dsn, status=False, dry_run=False) == 0
         applied = capsys.readouterr().out
         assert "applied 0002 reporting_subscription_generations\n" in applied
@@ -316,6 +318,7 @@ async def test_create_schema_builds_its_own_schema_beside_a_migrated_one() -> No
             "0011",
             "0012",
             "0013",
+            "0014",
         ]
         assert await _catalog(other, other_schema) == before
 
@@ -371,6 +374,7 @@ async def test_a_new_ledger_is_created_contracted(entry: str, capsys) -> None:
                 "0011",
                 "0012",
                 "0013",
+                "0014",
             ]
         assert await _expand_objects(pool) == []
         assert not await needs_contract(pool)

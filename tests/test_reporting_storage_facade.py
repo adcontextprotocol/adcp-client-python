@@ -130,6 +130,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
         "0011",
         "0012",
         "0013",
+        "0014",
     ]
     widened, offerings, contract, events = shipped[1], shipped[5], shipped[6], shipped[7]
     scope = shipped[8]
@@ -141,7 +142,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
     for item in (widened, offerings):
         assert "Rolling-deploy safe" in item.description
     assert not any(item.stopped_worker for item in shipped)
-    assert shipped[-1].name == "reporting_revision_coverage"
+    assert shipped[-1].name == "reporting_status_walk_pages"
     assert shipped[-1].additive
     # ... and the contract step runs only on request, once earlier releases stopped.
     assert contract.name == "reporting_contract_generation_keys" and contract.contract
@@ -171,6 +172,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
         "0011",
         "0012",
         "0013",
+        "0014",
     ]
     for item in shipped:
         assert item.statements(), item.version  # every include resolves

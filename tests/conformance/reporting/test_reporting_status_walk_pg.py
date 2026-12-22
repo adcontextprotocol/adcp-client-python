@@ -138,6 +138,14 @@ async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transf
         started = time.perf_counter()
         first = await handler.handle(request, caller=CALLER)
         first_page_elapsed = time.perf_counter() - started
+        async with pool.connection() as connection:
+            page_count = await (
+                await connection.execute(
+                    "SELECT count(*) FROM reporting_status_walk_pages WHERE walk_id = %s",
+                    (decode_cursor(first["pagination"]["cursor"])["walk"],),
+                )
+            ).fetchone()
+        assert page_count == (40,)
         pages = [first]
         while pages[-1]["pagination"]["has_more"]:
             request = {
@@ -429,8 +437,8 @@ async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger
         decoded = decode_cursor(cursor)
         async with pool.connection() as connection:
             await connection.execute(
-                "DELETE FROM reporting_status_walk_records" " WHERE walk_id = %s AND ordinal = %s",
-                (decoded["walk"], decoded["offset"]),
+                "DELETE FROM reporting_status_walk_pages WHERE walk_id = %s AND ordinal = %s",
+                (decoded["walk"], 0),
             )
         snapshot_reads = 0
         original = postgres.read_status_snapshot
@@ -854,10 +862,10 @@ async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pa
     record_queries = [
         (query, params)
         for query, params in continuation_queries
-        if "FROM reporting_status_walk_records" in query
+        if "FROM reporting_status_walk_pages" in query
     ]
     assert len(record_queries) == 7
-    assert all("LIMIT %s" in query and params[2] == 100 for query, params in record_queries)
+    assert all("ordinal >= %s AND ordinal <= %s" in query for query, _ in record_queries)
     assert not any(
         "SELECT to_jsonb(r) FROM reporting_" in query for query, _ in continuation_queries
     )
