@@ -113,6 +113,7 @@ async def scenario(
     destination_ref: str = "destination-generation-1",
     period_start: datetime | None = None,
     source_timezone: str | None = None,
+    period_key: str | None = None,
 ) -> Scenario:
     feed = "billing" if billing else "analytics"
     period_end = (
@@ -153,7 +154,7 @@ async def scenario(
         )
         obligation = replace(
             obligation,
-            period=boundary,
+            period=replace(boundary, period_key=period_key) if period_key is not None else boundary,
             scope_resolved_at=boundary.end,
             automated_recovery_deadline_at=boundary.expected_at + config.automated_recovery_window,
         )

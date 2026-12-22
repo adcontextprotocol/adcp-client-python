@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -7,7 +8,14 @@ import pytest
 from adcp_reporting_storage import PgReportingLedgerStore
 
 from adcp.reporting.fixtures import OFFICIAL_OFFERING_ID
-from adcp.reporting.ledger import ConsumerStatusRecord, ReportingScheduleSpec, ReportingStatusCaller
+from adcp.reporting.ledger import (
+    ConsumerStatusRecord,
+    ReportingScheduleSpec,
+    ReportingStatusCaller,
+    ReportingStatusHandler,
+)
+from adcp.reporting.ledger.models import period_key_for_start
+from adcp.reporting.ledger.store import RestatementCheckpoint
 from adcp.reporting.service import _current_daily_due
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -199,3 +207,120 @@ async def test_daily_year_boundary_receipt_replay(zone_name: str) -> None:
                 )
             ).fetchone()
         assert receipts == 1
+
+
+async def test_tokyo_period_key_upgrade_replays_persisted_identities() -> None:
+    zone_name = "Asia/Tokyo"
+    dec_31 = datetime(2025, 12, 31, tzinfo=ZoneInfo(zone_name)).astimezone(timezone.utc)
+    jan_1 = datetime(2026, 1, 1, tzinfo=ZoneInfo(zone_name)).astimezone(timezone.utc)
+    old_key = "2025-12-30T15:00:00Z_P1D"
+    assert old_key == f"{dec_31.strftime('%Y-%m-%dT%H:%M:%SZ')}_P1D"
+
+    async with receipt_harness("postgres") as harness:
+        item = await receipt_case(
+            harness,
+            period_start=dec_31,
+            source_timezone=zone_name,
+            period_key=old_key,
+        )
+        assert item.obligation.period.period_key == old_key
+        checkpoint = RestatementCheckpoint(
+            item.obligation.account_id,
+            item.obligation.reporting_obligation_id,
+            jan_1 + timedelta(minutes=5),
+            2,
+        )
+        assert await harness.store.record_restatement_checkpoint(checkpoint) == checkpoint
+        request = request_for(item)
+        receipt_result = await harness.store.ingest_receipt_batch(
+            request, caller=item.binding.principal
+        )
+        assert receipt_result["results"][0]["result"] == "recorded"
+        receipt = await harness.store.get_receipt(item.receipt.key)
+        assert receipt is not None
+        revisions = await harness.store.list_revisions(
+            account_id=item.obligation.account_id,
+            reporting_obligation_id=item.obligation.reporting_obligation_id,
+        )
+        assert [revision.reporting_revision_id for revision in revisions] == [
+            item.revision.reporting_revision_id
+        ]
+
+        producer, _, _, _ = await _harness(
+            _capabilities(restatement_window="P3D"),
+            store_factory=lambda _: harness.store,
+            schedule=ReportingScheduleSpec("P1D", "PT1H", "source_timezone", zone_name),
+            activated_at=dec_31,
+            deactivated_at=jan_1,
+            clock_at=jan_1 + timedelta(minutes=10),
+        )
+        (configuration,) = await harness.store.list_configurations(
+            caller=ReportingStatusCaller(item.obligation.account_id, item.obligation.consumer_id)
+        )
+        current_key = period_key_for_start(dec_31, zone_name, "P1D")
+        assert current_key == "2025-12-31T00:00:00p0900_P1D"
+        candidate = replace(
+            item.obligation,
+            period=replace(item.obligation.period, period_key=current_key),
+        )
+        stored = await harness.store.commit_obligation(candidate)
+        assert stored.reporting_obligation_id == item.obligation.reporting_obligation_id
+        assert stored.period.period_key == old_key
+        assert (
+            await producer.close_elapsed_periods(configuration, now=jan_1 + timedelta(minutes=10))
+            == []
+        )
+        source_slice = producer._build_slice(
+            configuration,
+            stored,
+            OFFICIAL_OFFERING_ID,
+            now=jan_1 + timedelta(minutes=10),
+            observation=checkpoint.next_observation,
+        )
+        assert (
+            source_slice.identity.reporting_obligation_id == item.obligation.reporting_obligation_id
+        )
+        assert source_slice.identity.period_key == old_key
+        assert source_slice.period.period_key == old_key
+        assert source_slice.period.source_local_date == "2025-12-31"
+        assert (
+            await harness.store.list_revisions(
+                account_id=item.obligation.account_id,
+                reporting_obligation_id=item.obligation.reporting_obligation_id,
+            )
+            == revisions
+        )
+        assert (
+            await harness.store.get_restatement_checkpoint(
+                account_id=item.obligation.account_id,
+                reporting_obligation_id=item.obligation.reporting_obligation_id,
+            )
+            == checkpoint
+        )
+        assert await harness.store.get_receipt(item.receipt.key) == receipt
+        assert (
+            await harness.store.ingest_receipt_batch(request, caller=item.binding.principal)
+            == receipt_result
+        )
+        harness.clock.now = jan_1 + timedelta(minutes=10)
+        status = await ReportingStatusHandler(harness.store).handle(
+            {"view": "periods"},
+            caller=ReportingStatusCaller(item.obligation.account_id, item.obligation.consumer_id),
+        )
+        assert [period["reporting_obligation_id"] for period in status["periods"]] == [
+            item.obligation.reporting_obligation_id
+        ]
+        assert [revision["reporting_revision_id"] for revision in status["revisions"]] == [
+            item.revision.reporting_revision_id
+        ]
+        async with harness.pool.connection() as connection:
+            counts = await (
+                await connection.execute(
+                    "SELECT (SELECT count(*) FROM reporting_obligations),"
+                    " (SELECT count(*) FROM reporting_revisions),"
+                    " (SELECT count(*) FROM reporting_restatement_checkpoints),"
+                    " (SELECT count(*) FROM reporting_reconciliation_records"
+                    " WHERE namespace='receipt')"
+                )
+            ).fetchone()
+        assert counts == (1, 1, 1, 1)
