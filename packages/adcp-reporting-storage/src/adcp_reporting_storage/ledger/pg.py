@@ -204,6 +204,7 @@ if TYPE_CHECKING:
         ReportingRowIntentSweepV1,
         ReportingRowPruneV1,
     )
+    from adcp_reporting_storage.ledger.status_snapshot import PreparedConsumerProjection
 
 try:
     from psycopg_pool import AsyncConnectionPool as _AsyncConnectionPool  # noqa: F401
@@ -243,6 +244,33 @@ class _PeriodLease:
 
 
 _PERIOD_LEASE: ContextVar[_PeriodLease | None] = ContextVar("reporting_period_lease", default=None)
+
+
+@dataclass
+class _ConsumerProjectionState:
+    plan: PreparedConsumerProjection
+    recorded: list[ConsumerStatusRecord]
+    events: list[
+        tuple[
+            ReportingStatusScope,
+            ReportingStatusEvidence | None,
+            ReportingStatusEvidence,
+        ]
+    ]
+
+
+_CONSUMER_PROJECTION: ContextVar[_ConsumerProjectionState | None] = ContextVar(
+    "reporting_consumer_projection", default=None
+)
+
+
+class _ConsumerProjectionChangedError(LedgerConflictError):
+    def __init__(self, recorded_ids: tuple[str, ...] | None = None) -> None:
+        super().__init__(
+            "CONSUMER_PROJECTION_CHANGED",
+            "reporting status inputs changed while the projection was being prepared",
+        )
+        self.recorded_ids = recorded_ids
 
 
 def _utc(value: datetime) -> datetime:
@@ -459,6 +487,48 @@ class PgReportingLedgerStore:
                 yield self
             finally:
                 _BOUND_CONNECTION.reset(token)
+
+    async def plan_consumer_statuses(
+        self, account_id: str, statuses: tuple[ConsumerStatusRecord, ...]
+    ) -> PreparedConsumerProjection:
+        from adcp_reporting_storage.ledger.status_snapshot import prepare_consumer_projection
+
+        return await prepare_consumer_projection(self, account_id, statuses)
+
+    @asynccontextmanager
+    async def transaction_with_status_plan(
+        self, plan: PreparedConsumerProjection
+    ) -> AsyncIterator[PgReportingLedgerStore]:
+        from adcp_reporting_storage.ledger.status_snapshot import (
+            apply_intents_on,
+            read_snapshot_fingerprint_on,
+        )
+
+        async with self.transaction():
+            connection = self._bound_connection()
+            assert connection is not None
+            await self._lock_account(connection, plan.account_id)
+            has_scope_storage = await self._issue_scope_storage_on(connection)
+            fingerprint = await read_snapshot_fingerprint_on(
+                connection,
+                account_id=plan.account_id,
+                include_issue_scopes=has_scope_storage,
+            )
+            if fingerprint != plan.fingerprint:
+                raise _ConsumerProjectionChangedError()
+            state = _ConsumerProjectionState(plan, [], [])
+            token = _CONSUMER_PROJECTION.set(state)
+            try:
+                yield self
+                if tuple(state.recorded) != plan.statuses:
+                    raise _ConsumerProjectionChangedError(
+                        tuple(status.reporting_status_id for status in state.recorded)
+                    )
+                await apply_intents_on(self, connection, plan.intents)
+                for scope, before, after in state.events:
+                    await self._dirty_status(connection, scope, "consumer_status", before, after)
+            finally:
+                _CONSUMER_PROJECTION.reset(token)
 
     # -- what the protocol layer may ask of a durable store ------------------
     #
@@ -3600,7 +3670,26 @@ class PgReportingLedgerStore:
                 status.reporting_status_id,
                 consumer_id=status.consumer_id,
             )
-            if self._notifications_enabled:
+            projection = _CONSUMER_PROJECTION.get()
+            if projection is not None and self._bound_connection() is connection:
+                projection.recorded.append(status)
+                projection.events.append(
+                    (
+                        ReportingStatusScope(
+                            status.account_id,
+                            status.generation_key,
+                            status.reporting_obligation_id,
+                            status.consumer_id,
+                        ),
+                        ReportingStatusEvidence("consumer_status", leaf[0]) if leaf else None,
+                        ReportingStatusEvidence(
+                            "consumer_status",
+                            status.reporting_status_id,
+                            supersedes_id=status.supersedes_reporting_status_id,
+                        ),
+                    )
+                )
+            elif self._notifications_enabled:
                 await self._settle_and_dirty_status(
                     connection,
                     ReportingStatusScope(

@@ -61,10 +61,11 @@ seller-advertised reliability statistics without corroboration.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
 from collections.abc import Callable, Sequence
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
@@ -109,6 +110,7 @@ ResponsibleParty = Literal["buyer", "seller", "provider"]
 #: Module-level opt-in for the whole consumer-status surface. Off by default:
 #: the task is an additive extension a seller must deliberately advertise.
 CONSUMER_STATUS_ENABLED = False
+_CANCELLATION_POLL_SECONDS = 0.05
 
 
 class ConsumerStatusDisabledError(RuntimeError):
@@ -136,7 +138,7 @@ class ConsumerStatusIngest:
     #: snapshot that reads it will disagree about what time it is.
     clock: Callable[[], datetime] | None = None
     chunk_size: int = 2
-    time_budget_seconds: float | None = 2.0
+    time_budget_seconds: float | None = 10.0
 
     def _require_enabled(self) -> None:
         active = CONSUMER_STATUS_ENABLED if self.enabled is None else self.enabled
@@ -190,27 +192,163 @@ class ConsumerStatusIngest:
                 message = "the server processing budget expired before this statement was processed"
             else:
                 chunk_results: list[dict[str, Any]] = []
-                async with AsyncExitStack() as stack:
-                    transaction = getattr(self.store, "transaction", None)
-                    if transaction is not None and not isinstance(
-                        self.store, InMemoryReportingLedgerStore
-                    ):
-                        await stack.enter_async_context(transaction())
-                    await self._ingest_chunk(
+                work = asyncio.create_task(
+                    self._process_chunk(
                         statements[offset : offset + self.chunk_size],
                         account_id=account_id,
                         consumer_id=consumer_id,
                         seen_chains=seen_chains,
                         results=chunk_results,
                     )
-                results.extend(chunk_results)
-                continue
+                )
+                signal = (
+                    asyncio.create_task(self._await_cancellation(cancelled))
+                    if cancelled is not None
+                    else None
+                )
+                try:
+                    watched = {work}
+                    if signal is not None:
+                        watched.add(signal)
+                    done, _ = await asyncio.wait(
+                        watched,
+                        timeout=None if deadline is None else max(0, deadline - time.monotonic()),
+                        return_when=asyncio.FIRST_COMPLETED,
+                    )
+                    if work in done or work.done():
+                        await work
+                        results.extend(chunk_results)
+                        continue
+                    if signal is not None and signal in done:
+                        await signal
+                        reason = "PROCESSING_CANCELLED"
+                        message = "the request was cancelled before this statement was processed"
+                    else:
+                        reason = "PROCESSING_DEADLINE_EXCEEDED"
+                        message = (
+                            "the server processing budget expired before this statement "
+                            "was processed"
+                        )
+                finally:
+                    if not work.done():
+                        work.cancel()
+                        with suppress(asyncio.CancelledError):
+                            await work
+                    if signal is not None:
+                        signal.cancel()
+                        with suppress(asyncio.CancelledError):
+                            await signal
             results.extend(
                 _failed(statement.get("reporting_status_id", ""), reason, message)
                 for statement in statements[offset:]
             )
             break
         return {"status": "completed", "results": results}
+
+    async def _process_chunk(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        results: list[dict[str, Any]],
+    ) -> None:
+        planner = getattr(self.store, "plan_consumer_statuses", None)
+        planned_transaction = getattr(self.store, "transaction_with_status_plan", None)
+        if planner is not None and planned_transaction is not None:
+            expected_ids: set[str] | None = None
+            for _ in range(3):
+                prepared, candidates = await self._prepare_projection_records(
+                    statements,
+                    account_id=account_id,
+                    consumer_id=consumer_id,
+                    seen_chains=seen_chains,
+                )
+                if expected_ids is not None:
+                    candidates = tuple(
+                        record
+                        for record in candidates
+                        if record.reporting_status_id in expected_ids
+                    )
+                plan = await planner(account_id, candidates)
+                attempt_seen = set(seen_chains)
+                attempt_results: list[dict[str, Any]] = []
+                try:
+                    async with planned_transaction(plan):
+                        await self._ingest_chunk(
+                            statements,
+                            account_id=account_id,
+                            consumer_id=consumer_id,
+                            seen_chains=attempt_seen,
+                            results=attempt_results,
+                            prepared_records=prepared,
+                        )
+                except LedgerConflictError as error:
+                    if error.code != "CONSUMER_PROJECTION_CHANGED":
+                        raise
+                    recorded_ids = getattr(error, "recorded_ids", None)
+                    expected_ids = set(recorded_ids) if recorded_ids is not None else None
+                    continue
+                seen_chains.update(attempt_seen)
+                results.extend(attempt_results)
+                return
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status changed while the request was being processed",
+            )
+        async with AsyncExitStack() as stack:
+            transaction = getattr(self.store, "transaction", None)
+            if transaction is not None and not isinstance(self.store, InMemoryReportingLedgerStore):
+                await stack.enter_async_context(transaction())
+            await self._ingest_chunk(
+                statements,
+                account_id=account_id,
+                consumer_id=consumer_id,
+                seen_chains=seen_chains,
+                results=results,
+            )
+
+    async def _prepare_projection_records(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+    ) -> tuple[tuple[ConsumerStatusRecord | None, ...], tuple[ConsumerStatusRecord, ...]]:
+        prepared: list[ConsumerStatusRecord | None] = []
+        candidates: list[ConsumerStatusRecord] = []
+        chains = set(seen_chains)
+        for statement in statements:
+            if _validate_consumer_status_wire(statement):
+                prepared.append(None)
+                continue
+            try:
+                record = self._to_record(
+                    statement,
+                    account_id=account_id,
+                    consumer_id=consumer_id,
+                    recorded_at=self._now(),
+                )
+            except ValueError:
+                prepared.append(None)
+                continue
+            prepared.append(record)
+            if record.chain_key in chains:
+                continue
+            chains.add(record.chain_key)
+            try:
+                if await self.store.resolve_consumer_status_replay(record) is not None:
+                    continue
+                candidates.append(await self._validate_against_configuration(record))
+            except LedgerConflictError:
+                continue
+        return tuple(prepared), tuple(candidates)
+
+    async def _await_cancellation(self, cancelled: Callable[[], bool]) -> None:
+        while not cancelled():
+            await asyncio.sleep(_CANCELLATION_POLL_SECONDS)
 
     async def _ingest_chunk(
         self,
@@ -220,20 +358,23 @@ class ConsumerStatusIngest:
         consumer_id: str,
         seen_chains: set[tuple[Any, ...]],
         results: list[dict[str, Any]],
+        prepared_records: Sequence[ConsumerStatusRecord | None] | None = None,
     ) -> None:
-        for statement in statements:
+        for position, statement in enumerate(statements):
             status_id = statement.get("reporting_status_id", "")
             problems = _validate_consumer_status_wire(statement)
             if problems:
                 results.append(_failed(status_id, "INVALID_CONSUMER_STATUS", problems[0]))
                 continue
             try:
-                record = self._to_record(
-                    statement,
-                    account_id=account_id,
-                    consumer_id=consumer_id,
-                    recorded_at=self._now(),
-                )
+                record = prepared_records[position] if prepared_records is not None else None
+                if record is None:
+                    record = self._to_record(
+                        statement,
+                        account_id=account_id,
+                        consumer_id=consumer_id,
+                        recorded_at=self._now(),
+                    )
             except ValueError as error:
                 results.append(_failed(status_id, "INVALID_CONSUMER_STATUS", str(error)))
                 continue

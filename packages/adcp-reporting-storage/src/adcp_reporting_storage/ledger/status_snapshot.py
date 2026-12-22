@@ -12,9 +12,12 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from time import perf_counter_ns
 from typing import TYPE_CHECKING, Any
+
+from psycopg import sql
 
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_projection import (
@@ -40,7 +43,9 @@ __all__ = [
     "project_snapshot",
     "project_snapshot_on",
     "project_snapshot_rows",
+    "prepare_consumer_projection",
     "read_exact_revision_on",
+    "read_snapshot_fingerprint_on",
     "read_snapshot_rows_on",
     "read_status_evidence_on",
     "read_settled_snapshot_on",
@@ -61,6 +66,78 @@ _TABLES = {
     "changes": "reporting_ledger_changes",
     "consumers": "reporting_reconciliation_heads",
 }
+
+
+@dataclass(frozen=True)
+class PreparedConsumerProjection:
+    account_id: str
+    fingerprint: tuple[tuple[str, ...], ...]
+    statuses: tuple[ConsumerStatusRecord, ...]
+    intents: tuple[StatusLifecycleIntent, ...]
+
+
+async def prepare_consumer_projection(
+    store: PgReportingLedgerStore,
+    account_id: str,
+    statuses: tuple[ConsumerStatusRecord, ...],
+) -> PreparedConsumerProjection:
+    async with store._connection() as connection, store._snapshot_read(connection):
+        has_scope_storage = await store._issue_scope_storage_on(connection)
+        snapshot = await read_snapshot_on(
+            connection,
+            account_id=account_id,
+            clock=store._clock,
+            include_issue_scopes=has_scope_storage,
+        )
+        fingerprint = await read_snapshot_fingerprint_on(
+            connection, account_id=account_id, include_issue_scopes=has_scope_storage
+        )
+    existing_ids = {status.reporting_status_id for status in snapshot.statuses}
+    live_by_chain = {
+        status.chain_key: status for status in snapshot.statuses if not status.superseded
+    }
+
+    def matches_leaf(status: ConsumerStatusRecord) -> bool:
+        leaf = live_by_chain.get(status.chain_key)
+        return (
+            leaf.reporting_status_id == status.supersedes_reporting_status_id
+            if leaf is not None
+            else not status.supersedes_reporting_status_id
+        )
+
+    appended = tuple(
+        status
+        for status in statuses
+        if status.reporting_status_id not in existing_ids and matches_leaf(status)
+    )
+    if not appended:
+        return PreparedConsumerProjection(account_id, fingerprint, (), ())
+    superseded_ids = {status.supersedes_reporting_status_id for status in appended}
+    prepared = replace(
+        snapshot,
+        statuses=tuple(
+            (
+                replace(status, superseded=True)
+                if status.reporting_status_id in superseded_ids
+                else status
+            )
+            for status in snapshot.statuses
+        )
+        + appended,
+    )
+    intents: list[StatusLifecycleIntent] = []
+    for _ in range(3):
+        prepared, pending = await asyncio.to_thread(_plan_snapshot, prepared, has_scope_storage)
+        if not pending:
+            return PreparedConsumerProjection(
+                account_id,
+                fingerprint,
+                appended,
+                tuple(intents),
+            )
+        intents.extend(pending)
+        prepared = apply_intents_to_snapshot(prepared, pending)
+    raise ReportingNotificationError("status_lifecycle_did_not_converge")
 
 
 def _snapshot_from_text_rows(
@@ -313,6 +390,38 @@ async def read_snapshot_rows_on(
     if timing is not None and timing.account_id == account_id:
         timing.raw_db_read_ns += perf_counter_ns() - started
     return at, raw
+
+
+async def read_snapshot_fingerprint_on(
+    connection: Any, *, account_id: str, include_issue_scopes: bool
+) -> tuple[tuple[str, ...], ...]:
+    from adcp_reporting_storage.ledger.pg import _waiver_storage_on
+
+    fingerprint: list[tuple[str, ...]] = []
+    for key, table in _TABLES.items():
+        if key == "issue_scopes" and not include_issue_scopes:
+            continue
+        if key == "waivers" and not await _waiver_storage_on(connection):
+            continue
+        rows = await (
+            await connection.execute(
+                sql.SQL(
+                    "SELECT ctid::text || ':' || xmin::text FROM {}"
+                    " WHERE account_id=%s ORDER BY ctid"
+                ).format(sql.Identifier(table)),
+                (account_id,),
+            )
+        ).fetchall()
+        fingerprint.append(tuple(row[0] for row in rows))
+    owed = await (
+        await connection.execute(
+            "SELECT ctid::text || ':' || xmin::text FROM adcp_reporting_owed_set_progress"
+            " WHERE account_id=%s ORDER BY ctid",
+            (account_id,),
+        )
+    ).fetchall()
+    fingerprint.append(tuple(row[0] for row in owed))
+    return tuple(fingerprint)
 
 
 async def read_snapshot_on(

@@ -6,6 +6,7 @@ import math
 import os
 import time
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import replace
 from typing import Any
 
@@ -22,12 +23,16 @@ from ._generation_support import isolated_reporting_pool
 from .test_pg_reporting_ledger import ACCOUNT, _configuration, _obligation, _statement_for_period
 from .test_reporting_notification_outbox import statement
 
+_MEASURE_SYNC: ContextVar[bool] = ContextVar("measure_sync", default=False)
+_BASELINE_P95_LOCK_HOLD_SECONDS = 0.428
+_BASELINE_LOCK_OCCUPANCY_SECONDS = 3.440
+_BASELINE_ACK_SECONDS = 3.735
+
 
 class MeasuredConnection:
-    def __init__(self, connection: Any, holds: list[float], sync_task: asyncio.Task[Any]) -> None:
+    def __init__(self, connection: Any, holds: list[float]) -> None:
         self.connection = connection
         self.holds = holds
-        self.sync_task = sync_task
         self.depth = 0
         self.lock_at: float | None = None
 
@@ -49,7 +54,7 @@ class MeasuredConnection:
     async def execute(self, query: Any, params: Any = None, **kwargs: Any) -> Any:
         result = await self.connection.execute(query, params, **kwargs)
         if (
-            asyncio.current_task() is self.sync_task
+            _MEASURE_SYNC.get()
             and isinstance(query, str)
             and "pg_advisory_xact_lock" in query
             and self.lock_at is None
@@ -59,9 +64,8 @@ class MeasuredConnection:
 
 
 class MeasuredPool:
-    def __init__(self, pool: AsyncConnectionPool, sync_task: asyncio.Task[Any]) -> None:
+    def __init__(self, pool: AsyncConnectionPool) -> None:
         self.pool = pool
-        self.sync_task = sync_task
         self.holds: list[float] = []
 
     def __getattr__(self, name: str) -> Any:
@@ -70,7 +74,7 @@ class MeasuredPool:
     @asynccontextmanager
     async def connection(self, *args: Any, **kwargs: Any):
         async with self.pool.connection(*args, **kwargs) as connection:
-            yield MeasuredConnection(connection, self.holds, self.sync_task)
+            yield MeasuredConnection(connection, self.holds)
 
 
 async def seed_history(pool: AsyncConnectionPool) -> tuple[int, int, int]:
@@ -163,9 +167,7 @@ async def test_staging_sized_consumer_status_batch_benchmark() -> None:
             timeout=2,
             open=False,
         ) as pool:
-            sync_task = asyncio.current_task()
-            assert sync_task is not None
-            measured = MeasuredPool(pool, sync_task)
+            measured = MeasuredPool(pool)
             ledger = PgReportingLedgerStore(pool=measured, notifications=True)
             status = PgStatusNotificationStore(ledger)
             request = {"statuses": [_statement_for_period(index) for index in range(1600, 1616)]}
@@ -190,9 +192,13 @@ async def test_staging_sized_consumer_status_batch_benchmark() -> None:
             acknowledged = False
             try:
                 for attempts in range(1, 9):
-                    result = await ingest.handle(
-                        request, account_id=ACCOUNT, consumer_id="buyer_pg"
-                    )
+                    token = _MEASURE_SYNC.set(True)
+                    try:
+                        result = await ingest.handle(
+                            request, account_id=ACCOUNT, consumer_id="buyer_pg"
+                        )
+                    finally:
+                        _MEASURE_SYNC.reset(token)
                     if all(
                         item["result"] in ("recorded", "unchanged") for item in result["results"]
                     ):
@@ -223,3 +229,8 @@ async def test_staging_sized_consumer_status_batch_benchmark() -> None:
                 flush=True,
             )
             assert acknowledged
+            assert holds[math.ceil(0.95 * len(holds)) - 1] < _BASELINE_P95_LOCK_HOLD_SECONDS
+            assert sum(holds) < _BASELINE_LOCK_OCCUPANCY_SECONDS
+            assert pool.get_stats().get("requests_errors", 0) == 0
+            assert baseline_failures == 0
+            assert elapsed < _BASELINE_ACK_SECONDS
