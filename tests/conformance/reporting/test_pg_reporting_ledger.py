@@ -1256,13 +1256,17 @@ async def test_consumer_status_replans_after_concurrent_input_change(
 
     with monkeypatch.context() as patch:
         patch.setattr(PgReportingLedgerStore, "plan_consumer_statuses", mutate_after_plan)
-        async with asyncio.TaskGroup() as group:
-            group.create_task(mutate_input())
+        mutation = asyncio.create_task(mutate_input())
+        try:
             result = await ConsumerStatusIngest(store, enabled=True).handle(
                 {"statuses": [_statement_for_period(0)]},
                 account_id=ACCOUNT,
                 consumer_id="buyer_pg",
             )
+        finally:
+            if not mutation.done():
+                mutation.cancel()
+            await asyncio.gather(mutation, return_exceptions=True)
     assert calls == 2
     assert result["results"][0]["result"] == "recorded"
 
@@ -1340,8 +1344,8 @@ async def test_consumer_status_replans_after_concurrent_chain_change(
 
     with monkeypatch.context() as patch:
         patch.setattr(PgReportingLedgerStore, "plan_consumer_statuses", pause_after_plan)
-        async with asyncio.TaskGroup() as group:
-            group.create_task(record_rival())
+        mutation = asyncio.create_task(record_rival())
+        try:
             result = await ConsumerStatusIngest(store, enabled=True).handle(
                 {
                     "statuses": [
@@ -1351,6 +1355,10 @@ async def test_consumer_status_replans_after_concurrent_chain_change(
                 account_id=ACCOUNT,
                 consumer_id="buyer_pg",
             )
+        finally:
+            if not mutation.done():
+                mutation.cancel()
+            await asyncio.gather(mutation, return_exceptions=True)
     assert calls >= 3
     assert result["results"][0]["errors"][0]["code"] == "STATUS_SUPERSEDES_REQUIRED"
     statuses = await store.list_consumer_statuses(
