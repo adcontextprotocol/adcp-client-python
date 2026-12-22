@@ -15,6 +15,7 @@ from adcp.reporting.ledger import (
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.consumer_status import validate_consumer_status_timing
+from adcp.reporting.ledger.models import period_key_for_start
 from adcp.reporting.ledger.notification_models import ReportingStatusScope
 from adcp.reporting.ledger.producer import _source_local_date
 from adcp.reporting.ledger.schedule import committed_periods, next_reporting_expectation
@@ -325,10 +326,21 @@ def test_source_timezone_daily_periods_are_local_midnights_with_stable_identity(
     assert first.start.astimezone(ZoneInfo(zone_name)).date().isoformat() == local_date
     assert _source_local_date(first.start, first.source_timezone) == local_date
     assert first.source_timezone == zone_name
-    assert first.period_key == f"{first_start.strftime('%Y-%m-%dT%H:%M:%SZ')}_P1D"
+    assert first.period_key.startswith(local_date)
     assert first.expected_at == first_end + timedelta(hours=1)
     assert next(committed_periods(config)).period_key == first.period_key
     assert next_reporting_expectation((config,), (), as_of=first_start) == first.expected_at
+
+
+def test_repeated_local_hour_has_distinct_period_keys() -> None:
+    first = period_key_for_start(
+        datetime(2026, 11, 1, 5, tzinfo=timezone.utc), "America/New_York", "PT1H"
+    )
+    second = period_key_for_start(
+        datetime(2026, 11, 1, 6, tzinfo=timezone.utc), "America/New_York", "PT1H"
+    )
+    assert first == "2026-11-01T01:00:00m0400_PT1H"
+    assert second == "2026-11-01T01:00:00m0500_PT1H"
 
 
 async def test_source_timezone_period_close_retry_keeps_the_same_identity(schedules):

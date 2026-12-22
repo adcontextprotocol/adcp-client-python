@@ -103,11 +103,13 @@ class _MutableFetch:
         self.impressions = 10
         self.provisional_until: datetime | None = None
         self.calls: list[str] = []
+        self.requests: list[Any] = []
         self.finality_evidence: ReportingFinalityEvidenceV1 | None = None
         self.source_signal: str | None = None
 
     def __call__(self, request: Any) -> InlineFetchResult:
         self.calls.append(request.publication_class)
+        self.requests.append(request)
         return InlineFetchResult(
             rows=[
                 {
