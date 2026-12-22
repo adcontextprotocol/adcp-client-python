@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from time import perf_counter_ns
 from typing import TYPE_CHECKING, Any
 
+from adcp.reporting.ledger.consumer_status_timing import CONSUMER_STATUS_TIMING
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
@@ -66,30 +67,51 @@ _TABLES = {
 }
 
 
+@dataclass
+class ConsumerProjectionCursor:
+    snapshot: ReportingStatusSnapshot
+    fingerprint: tuple[tuple[str, ...], ...]
+    include_issue_scopes: bool
+
+
 @dataclass(frozen=True)
 class PreparedConsumerProjection:
     account_id: str
     fingerprint: tuple[tuple[str, ...], ...]
     statuses: tuple[ConsumerStatusRecord, ...]
     intents: tuple[StatusLifecycleIntent, ...]
+    cursor: ConsumerProjectionCursor
+    next_snapshot: ReportingStatusSnapshot
+    evidence: dict[tuple[str, str], ReportingStatusSnapshot]
 
 
 async def prepare_consumer_projection(
     store: PgReportingLedgerStore,
     account_id: str,
     statuses: tuple[ConsumerStatusRecord, ...],
+    cursor: ConsumerProjectionCursor | None = None,
 ) -> PreparedConsumerProjection:
-    async with store._connection() as connection, store._snapshot_read(connection):
-        has_scope_storage = await store._issue_scope_storage_on(connection)
-        snapshot = await read_snapshot_on(
-            connection,
-            account_id=account_id,
-            clock=store._clock,
-            include_issue_scopes=has_scope_storage,
-        )
-        fingerprint = await read_snapshot_fingerprint_on(
-            connection, account_id=account_id, include_issue_scopes=has_scope_storage
-        )
+    if cursor is None:
+        async with store._connection() as connection, store._snapshot_read(connection):
+            has_scope_storage = await store._issue_scope_storage_on(connection)
+            snapshot = await read_snapshot_on(
+                connection,
+                account_id=account_id,
+                clock=store._clock,
+                include_issue_scopes=has_scope_storage,
+            )
+            fingerprint = await read_snapshot_fingerprint_on(
+                connection, account_id=account_id, include_issue_scopes=has_scope_storage
+            )
+        cursor = ConsumerProjectionCursor(snapshot, fingerprint, has_scope_storage)
+    else:
+        from adcp_reporting_storage.outbox.pg import database_now
+
+        async with store._connection() as connection:
+            as_of = await database_now(connection, store._clock)
+        snapshot = replace(cursor.snapshot, as_of=as_of)
+        fingerprint = cursor.fingerprint
+        has_scope_storage = cursor.include_issue_scopes
     existing_ids = {
         (status.consumer_id, status.reporting_status_id) for status in snapshot.statuses
     }
@@ -112,7 +134,7 @@ async def prepare_consumer_projection(
         and matches_leaf(status)
     )
     if not appended:
-        return PreparedConsumerProjection(account_id, fingerprint, (), ())
+        return PreparedConsumerProjection(account_id, fingerprint, (), (), cursor, snapshot, {})
     superseded_ids = {
         (status.consumer_id, status.supersedes_reporting_status_id) for status in appended
     }
@@ -128,15 +150,56 @@ async def prepare_consumer_projection(
         )
         + appended,
     )
+    revision_by_id = {revision.reporting_revision_id: revision for revision in snapshot.revisions}
+    evidence: dict[tuple[str, str], ReportingStatusSnapshot] = {}
+    for position, status in enumerate(appended, start=len(snapshot.statuses)):
+        obligation = prepared._index.owner_at(position)
+        revisions = (
+            prepared._index.revisions_of(obligation.reporting_obligation_id)
+            if obligation is not None
+            else ()
+        )
+        named_revision = (
+            revision_by_id.get(status.reporting_revision_id)
+            if status.reporting_revision_id is not None
+            else None
+        )
+        if named_revision is not None and named_revision not in revisions:
+            revisions += (named_revision,)
+        evidence[(status.consumer_id, status.reporting_status_id)] = ReportingStatusSnapshot(
+            account_id=account_id,
+            as_of=snapshot.as_of,
+            configurations=tuple(
+                configuration
+                for configuration in snapshot.configurations
+                if configuration.generation_key == status.generation_key
+            ),
+            obligations=(obligation,) if obligation is not None else (),
+            revisions=revisions,
+        )
     intents: list[StatusLifecycleIntent] = []
+    timing = CONSUMER_STATUS_TIMING.get()
     for _ in range(3):
+        plan_started = perf_counter_ns()
         prepared, pending = await asyncio.to_thread(_plan_snapshot, prepared, has_scope_storage)
+        if timing is not None:
+            timing.plan_ns += perf_counter_ns() - plan_started
         if not pending:
             return PreparedConsumerProjection(
                 account_id,
                 fingerprint,
                 appended,
                 tuple(intents),
+                cursor,
+                replace(
+                    prepared,
+                    consumer_ids=tuple(
+                        dict.fromkeys(
+                            prepared.consumer_ids + tuple(s.consumer_id for s in appended)
+                        )
+                    ),
+                ),
+                evidence,
             )
         intents.extend(pending)
         prepared = apply_intents_to_snapshot(prepared, pending)
@@ -356,11 +419,13 @@ async def read_snapshot_rows_on(
     at = as_of or await database_now(connection, clock)
     started = perf_counter_ns()
     raw: dict[str, list[str] | str] = {}
+    consumer_timing = CONSUMER_STATUS_TIMING.get()
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
             continue
         if key == "waivers" and not await _waiver_storage_on(connection):
             continue
+        table_started = perf_counter_ns()
         # Table names are the closed SDK constants above. Parameters are bound.
         if key in {"statuses", "changes"}:
             row = await (
@@ -378,8 +443,11 @@ async def read_snapshot_rows_on(
                 )
             ).fetchall()
             raw[key] = [row[0] for row in rows]
+        if consumer_timing is not None:
+            consumer_timing.add_snapshot_sql(key, perf_counter_ns() - table_started)
     # A reporting subscription's owed-set horizons (AdCP 3.3). The key is
     # present only when some exist, so earlier snapshots decode unchanged.
+    owed_started = perf_counter_ns()
     owed = await (
         await connection.execute(
             "SELECT to_jsonb(p)::text FROM adcp_reporting_owed_set_progress p"
@@ -389,6 +457,8 @@ async def read_snapshot_rows_on(
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
+    if consumer_timing is not None:
+        consumer_timing.add_snapshot_sql("owed_sets", perf_counter_ns() - owed_started)
     timing = _STATUS_PAGE_TIMING.get()
     if timing is not None and timing.account_id == account_id:
         timing.raw_db_read_ns += perf_counter_ns() - started
@@ -403,29 +473,36 @@ async def read_snapshot_fingerprint_on(
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
 
     fingerprint: list[tuple[str, ...]] = []
+    consumer_timing = CONSUMER_STATUS_TIMING.get()
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
             continue
         if key == "waivers" and not await _waiver_storage_on(connection):
             continue
-        rows = await (
+        table_started = perf_counter_ns()
+        row = await (
             await connection.execute(
                 sql.SQL(
-                    "SELECT ctid::text || ':' || xmin::text FROM {}"
-                    " WHERE account_id=%s ORDER BY ctid"
+                    "SELECT array_agg(ctid::text || ':' || xmin::text ORDER BY ctid) FROM {}"
+                    " WHERE account_id=%s"
                 ).format(sql.Identifier(table)),
                 (account_id,),
             )
-        ).fetchall()
-        fingerprint.append(tuple(row[0] for row in rows))
+        ).fetchone()
+        fingerprint.append(tuple(row[0] or ()) if row is not None else ())
+        if consumer_timing is not None:
+            consumer_timing.add_freshness_sql(key, perf_counter_ns() - table_started)
+    owed_started = perf_counter_ns()
     owed = await (
         await connection.execute(
-            "SELECT ctid::text || ':' || xmin::text FROM adcp_reporting_owed_set_progress"
-            " WHERE account_id=%s ORDER BY ctid",
+            "SELECT array_agg(ctid::text || ':' || xmin::text ORDER BY ctid)"
+            " FROM adcp_reporting_owed_set_progress WHERE account_id=%s",
             (account_id,),
         )
-    ).fetchall()
-    fingerprint.append(tuple(row[0] for row in owed))
+    ).fetchone()
+    fingerprint.append(tuple(owed[0] or ()) if owed is not None else ())
+    if consumer_timing is not None:
+        consumer_timing.add_freshness_sql("owed_sets", perf_counter_ns() - owed_started)
     return tuple(fingerprint)
 
 
@@ -444,7 +521,12 @@ async def read_snapshot_on(
         as_of=as_of,
         include_issue_scopes=include_issue_scopes,
     )
-    return await asyncio.to_thread(_snapshot_from_text_rows, account_id, at, raw)
+    decode_started = perf_counter_ns()
+    snapshot = await asyncio.to_thread(_snapshot_from_text_rows, account_id, at, raw)
+    timing = CONSUMER_STATUS_TIMING.get()
+    if timing is not None:
+        timing.decode_ns += perf_counter_ns() - decode_started
+    return snapshot
 
 
 def project_snapshot(snapshot: ReportingStatusSnapshot) -> ReportingStatusSnapshot:

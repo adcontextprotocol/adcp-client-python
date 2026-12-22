@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import astuple, fields
 from datetime import datetime, timedelta
 from secrets import token_hex
@@ -157,6 +157,93 @@ async def mark_dirty(
             json.dumps(dirty_storage(record)),
         ),
     )
+
+
+async def mark_dirty_batch(
+    connection: Any,
+    account_id: str,
+    events: Sequence[
+        tuple[
+            ReportingStatusScope,
+            DirtyReason,
+            datetime,
+            ReportingStatusEvidence | None,
+            ReportingStatusEvidence | None,
+        ]
+    ],
+) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    if not events:
+        return
+    if any(scope.account_id != account_id for scope, _, _, _, _ in events):
+        raise ReportingNotificationError("invalid_status_scope")
+    await PgReportingLedgerStore._lock_account(connection, account_id)
+    keys = []
+    for scope, reason, _, before, after in events:
+        scope_hash = hashlib.sha256(canonical_json_utf8_v1(ledger_asdict(scope))).hexdigest()
+        evidence = after or before
+        keys.append(
+            (
+                scope.consumer_id or "",
+                scope_hash,
+                reason,
+                evidence.record_id if evidence is not None else scope_hash,
+            )
+        )
+    incoming = [
+        dict(zip(("consumer_namespace", "scope_sha256", "reason", "cause_id"), key)) for key in keys
+    ]
+    generation_rows = await (
+        await connection.execute(
+            "SELECT i.consumer_namespace, i.scope_sha256, i.reason, i.cause_id,"
+            " COALESCE((SELECT max(d.cause_generation) FROM reporting_status_dirty d"
+            " WHERE d.account_id=%s AND d.consumer_namespace=i.consumer_namespace"
+            " AND d.scope_sha256=i.scope_sha256 AND d.reason=i.reason"
+            " AND d.cause_id=i.cause_id),0)"
+            " FROM jsonb_to_recordset(%s::jsonb) AS i(consumer_namespace text,"
+            " scope_sha256 text, reason text, cause_id text)",
+            (account_id, json.dumps(incoming)),
+        )
+    ).fetchall()
+    generations = {tuple(row[:4]): row[4] for row in generation_rows}
+    row = await (
+        await connection.execute(
+            "INSERT INTO reporting_status_dirty_heads (account_id, max_sequence)"
+            " VALUES (%s,%s) ON CONFLICT (account_id) DO UPDATE SET max_sequence ="
+            " reporting_status_dirty_heads.max_sequence + %s RETURNING max_sequence",
+            (account_id, len(events), len(events)),
+        )
+    ).fetchone()
+    assert row is not None
+    first_sequence = row[0] - len(events) + 1
+    increments: dict[tuple[str, str, DirtyReason, str], int] = {}
+    records = []
+    for index, ((scope, reason, at, before, after), key) in enumerate(zip(events, keys)):
+        increments[key] = increments.get(key, 0) + 1
+        generation = generations[key] + increments[key]
+        record = ReportingStatusDirty(
+            first_sequence + index, scope, reason, at, key[3], generation, before, after
+        )
+        records.append(
+            (
+                account_id,
+                record.sequence,
+                key[0],
+                key[1],
+                reason,
+                key[3],
+                generation,
+                json.dumps(dirty_storage(record)),
+            )
+        )
+    async with connection.cursor() as cursor:
+        await cursor.executemany(
+            "INSERT INTO reporting_status_dirty (account_id, sequence, consumer_namespace,"
+            " scope_sha256, reason, cause_id, cause_generation, snapshot)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb)",
+            records,
+        )
 
 
 def _delivery(row: Any) -> StoredDelivery:

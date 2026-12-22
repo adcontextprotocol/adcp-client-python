@@ -1427,6 +1427,38 @@ async def test_consumer_status_replans_after_concurrent_chain_change(
     ]
 
 
+async def test_consumer_status_cursor_replans_after_input_mutation(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await store.put_configuration(_configuration())
+    original = PgReportingLedgerStore.plan_consumer_statuses
+    cursor_states: list[bool] = []
+
+    async def mutate_after_plan(self, account_id, statuses, cursor=None):
+        plan = await original(self, account_id, statuses, cursor)
+        cursor_states.append(cursor is not None)
+        if cursor_states == [False, True]:
+            await store.put_configuration(_configuration(delivery_config_id="cursor_other"))
+        return plan
+
+    with monkeypatch.context() as patch:
+        patch.setattr(PgReportingLedgerStore, "plan_consumer_statuses", mutate_after_plan)
+        result = await ConsumerStatusIngest(store, enabled=True, chunk_size=1).handle(
+            {"statuses": [_statement_for_period(0), _statement_for_period(1)]},
+            account_id=ACCOUNT,
+            consumer_id="buyer_pg",
+        )
+
+    assert cursor_states == [False, True, False]
+    assert [item["result"] for item in result["results"]] == ["recorded", "recorded"]
+    stored = await store.list_consumer_statuses(
+        account_id=ACCOUNT, consumer_id="buyer_pg", reporting_obligation_ids=None
+    )
+    assert {status.reporting_status_id for status in stored} == {
+        _statement_for_period(index)["reporting_status_id"] for index in range(2)
+    }
+
+
 async def test_consumer_status_deadline_interrupts_projection(
     store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
