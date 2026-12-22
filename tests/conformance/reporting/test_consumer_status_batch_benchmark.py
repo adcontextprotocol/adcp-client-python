@@ -4,10 +4,13 @@ import asyncio
 import json
 import math
 import os
+import statistics
+import sys
 import time
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -24,9 +27,6 @@ from .test_pg_reporting_ledger import ACCOUNT, _configuration, _obligation, _sta
 from .test_reporting_notification_outbox import statement
 
 _MEASURE_SYNC: ContextVar[bool] = ContextVar("measure_sync", default=False)
-_BASELINE_P95_LOCK_HOLD_SECONDS = 0.428
-_BASELINE_LOCK_OCCUPANCY_SECONDS = 3.440
-_BASELINE_ACK_SECONDS = 3.735
 
 
 class MeasuredConnection:
@@ -154,9 +154,7 @@ async def seed_history(pool: AsyncConnectionPool) -> tuple[int, int, int]:
     return history
 
 
-async def test_staging_sized_consumer_status_batch_benchmark() -> None:
-    if os.environ.get("ADCP_REPORTING_SYNC_BENCHMARK") != "1":
-        pytest.skip("opt-in PostgreSQL benchmark")
+async def _measure_consumer_status_batch() -> dict[str, Any]:
     async with isolated_reporting_pool(autocommit=True) as owner:
         history = await seed_history(owner)
         async with AsyncConnectionPool(
@@ -209,28 +207,97 @@ async def test_staging_sized_consumer_status_batch_benchmark() -> None:
                 finished.set()
                 await reader
             holds = sorted(measured.holds)
-            print(
-                json.dumps(
-                    {
-                        "acknowledged": acknowledged,
-                        "attempts": attempts,
-                        "history": dict(
-                            zip(("configurations", "consumer_statuses", "obligations"), history)
-                        ),
-                        "items": 16,
-                        "lock_occupancy_seconds": round(sum(holds), 3),
-                        "p95_lock_hold_seconds": round(holds[math.ceil(0.95 * len(holds)) - 1], 3),
-                        "checkout_failures": pool.get_stats().get("requests_errors", 0),
-                        "baseline_failures": baseline_failures,
-                        "baseline_reads": baseline_reads,
-                        "time_to_acknowledge_seconds": round(elapsed, 3),
-                    }
+            measurements = {
+                "acknowledged": acknowledged,
+                "attempts": attempts,
+                "history": dict(
+                    zip(("configurations", "consumer_statuses", "obligations"), history)
                 ),
-                flush=True,
-            )
-            assert acknowledged
-            assert holds[math.ceil(0.95 * len(holds)) - 1] < _BASELINE_P95_LOCK_HOLD_SECONDS
-            assert sum(holds) < _BASELINE_LOCK_OCCUPANCY_SECONDS
-            assert pool.get_stats().get("requests_errors", 0) == 0
-            assert baseline_failures == 0
-            assert elapsed < _BASELINE_ACK_SECONDS
+                "items": 16,
+                "lock_occupancy_seconds": round(sum(holds), 3),
+                "p95_lock_hold_seconds": round(holds[math.ceil(0.95 * len(holds)) - 1], 3),
+                "checkout_failures": pool.get_stats().get("requests_errors", 0),
+                "baseline_failures": baseline_failures,
+                "baseline_reads": baseline_reads,
+                "time_to_acknowledge_seconds": round(elapsed, 3),
+            }
+            print(json.dumps(measurements), flush=True)
+            assert measurements["acknowledged"]
+            assert measurements["checkout_failures"] == 0
+            assert measurements["baseline_failures"] == 0
+            return measurements
+
+
+async def _run_benchmark_sample(source_root: Path) -> dict[str, Any]:
+    environment = os.environ.copy()
+    environment["ADCP_REPORTING_BENCHMARK_SAMPLE"] = "1"
+    environment["PYTHONPATH"] = os.pathsep.join(
+        (str(source_root / "src"), str(source_root / "packages/adcp-reporting-storage/src"))
+    )
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-m",
+        "pytest",
+        str(Path(__file__).resolve()),
+        "-q",
+        "-s",
+        "--tb=short",
+        cwd=str(Path(__file__).resolve().parents[3]),
+        env=environment,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    output, _ = await process.communicate()
+    transcript = output.decode()
+    assert process.returncode == 0, transcript
+    samples: list[dict[str, Any]] = [
+        json.loads(line) for line in transcript.splitlines() if line.startswith('{"acknowledged":')
+    ]
+    assert len(samples) == 1, transcript
+    return samples[0]
+
+
+def _median(samples: list[dict[str, Any]], metric: str) -> float:
+    return float(statistics.median(sample[metric] for sample in samples))
+
+
+async def test_staging_sized_consumer_status_batch_benchmark() -> None:
+    if os.environ.get("ADCP_REPORTING_SYNC_BENCHMARK") != "1":
+        pytest.skip("opt-in PostgreSQL benchmark")
+    if os.environ.get("ADCP_REPORTING_BENCHMARK_SAMPLE") == "1":
+        await _measure_consumer_status_batch()
+        return
+    baseline_source = os.environ.get("ADCP_REPORTING_BENCHMARK_BASE_SOURCE")
+    if baseline_source is None:
+        pytest.skip("ADCP_REPORTING_BENCHMARK_BASE_SOURCE is required")
+    baseline_root = Path(baseline_source).resolve(strict=True)
+    projection_root = Path(__file__).resolve().parents[3]
+    pairs = []
+    for _ in range(3):
+        pair = {
+            "baseline": await _run_benchmark_sample(baseline_root),
+            "projection": await _run_benchmark_sample(projection_root),
+        }
+        pairs.append(pair)
+        print(json.dumps({"pair": len(pairs), "measurements": pair}), flush=True)
+    baseline = [pair["baseline"] for pair in pairs]
+    projection = [pair["projection"] for pair in pairs]
+    medians = {
+        metric: {
+            "baseline": _median(baseline, metric),
+            "projection": _median(projection, metric),
+        }
+        for metric in (
+            "p95_lock_hold_seconds",
+            "lock_occupancy_seconds",
+            "time_to_acknowledge_seconds",
+        )
+    }
+    print(json.dumps({"pairs": pairs, "medians": medians}), flush=True)
+    for sample in baseline + projection:
+        assert sample["acknowledged"]
+        assert sample["items"] == 16
+        assert sample["checkout_failures"] == 0
+        assert sample["baseline_failures"] == 0
+    for values in medians.values():
+        assert values["projection"] < values["baseline"]
