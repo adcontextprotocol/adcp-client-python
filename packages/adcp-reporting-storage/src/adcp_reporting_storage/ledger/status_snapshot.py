@@ -17,8 +17,6 @@ from datetime import datetime, timedelta
 from time import perf_counter_ns
 from typing import TYPE_CHECKING, Any
 
-from psycopg import sql
-
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
@@ -92,7 +90,9 @@ async def prepare_consumer_projection(
         fingerprint = await read_snapshot_fingerprint_on(
             connection, account_id=account_id, include_issue_scopes=has_scope_storage
         )
-    existing_ids = {status.reporting_status_id for status in snapshot.statuses}
+    existing_ids = {
+        (status.consumer_id, status.reporting_status_id) for status in snapshot.statuses
+    }
     live_by_chain = {
         status.chain_key: status for status in snapshot.statuses if not status.superseded
     }
@@ -108,17 +108,20 @@ async def prepare_consumer_projection(
     appended = tuple(
         status
         for status in statuses
-        if status.reporting_status_id not in existing_ids and matches_leaf(status)
+        if (status.consumer_id, status.reporting_status_id) not in existing_ids
+        and matches_leaf(status)
     )
     if not appended:
         return PreparedConsumerProjection(account_id, fingerprint, (), ())
-    superseded_ids = {status.supersedes_reporting_status_id for status in appended}
+    superseded_ids = {
+        (status.consumer_id, status.supersedes_reporting_status_id) for status in appended
+    }
     prepared = replace(
         snapshot,
         statuses=tuple(
             (
                 replace(status, superseded=True)
-                if status.reporting_status_id in superseded_ids
+                if (status.consumer_id, status.reporting_status_id) in superseded_ids
                 else status
             )
             for status in snapshot.statuses
@@ -395,6 +398,8 @@ async def read_snapshot_rows_on(
 async def read_snapshot_fingerprint_on(
     connection: Any, *, account_id: str, include_issue_scopes: bool
 ) -> tuple[tuple[str, ...], ...]:
+    from psycopg import sql
+
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
 
     fingerprint: list[tuple[str, ...]] = []
