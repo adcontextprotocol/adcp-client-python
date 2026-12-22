@@ -3618,16 +3618,16 @@ class PgReportingLedgerStore:
                     prepared = evidence
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, status.account_id)
-            replay = await self._replay(connection, status, digest)
-            if replay is not None:
-                return replay, False
-
             projection = _CONSUMER_PROJECTION.get()
             planned_evidence = (
                 projection.plan.evidence.get((status.consumer_id, status.reporting_status_id))
                 if projection is not None and self._bound_connection() is connection
                 else None
             )
+            if planned_evidence is None:
+                replay = await self._replay(connection, status, digest)
+                if replay is not None:
+                    return replay, False
             current = (
                 replace(planned_evidence, as_of=await self._notification_now(connection))
                 if planned_evidence is not None
@@ -3644,23 +3644,28 @@ class PgReportingLedgerStore:
             ):
                 validate_status_evidence(status, current)
 
-            leaf = await (
-                await connection.execute(
-                    "SELECT reporting_status_id FROM reporting_consumer_statuses"
-                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    "   AND delivery_config_version = %s AND report_definition_id = %s"
-                    "   AND period_start = %s AND period_end = %s AND superseded = FALSE",
-                    (
-                        key.account_id,
-                        status.consumer_id,
-                        key.delivery_config_id,
-                        key.delivery_config_version,
-                        status.report_definition_id,
-                        status.period_start,
-                        status.period_end,
-                    ),
-                )
-            ).fetchone()
+            if planned_evidence is not None:
+                assert projection is not None
+                leaf_id = projection.plan.leaf_ids[(status.consumer_id, status.reporting_status_id)]
+                leaf = (leaf_id,) if leaf_id is not None else None
+            else:
+                leaf = await (
+                    await connection.execute(
+                        "SELECT reporting_status_id FROM reporting_consumer_statuses"
+                        " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                        "   AND delivery_config_version = %s AND report_definition_id = %s"
+                        "   AND period_start = %s AND period_end = %s AND superseded = FALSE",
+                        (
+                            key.account_id,
+                            status.consumer_id,
+                            key.delivery_config_id,
+                            key.delivery_config_version,
+                            status.report_definition_id,
+                            status.period_start,
+                            status.period_end,
+                        ),
+                    )
+                ).fetchone()
             if status.supersedes_reporting_status_id:
                 if leaf is None or leaf[0] != status.supersedes_reporting_status_id:
                     raise LedgerConflictError(

@@ -83,6 +83,7 @@ class PreparedConsumerProjection:
     cursor: ConsumerProjectionCursor
     next_snapshot: ReportingStatusSnapshot
     evidence: dict[tuple[str, str], ReportingStatusSnapshot]
+    leaf_ids: dict[tuple[str, str], str | None]
 
 
 async def prepare_consumer_projection(
@@ -134,7 +135,7 @@ async def prepare_consumer_projection(
         and matches_leaf(status)
     )
     if not appended:
-        return PreparedConsumerProjection(account_id, fingerprint, (), (), cursor, snapshot, {})
+        return PreparedConsumerProjection(account_id, fingerprint, (), (), cursor, snapshot, {}, {})
     superseded_ids = {
         (status.consumer_id, status.supersedes_reporting_status_id) for status in appended
     }
@@ -152,7 +153,12 @@ async def prepare_consumer_projection(
     )
     revision_by_id = {revision.reporting_revision_id: revision for revision in snapshot.revisions}
     evidence: dict[tuple[str, str], ReportingStatusSnapshot] = {}
+    leaf_ids: dict[tuple[str, str], str | None] = {}
     for position, status in enumerate(appended, start=len(snapshot.statuses)):
+        leaf = live_by_chain.get(status.chain_key)
+        leaf_ids[(status.consumer_id, status.reporting_status_id)] = (
+            leaf.reporting_status_id if leaf is not None else None
+        )
         obligation = prepared._index.owner_at(position)
         revisions = (
             prepared._index.revisions_of(obligation.reporting_obligation_id)
@@ -200,6 +206,7 @@ async def prepare_consumer_projection(
                     ),
                 ),
                 evidence,
+                leaf_ids,
             )
         intents.extend(pending)
         prepared = apply_intents_to_snapshot(prepared, pending)

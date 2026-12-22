@@ -142,7 +142,7 @@ class ConsumerStatusIngest:
     #: pass the same source here, or an issue's escalation clock and the
     #: snapshot that reads it will disagree about what time it is.
     clock: Callable[[], datetime] | None = None
-    chunk_size: int = 8
+    chunk_size: int = 16
     time_budget_seconds: float | None = 10.0
 
     def _require_enabled(self) -> None:
@@ -335,6 +335,7 @@ class ConsumerStatusIngest:
                             results=attempt_results,
                             prepared_records=prepared,
                             validated_ids={record.reporting_status_id for record in candidates},
+                            planned_ids={record.reporting_status_id for record in plan.statuses},
                             offset=offset,
                         )
                 except LedgerConflictError as error:
@@ -446,6 +447,7 @@ class ConsumerStatusIngest:
         results: list[dict[str, Any]],
         prepared_records: Sequence[ConsumerStatusRecord | None] | None = None,
         validated_ids: set[str] | None = None,
+        planned_ids: set[str] | None = None,
         offset: int = 0,
     ) -> None:
         timing = CONSUMER_STATUS_TIMING.get()
@@ -501,7 +503,11 @@ class ConsumerStatusIngest:
                 # a buyer retrying after a transport failure has no way to tell
                 # a genuine rejection from that.
                 started = time.perf_counter_ns()
-                replay = await self.store.resolve_consumer_status_replay(record)
+                replay = (
+                    None
+                    if planned_ids is not None and record.reporting_status_id in planned_ids
+                    else await self.store.resolve_consumer_status_replay(record)
+                )
                 if timing is not None:
                     timing.item_replay_ns[offset + position] += time.perf_counter_ns() - started
                 if replay is not None:
