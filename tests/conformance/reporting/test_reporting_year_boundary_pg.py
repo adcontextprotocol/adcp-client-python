@@ -109,6 +109,11 @@ async def test_daily_year_boundary_publication_and_replay(zone_name: str) -> Non
                 await connection.execute("SELECT count(*) FROM reporting_consumer_statuses")
             ).fetchone()
         assert counts == (1,)
+        checkpoint = await store.get_restatement_checkpoint(
+            account_id=configuration.account_id,
+            reporting_obligation_id=dec_obligation.reporting_obligation_id,
+        )
+        assert checkpoint is not None and checkpoint.next_observation == 2
 
         fetch.impressions = 11
         clock[0] = jan_1 + timedelta(hours=2, minutes=10)
@@ -129,6 +134,11 @@ async def test_daily_year_boundary_publication_and_replay(zone_name: str) -> Non
         )
         assert all(revision.finality == "snapshot" for revision in dec_revisions)
         assert not (await store.record_consumer_status(status))[1]
+        checkpoint = await store.get_restatement_checkpoint(
+            account_id=configuration.account_id,
+            reporting_obligation_id=dec_obligation.reporting_obligation_id,
+        )
+        assert checkpoint is not None and checkpoint.next_observation == 3
 
         clock[0] = jan_1 + timedelta(hours=3, minutes=10)
         closed = await producer.run_worker()
