@@ -204,6 +204,7 @@ if TYPE_CHECKING:
         ReportingRowIntentSweepV1,
         ReportingRowPruneV1,
     )
+    from adcp_reporting_storage.ledger.status_snapshot import PreparedConsumerProjection
 
 try:
     from psycopg_pool import AsyncConnectionPool as _AsyncConnectionPool  # noqa: F401
@@ -243,6 +244,33 @@ class _PeriodLease:
 
 
 _PERIOD_LEASE: ContextVar[_PeriodLease | None] = ContextVar("reporting_period_lease", default=None)
+
+
+@dataclass
+class _ConsumerProjectionState:
+    plan: PreparedConsumerProjection
+    recorded: list[ConsumerStatusRecord]
+    events: list[
+        tuple[
+            ReportingStatusScope,
+            ReportingStatusEvidence | None,
+            ReportingStatusEvidence,
+        ]
+    ]
+
+
+_CONSUMER_PROJECTION: ContextVar[_ConsumerProjectionState | None] = ContextVar(
+    "reporting_consumer_projection", default=None
+)
+
+
+class _ConsumerProjectionChangedError(LedgerConflictError):
+    def __init__(self, recorded_ids: tuple[str, ...] | None = None) -> None:
+        super().__init__(
+            "CONSUMER_PROJECTION_CHANGED",
+            "reporting status inputs changed while the projection was being prepared",
+        )
+        self.recorded_ids = recorded_ids
 
 
 def _utc(value: datetime) -> datetime:
@@ -459,6 +487,94 @@ class PgReportingLedgerStore:
                 yield self
             finally:
                 _BOUND_CONNECTION.reset(token)
+
+    async def plan_consumer_statuses(
+        self,
+        account_id: str,
+        statuses: tuple[ConsumerStatusRecord, ...],
+        cursor: Any = None,
+    ) -> PreparedConsumerProjection:
+        from adcp_reporting_storage.ledger.status_snapshot import prepare_consumer_projection
+
+        return await prepare_consumer_projection(self, account_id, statuses, cursor)
+
+    @asynccontextmanager
+    async def transaction_with_status_plan(
+        self, plan: PreparedConsumerProjection
+    ) -> AsyncIterator[PgReportingLedgerStore]:
+        from adcp.reporting.ledger.consumer_status_timing import CONSUMER_STATUS_TIMING
+        from adcp_reporting_storage.ledger.status_snapshot import (
+            apply_intents_on,
+            read_snapshot_fingerprint_on,
+        )
+
+        timing = CONSUMER_STATUS_TIMING.get()
+        lock_acquired_ns = 0
+        commit_started_ns = 0
+        committed_fingerprint: tuple[tuple[str, ...], ...] | None = None
+        try:
+            async with self.transaction():
+                connection = self._bound_connection()
+                assert connection is not None
+                wait_started_ns = perf_counter_ns()
+                await self._lock_account(connection, plan.account_id)
+                lock_acquired_ns = perf_counter_ns()
+                if timing is not None:
+                    timing.lock_wait_ns += lock_acquired_ns - wait_started_ns
+                    timing.lock_wait_samples_ns.append(lock_acquired_ns - wait_started_ns)
+                has_scope_storage = await self._issue_scope_storage_on(connection)
+                fingerprint = await read_snapshot_fingerprint_on(
+                    connection,
+                    account_id=plan.account_id,
+                    include_issue_scopes=has_scope_storage,
+                )
+                if fingerprint != plan.fingerprint:
+                    raise _ConsumerProjectionChangedError()
+                state = _ConsumerProjectionState(plan, [], [])
+                token = _CONSUMER_PROJECTION.set(state)
+                try:
+                    yield self
+                    if tuple(state.recorded) != plan.statuses:
+                        raise _ConsumerProjectionChangedError(
+                            tuple(status.reporting_status_id for status in state.recorded)
+                        )
+                    intents_started_ns = perf_counter_ns()
+                    await apply_intents_on(self, connection, plan.intents)
+                    if timing is not None:
+                        timing.intents_ns += perf_counter_ns() - intents_started_ns
+                    dirty_started_ns = perf_counter_ns()
+                    if self._notifications_enabled and state.events:
+                        from adcp_reporting_storage.outbox.pg import mark_dirty_batch
+
+                        at = await self._notification_now(connection)
+                        await mark_dirty_batch(
+                            connection,
+                            plan.account_id,
+                            tuple(
+                                (scope, "consumer_status", at, before, after)
+                                for scope, before, after in state.events
+                            ),
+                        )
+                    if timing is not None:
+                        timing.dirty_ns += perf_counter_ns() - dirty_started_ns
+                    if plan.statuses or plan.intents:
+                        committed_fingerprint = await read_snapshot_fingerprint_on(
+                            connection,
+                            account_id=plan.account_id,
+                            include_issue_scopes=has_scope_storage,
+                        )
+                    commit_started_ns = perf_counter_ns()
+                finally:
+                    _CONSUMER_PROJECTION.reset(token)
+        finally:
+            finished_ns = perf_counter_ns()
+            if timing is not None and lock_acquired_ns:
+                timing.lock_hold_ns += finished_ns - lock_acquired_ns
+                timing.lock_hold_samples_ns.append(finished_ns - lock_acquired_ns)
+            if timing is not None and commit_started_ns:
+                timing.commit_ns += finished_ns - commit_started_ns
+        plan.cursor.snapshot = plan.next_snapshot
+        plan.cursor.fingerprint = committed_fingerprint or plan.fingerprint
 
     # -- what the protocol layer may ask of a durable store ------------------
     #
@@ -3501,12 +3617,28 @@ class PgReportingLedgerStore:
                 else:
                     prepared = evidence
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, status.account_id)
-            replay = await self._replay(connection, status, digest)
-            if replay is not None:
-                return replay, False
-
-            current = await read_status_evidence_on(connection, status, clock=self._clock)
+            projection = _CONSUMER_PROJECTION.get()
+            planned = (
+                projection is not None
+                and projection.plan.account_id == status.account_id
+                and self._bound_connection() is connection
+            )
+            if not planned:
+                await self._lock_account(connection, status.account_id)
+            planned_evidence = (
+                projection.plan.evidence.get((status.consumer_id, status.reporting_status_id))
+                if planned and projection is not None
+                else None
+            )
+            if planned_evidence is None:
+                replay = await self._replay(connection, status, digest)
+                if replay is not None:
+                    return replay, False
+            current = (
+                replace(planned_evidence, as_of=await self._notification_now(connection))
+                if planned_evidence is not None
+                else await read_status_evidence_on(connection, status, clock=self._clock)
+            )
             # The earlier check remains valid only for the same seller evidence.
             # A later clock cannot invalidate a status that was already timely.
             if (
@@ -3518,23 +3650,28 @@ class PgReportingLedgerStore:
             ):
                 validate_status_evidence(status, current)
 
-            leaf = await (
-                await connection.execute(
-                    "SELECT reporting_status_id FROM reporting_consumer_statuses"
-                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    "   AND delivery_config_version = %s AND report_definition_id = %s"
-                    "   AND period_start = %s AND period_end = %s AND superseded = FALSE",
-                    (
-                        key.account_id,
-                        status.consumer_id,
-                        key.delivery_config_id,
-                        key.delivery_config_version,
-                        status.report_definition_id,
-                        status.period_start,
-                        status.period_end,
-                    ),
-                )
-            ).fetchone()
+            if planned_evidence is not None:
+                assert projection is not None
+                leaf_id = projection.plan.leaf_ids[(status.consumer_id, status.reporting_status_id)]
+                leaf = (leaf_id,) if leaf_id is not None else None
+            else:
+                leaf = await (
+                    await connection.execute(
+                        "SELECT reporting_status_id FROM reporting_consumer_statuses"
+                        " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                        "   AND delivery_config_version = %s AND report_definition_id = %s"
+                        "   AND period_start = %s AND period_end = %s AND superseded = FALSE",
+                        (
+                            key.account_id,
+                            status.consumer_id,
+                            key.delivery_config_id,
+                            key.delivery_config_version,
+                            status.report_definition_id,
+                            status.period_start,
+                            status.period_end,
+                        ),
+                    )
+                ).fetchone()
             if status.supersedes_reporting_status_id:
                 if leaf is None or leaf[0] != status.supersedes_reporting_status_id:
                     raise LedgerConflictError(
@@ -3600,7 +3737,26 @@ class PgReportingLedgerStore:
                 status.reporting_status_id,
                 consumer_id=status.consumer_id,
             )
-            if self._notifications_enabled:
+            projection = _CONSUMER_PROJECTION.get()
+            if projection is not None and self._bound_connection() is connection:
+                projection.recorded.append(status)
+                projection.events.append(
+                    (
+                        ReportingStatusScope(
+                            status.account_id,
+                            status.generation_key,
+                            status.reporting_obligation_id,
+                            status.consumer_id,
+                        ),
+                        ReportingStatusEvidence("consumer_status", leaf[0]) if leaf else None,
+                        ReportingStatusEvidence(
+                            "consumer_status",
+                            status.reporting_status_id,
+                            supersedes_id=status.supersedes_reporting_status_id,
+                        ),
+                    )
+                )
+            elif self._notifications_enabled:
                 await self._settle_and_dirty_status(
                     connection,
                     ReportingStatusScope(

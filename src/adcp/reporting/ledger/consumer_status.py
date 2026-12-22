@@ -61,13 +61,21 @@ seller-advertised reliability statistics without corroboration.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import logging
+import time
 from collections.abc import Callable, Sequence
+from contextlib import AsyncExitStack, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
+from adcp.reporting.ledger.consumer_status_timing import (
+    CONSUMER_STATUS_TIMING,
+    ConsumerStatusTiming,
+)
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
 from adcp.reporting.ledger.health import issue_id_for
 from adcp.reporting.ledger.models import (
@@ -83,7 +91,11 @@ from adcp.reporting.ledger.models import (
     ReportingPeriodBoundary,
     ReportingRevisionRecord,
 )
-from adcp.reporting.ledger.store import LedgerConflictError, ReportingLedgerStore
+from adcp.reporting.ledger.store import (
+    InMemoryReportingLedgerStore,
+    LedgerConflictError,
+    ReportingLedgerStore,
+)
 from adcp.reporting.revision_selection import select_reporting_revision
 
 __all__ = [
@@ -103,6 +115,7 @@ ResponsibleParty = Literal["buyer", "seller", "provider"]
 #: Module-level opt-in for the whole consumer-status surface. Off by default:
 #: the task is an additive extension a seller must deliberately advertise.
 CONSUMER_STATUS_ENABLED = False
+_CANCELLATION_POLL_SECONDS = 0.05
 
 
 class ConsumerStatusDisabledError(RuntimeError):
@@ -129,6 +142,8 @@ class ConsumerStatusIngest:
     #: pass the same source here, or an issue's escalation clock and the
     #: snapshot that reads it will disagree about what time it is.
     clock: Callable[[], datetime] | None = None
+    chunk_size: int = 16
+    time_budget_seconds: float | None = 10.0
 
     def _require_enabled(self) -> None:
         active = CONSUMER_STATUS_ENABLED if self.enabled is None else self.enabled
@@ -141,7 +156,45 @@ class ConsumerStatusIngest:
             )
 
     async def handle(
-        self, request: dict[str, Any], *, account_id: str, consumer_id: str
+        self,
+        request: dict[str, Any],
+        *,
+        account_id: str,
+        consumer_id: str,
+        cancelled: Callable[[], bool] | None = None,
+    ) -> dict[str, Any]:
+        timing = ConsumerStatusTiming(account_id, consumer_id, len(request.get("statuses") or ()))
+        token = CONSUMER_STATUS_TIMING.set(timing)
+        started = time.perf_counter_ns()
+        result: dict[str, Any] | None = None
+        outcome = "error"
+        try:
+            result = await self._handle_batch(
+                request, account_id=account_id, consumer_id=consumer_id, cancelled=cancelled
+            )
+            outcome = "completed"
+            return result
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
+        finally:
+            CONSUMER_STATUS_TIMING.reset(token)
+            logging.getLogger(__name__).info(
+                "reporting_consumer_status_timing",
+                extra=timing.fields(
+                    elapsed_ns=time.perf_counter_ns() - started,
+                    outcome=outcome,
+                    results=result["results"] if result is not None else None,
+                ),
+            )
+
+    async def _handle_batch(
+        self,
+        request: dict[str, Any],
+        *,
+        account_id: str,
+        consumer_id: str,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         """Serve one ``sync_reporting_status`` batch.
 
@@ -157,13 +210,182 @@ class ConsumerStatusIngest:
             raise LedgerConflictError(
                 "EMPTY_BATCH", "a sync_reporting_status batch must carry at least one statement"
             )
+        if self.chunk_size < 1:
+            raise ValueError("chunk_size must be positive")
+        if self.time_budget_seconds is not None and self.time_budget_seconds <= 0:
+            raise ValueError("time_budget_seconds must be positive")
+        deadline = (
+            time.monotonic() + self.time_budget_seconds
+            if self.time_budget_seconds is not None
+            else None
+        )
         seen_chains: set[tuple[Any, ...]] = set()
         results: list[dict[str, Any]] = []
-        for statement in statements:
-            status_id = statement.get("reporting_status_id", "")
-            problems = _validate_consumer_status_wire(statement)
-            if problems:
-                results.append(_failed(status_id, "INVALID_CONSUMER_STATUS", problems[0]))
+        cursor: Any = None
+        for offset in range(0, len(statements), self.chunk_size):
+            if cancelled is not None and cancelled():
+                reason = "PROCESSING_CANCELLED"
+                message = "the request was cancelled before this statement was processed"
+            elif deadline is not None and time.monotonic() >= deadline:
+                reason = "PROCESSING_DEADLINE_EXCEEDED"
+                message = "the server processing budget expired before this statement was processed"
+            else:
+                chunk_results: list[dict[str, Any]] = []
+                work = asyncio.create_task(
+                    self._process_chunk(
+                        statements[offset : offset + self.chunk_size],
+                        offset=offset,
+                        account_id=account_id,
+                        consumer_id=consumer_id,
+                        seen_chains=seen_chains,
+                        results=chunk_results,
+                        cursor=cursor,
+                    )
+                )
+                signal = (
+                    asyncio.create_task(self._await_cancellation(cancelled))
+                    if cancelled is not None
+                    else None
+                )
+                try:
+                    watched = {work}
+                    if signal is not None:
+                        watched.add(signal)
+                    done, _ = await asyncio.wait(
+                        watched,
+                        timeout=None if deadline is None else max(0, deadline - time.monotonic()),
+                        return_when=asyncio.FIRST_COMPLETED,
+                    )
+                    if work in done or work.done():
+                        cursor = await work
+                        results.extend(chunk_results)
+                        continue
+                    if signal is not None and signal in done:
+                        await signal
+                        reason = "PROCESSING_CANCELLED"
+                        message = "the request was cancelled before this statement was processed"
+                    else:
+                        reason = "PROCESSING_DEADLINE_EXCEEDED"
+                        message = (
+                            "the server processing budget expired before this statement "
+                            "was processed"
+                        )
+                finally:
+                    if not work.done():
+                        work.cancel()
+                        with suppress(asyncio.CancelledError):
+                            await work
+                    if signal is not None:
+                        signal.cancel()
+                        with suppress(asyncio.CancelledError):
+                            await signal
+            results.extend(
+                _failed(statement.get("reporting_status_id", ""), reason, message)
+                for statement in statements[offset:]
+            )
+            break
+        return {"status": "completed", "results": results}
+
+    async def _process_chunk(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        results: list[dict[str, Any]],
+        offset: int = 0,
+        cursor: Any = None,
+    ) -> Any:
+        timing = CONSUMER_STATUS_TIMING.get()
+        planner = getattr(self.store, "plan_consumer_statuses", None)
+        planned_transaction = getattr(self.store, "transaction_with_status_plan", None)
+        if planner is not None and planned_transaction is not None:
+            expected_ids: set[str] | None = None
+            for attempt in range(3):
+                if timing is not None:
+                    timing.replans += int(attempt > 0)
+                prepared, candidates = await self._prepare_projection_records(
+                    statements,
+                    account_id=account_id,
+                    consumer_id=consumer_id,
+                    seen_chains=seen_chains,
+                    offset=offset,
+                )
+                if expected_ids is not None:
+                    candidates = tuple(
+                        record
+                        for record in candidates
+                        if record.reporting_status_id in expected_ids
+                    )
+                plan = (
+                    await planner(account_id, candidates)
+                    if cursor is None
+                    else await planner(account_id, candidates, cursor)
+                )
+                attempt_seen = set(seen_chains)
+                attempt_results: list[dict[str, Any]] = []
+                try:
+                    async with planned_transaction(plan):
+                        await self._ingest_chunk(
+                            statements,
+                            account_id=account_id,
+                            consumer_id=consumer_id,
+                            seen_chains=attempt_seen,
+                            results=attempt_results,
+                            prepared_records=prepared,
+                            validated_ids={record.reporting_status_id for record in candidates},
+                            planned_ids={record.reporting_status_id for record in plan.statuses},
+                            offset=offset,
+                        )
+                except LedgerConflictError as error:
+                    if error.code != "CONSUMER_PROJECTION_CHANGED":
+                        raise
+                    recorded_ids = getattr(error, "recorded_ids", None)
+                    expected_ids = set(recorded_ids) if recorded_ids is not None else None
+                    cursor = None
+                    continue
+                seen_chains.update(attempt_seen)
+                results.extend(attempt_results)
+                if timing is not None:
+                    timing.chunks += 1
+                return getattr(plan, "cursor", None)
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status changed while the request was being processed",
+            )
+        async with AsyncExitStack() as stack:
+            transaction = getattr(self.store, "transaction", None)
+            if transaction is not None and not isinstance(self.store, InMemoryReportingLedgerStore):
+                await stack.enter_async_context(transaction())
+            await self._ingest_chunk(
+                statements,
+                account_id=account_id,
+                consumer_id=consumer_id,
+                seen_chains=seen_chains,
+                results=results,
+                offset=offset,
+            )
+
+    async def _prepare_projection_records(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        offset: int = 0,
+    ) -> tuple[tuple[ConsumerStatusRecord | None, ...], tuple[ConsumerStatusRecord, ...]]:
+        prepared: list[ConsumerStatusRecord | None] = []
+        candidates: list[ConsumerStatusRecord] = []
+        chains = set(seen_chains)
+        timing = CONSUMER_STATUS_TIMING.get()
+        for position, statement in enumerate(statements):
+            started = time.perf_counter_ns()
+            if _validate_consumer_status_wire(statement):
+                prepared.append(None)
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
                 continue
             try:
                 record = self._to_record(
@@ -172,8 +394,85 @@ class ConsumerStatusIngest:
                     consumer_id=consumer_id,
                     recorded_at=self._now(),
                 )
+            except ValueError:
+                prepared.append(None)
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+                continue
+            prepared.append(record)
+            if record.chain_key in chains:
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+                continue
+            chains.add(record.chain_key)
+            if timing is not None:
+                timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+            phase = "replay"
+            try:
+                started = time.perf_counter_ns()
+                if await self.store.resolve_consumer_status_replay(record) is not None:
+                    if timing is not None:
+                        timing.item_replay_ns[offset + position] += time.perf_counter_ns() - started
+                    continue
+                if timing is not None:
+                    timing.item_replay_ns[offset + position] += time.perf_counter_ns() - started
+                phase = "validation"
+                started = time.perf_counter_ns()
+                validated = await self._validate_against_configuration(record)
+                prepared[-1] = validated
+                candidates.append(validated)
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+            except LedgerConflictError:
+                if timing is not None:
+                    elapsed = time.perf_counter_ns() - started
+                    if phase == "replay":
+                        timing.item_replay_ns[offset + position] += elapsed
+                    else:
+                        timing.item_validation_ns[offset + position] += elapsed
+                continue
+        return tuple(prepared), tuple(candidates)
+
+    async def _await_cancellation(self, cancelled: Callable[[], bool]) -> None:
+        while not cancelled():
+            await asyncio.sleep(_CANCELLATION_POLL_SECONDS)
+
+    async def _ingest_chunk(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        results: list[dict[str, Any]],
+        prepared_records: Sequence[ConsumerStatusRecord | None] | None = None,
+        validated_ids: set[str] | None = None,
+        planned_ids: set[str] | None = None,
+        offset: int = 0,
+    ) -> None:
+        timing = CONSUMER_STATUS_TIMING.get()
+        for position, statement in enumerate(statements):
+            started = time.perf_counter_ns()
+            status_id = statement.get("reporting_status_id", "")
+            problems = _validate_consumer_status_wire(statement)
+            if problems:
+                results.append(_failed(status_id, "INVALID_CONSUMER_STATUS", problems[0]))
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+                continue
+            try:
+                record = prepared_records[position] if prepared_records is not None else None
+                if record is None:
+                    record = self._to_record(
+                        statement,
+                        account_id=account_id,
+                        consumer_id=consumer_id,
+                        recorded_at=self._now(),
+                    )
             except ValueError as error:
                 results.append(_failed(status_id, "INVALID_CONSUMER_STATUS", str(error)))
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
                 continue
             if record.chain_key in seen_chains:
                 # "A batch contains at most one update for each logical status
@@ -186,8 +485,13 @@ class ConsumerStatusIngest:
                         "a batch may carry at most one statement per logical status chain",
                     )
                 )
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
                 continue
             seen_chains.add(record.chain_key)
+            if timing is not None:
+                timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
+            phase = "replay"
             try:
                 # Answer "exact retry?" before validating anything, because
                 # some of that validation is time-dependent. "content_mismatch
@@ -198,21 +502,45 @@ class ConsumerStatusIngest:
                 # recorded. The spec's result_mapping requires `unchanged`, and
                 # a buyer retrying after a transport failure has no way to tell
                 # a genuine rejection from that.
-                replay = await self.store.resolve_consumer_status_replay(record)
+                started = time.perf_counter_ns()
+                replay = (
+                    None
+                    if planned_ids is not None and record.reporting_status_id in planned_ids
+                    else await self.store.resolve_consumer_status_replay(record)
+                )
+                if timing is not None:
+                    timing.item_replay_ns[offset + position] += time.perf_counter_ns() - started
                 if replay is not None:
                     results.append({"result": "unchanged", "consumer_status": _to_wire(replay)})
                     continue
-                record = await self._validate_against_configuration(record)
+                phase = "validation"
+                started = time.perf_counter_ns()
+                if validated_ids is None or record.reporting_status_id not in validated_ids:
+                    record = await self._validate_against_configuration(record)
+                if timing is not None:
+                    timing.item_validation_ns[offset + position] += time.perf_counter_ns() - started
                 from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
 
                 atomic = isinstance(self.store, ReportingStatusParticipant)
+                phase = "write"
+                started = time.perf_counter_ns()
                 if atomic and isinstance(self.store, ReportingStatusParticipant):
                     stored, recorded = await self.store.record_consumer_status_with_lifecycle(
                         record
                     )
                 else:
                     stored, recorded = await self.store.record_consumer_status(record)
+                if timing is not None:
+                    timing.item_write_ns[offset + position] += time.perf_counter_ns() - started
             except LedgerConflictError as error:
+                if timing is not None:
+                    elapsed = time.perf_counter_ns() - started
+                    if phase == "replay":
+                        timing.item_replay_ns[offset + position] += elapsed
+                    elif phase == "write":
+                        timing.item_write_ns[offset + position] += elapsed
+                    else:
+                        timing.item_validation_ns[offset + position] += elapsed
                 results.append(_failed(status_id, error.code, str(error)))
                 continue
             if recorded and not atomic:
@@ -223,7 +551,6 @@ class ConsumerStatusIngest:
                     "consumer_status": _to_wire(stored),
                 }
             )
-        return {"status": "completed", "results": results}
 
     async def _find_period_obligation(
         self, record: ConsumerStatusRecord
