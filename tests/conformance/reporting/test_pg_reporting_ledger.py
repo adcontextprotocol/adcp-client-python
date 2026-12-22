@@ -1061,6 +1061,63 @@ def _statement_for_period(ordinal: int) -> dict[str, object]:
     )
 
 
+async def test_consumer_ingests_leave_capacity_for_status_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contextlib import asynccontextmanager
+
+    async with isolated_reporting_pool(max_size=2) as pool:
+        store = PgReportingLedgerStore(pool=pool, consumer_status_admission_timeout=30)
+        await store.create_schema()
+        accounts = ("ingest_a", "ingest_b")
+        for account_id in accounts:
+            await store.put_configuration(_configuration(account_id=account_id))
+        entered = asyncio.Event()
+        original = PgReportingLedgerStore.transaction_with_status_plan
+
+        @asynccontextmanager
+        async def slow_commit(self, plan):
+            async with original(self, plan):
+                entered.set()
+                connection = self._bound_connection()
+                assert connection is not None
+                await connection.execute("SELECT pg_sleep(3.7)")
+                yield self
+
+        monkeypatch.setattr(PgReportingLedgerStore, "transaction_with_status_plan", slow_commit)
+        request = {"statuses": [_statement_for_period(i) for i in range(16)]}
+        started = time.perf_counter()
+        ingests = [
+            asyncio.create_task(
+                ConsumerStatusIngest(store, enabled=True, time_budget_seconds=60).handle(
+                    request, account_id=account_id, consumer_id="buyer_pg"
+                )
+            )
+            for account_id in accounts
+        ]
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=3)
+            await asyncio.sleep(0.3)
+            read_started = time.perf_counter()
+            snapshot = await store.read_status_snapshot(
+                caller=ReportingStatusCaller(account_id=accounts[0], consumer_id="buyer_pg")
+            )
+            read_elapsed = time.perf_counter() - read_started
+            assert snapshot.account_id == accounts[0]
+            assert read_elapsed < 3
+            results = await asyncio.wait_for(asyncio.gather(*ingests), timeout=60)
+            assert all(
+                all(item["result"] == "recorded" for item in result["results"])
+                for result in results
+            )
+            assert time.perf_counter() - started >= 3.7
+        finally:
+            for ingest in ingests:
+                if not ingest.done():
+                    ingest.cancel()
+            await asyncio.gather(*ingests, return_exceptions=True)
+
+
 async def test_consumer_status_chunks_preserve_results_and_duplicate_chains(
     store: PgReportingLedgerStore,
 ) -> None:

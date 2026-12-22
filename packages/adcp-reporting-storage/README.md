@@ -37,6 +37,16 @@ async with AsyncConnectionPool(dsn, min_size=2, max_size=10) as pool:
     await producer.run_worker()
 ```
 
+Consumer status ingests share an admission limit per PostgreSQL pool. With a
+pool of at least two connections, the default permits at most `max_size - 1`
+ingest chunks at once, leaving one connection available for status reads. Set
+`consumer_status_ingest_limit` on `PgReportingLedgerStore` to use a smaller
+limit, and `consumer_status_admission_timeout` to control how long a queued
+chunk waits before returning the retryable `REPORTING_STATUS_UNAVAILABLE` code.
+Stores sharing a pool must use the same ingest limit. The default admission
+timeout is 3 seconds; the request processing deadline still applies while a
+chunk waits. A size one pool cannot reserve a read connection.
+
 ## Install
 
 ```bash

@@ -297,6 +297,31 @@ class ConsumerStatusIngest:
         offset: int = 0,
         cursor: Any = None,
     ) -> Any:
+        admission = getattr(self.store, "consumer_status_admission", None)
+        async with AsyncExitStack() as stack:
+            if admission is not None:
+                await stack.enter_async_context(admission())
+            return await self._process_admitted_chunk(
+                statements,
+                account_id=account_id,
+                consumer_id=consumer_id,
+                seen_chains=seen_chains,
+                results=results,
+                offset=offset,
+                cursor=cursor,
+            )
+
+    async def _process_admitted_chunk(
+        self,
+        statements: Sequence[dict[str, Any]],
+        *,
+        account_id: str,
+        consumer_id: str,
+        seen_chains: set[tuple[Any, ...]],
+        results: list[dict[str, Any]],
+        offset: int = 0,
+        cursor: Any = None,
+    ) -> Any:
         timing = CONSUMER_STATUS_TIMING.get()
         planner = getattr(self.store, "plan_consumer_statuses", None)
         planned_transaction = getattr(self.store, "transaction_with_status_plan", None)
