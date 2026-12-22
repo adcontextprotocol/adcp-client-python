@@ -654,6 +654,15 @@ async def test_consumer_status_admission_is_shared_and_retryable() -> None:
         assert pool.get_stats().get("requests_num", 0) == 0
 
 
+async def test_consumer_status_admission_accepts_nonweakref_pool_double() -> None:
+    pool = object()
+    first = PgReportingLedgerStore(pool=pool)
+    second = PgReportingLedgerStore(pool=pool)
+    assert first._consumer_status_admission is second._consumer_status_admission
+    async with first.consumer_status_admission():
+        pass
+
+
 async def test_consumer_status_deadline_expires_while_waiting_for_admission() -> None:
     from adcp.reporting.ledger import ConsumerStatusIngest
 
