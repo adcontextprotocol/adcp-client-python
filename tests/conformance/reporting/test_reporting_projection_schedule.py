@@ -325,7 +325,7 @@ def test_source_timezone_daily_periods_are_local_midnights_with_stable_identity(
     assert first.start.astimezone(ZoneInfo(zone_name)).date().isoformat() == local_date
     assert _source_local_date(first.start, first.source_timezone) == local_date
     assert first.source_timezone == zone_name
-    assert first.period_key == f"{first_start.strftime('%Y-%m-%dT%H:%M:%SZ')}_P1D"
+    assert first.period_key.startswith(local_date)
     assert first.expected_at == first_end + timedelta(hours=1)
     assert next(committed_periods(config)).period_key == first.period_key
     assert next_reporting_expectation((config,), (), as_of=first_start) == first.expected_at

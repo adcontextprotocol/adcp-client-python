@@ -49,6 +49,7 @@ from adcp.reporting.ledger.models import (
     ReportingPeriodBoundary,
     ReportingScheduleSpec,
     ReportingSubscriptionGeneration,
+    period_key_for_start,
 )
 from adcp.reporting.ledger.package_roster import (
     CompletePackageRoster,
@@ -336,10 +337,10 @@ class SubscriptionObligationPlanner:
                 continue  # immutable: never rewritten
             expected_at = end + parse_delivery_sla(offering.delivery_sla)
             boundary = ReportingPeriodBoundary(
-                period_key=(
-                    f"{start.strftime('%Y-%m-%dT%H:%M:%SZ')}_{offering.period_duration}"
-                    + (STUB_PERIOD_KEY_SUFFIX if period.stub else "")
-                ),
+                period_key=period_key_for_start(
+                    start, period.source_timezone, offering.period_duration
+                )
+                + (STUB_PERIOD_KEY_SUFFIX if period.stub else ""),
                 start=start,
                 end=end,
                 source_timezone=period.source_timezone,

@@ -411,12 +411,19 @@ def derive_period(
     return ReportingPeriodBoundary(
         # No "/": a period key travels into the source slice request, whose
         # identifier pattern is [A-Za-z0-9_.:-].
-        period_key=f"{start.strftime('%Y-%m-%dT%H:%M:%SZ')}_{schedule.period_duration}",
+        period_key=period_key_for_start(start, zone_name, schedule.period_duration),
         start=start,
         end=end,
         source_timezone=zone_name,
         expected_at=end + sla,
     )
+
+
+def period_key_for_start(start: datetime, source_timezone: str, duration: str) -> str:
+    local = start.astimezone(ZoneInfo(source_timezone))
+    offset = local.strftime("%z")
+    zone_suffix = "Z" if offset == "+0000" else offset.replace("+", "p").replace("-", "m")
+    return f"{local.strftime('%Y-%m-%dT%H:%M:%S')}{zone_suffix}_{duration}"
 
 
 def first_ordinal_after(

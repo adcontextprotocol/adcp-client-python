@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Literal, TypeAlias
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -43,10 +44,12 @@ from adcp.reporting.ledger import (
     ReportingResourceRecord,
     ReportingRevisionReceiptRecord,
     ReportingRevisionRecord,
+    ReportingScheduleSpec,
     ReportingVerificationRecord,
     revision_content_sha256,
 )
 from adcp.reporting.ledger.delivery_models import DeliveryMethod, VerificationProfile
+from adcp.reporting.ledger.models import derive_period, first_ordinal_after
 
 from ._generation_support import (
     END,
@@ -108,15 +111,53 @@ async def scenario(
     revision_id: str | None = None,
     obligation_id: str | None = None,
     destination_ref: str = "destination-generation-1",
+    period_start: datetime | None = None,
+    source_timezone: str | None = None,
 ) -> Scenario:
     feed = "billing" if billing else "analytics"
+    period_end = (
+        (period_start.astimezone(ZoneInfo(source_timezone)) + timedelta(days=1)).astimezone(
+            period_start.tzinfo
+        )
+        if period_start is not None and source_timezone is not None
+        else END
+    )
     config = replace(
         configuration(account_id, consumer_id=consumer_id),
         feed_purpose=feed,
         required_finality=finality,
+        **(
+            {
+                "schedule": ReportingScheduleSpec(
+                    "P1D", "PT1H", "source_timezone", source_timezone
+                ),
+                "activated_at": period_start,
+                "deactivated_at": period_end,
+            }
+            if period_start is not None and source_timezone is not None
+            else {}
+        ),
     )
     await store.put_configuration(config)
-    obligation = replace(obligation_for(config), currency="EUR")
+    obligation = obligation_for(config)
+    if period_start is not None and source_timezone is not None:
+        ordinal = first_ordinal_after(
+            config.schedule,
+            account_timezone=config.account_timezone,
+            activated_at=period_start,
+        )
+        boundary = derive_period(
+            config.schedule,
+            account_timezone=config.account_timezone,
+            ordinal=ordinal,
+        )
+        obligation = replace(
+            obligation,
+            period=boundary,
+            scope_resolved_at=boundary.end,
+            automated_recovery_deadline_at=boundary.expected_at + config.automated_recovery_window,
+        )
+    obligation = replace(obligation, currency="EUR", created_at=period_end)
     if obligation_id is not None:
         obligation = replace(obligation, reporting_obligation_id=obligation_id)
     await store.commit_obligation(obligation)
@@ -134,7 +175,7 @@ async def scenario(
         reconciliation_mode=reconciliation_mode,
         feed_purpose=feed,
         resource_retention_days=400,
-        created_at=START,
+        created_at=period_start or START,
         format="jsonl" if method == "file_transfer" else None,
         reader_compatibility=(
             reader_compatibility
@@ -144,7 +185,9 @@ async def scenario(
         success_status="delivered" if method == "warehouse_materialization" else "available",
     )
     await store.put_destination_binding(binding)
-    delivery = ReportingObligationDeliveryRecord(scope, "EUR", END + timedelta(days=400), END)
+    delivery = ReportingObligationDeliveryRecord(
+        scope, "EUR", period_end + timedelta(days=400), period_end
+    )
     await store.bind_obligation_delivery(delivery)
     rows = [
         {
@@ -185,21 +228,21 @@ async def scenario(
         ),
         row_count=1,
         control_totals=totals,
-        observed_at=END,
-        data_through=END,
-        created_at=END + timedelta(seconds=1),
+        observed_at=period_end,
+        data_through=period_end,
+        created_at=period_end + timedelta(seconds=1),
         finality_basis="source_final" if finality == "official" else None,
         finality_policy_id="policy-v1" if finality == "official" else None,
-        finalized_at=END if finality == "official" else None,
+        finalized_at=period_end if finality == "official" else None,
         canonical_content_digest=digest,
         managed_control_totals=total_records,
     )
     await store.commit_revision(revision, rows)
     attempt = ReportingMaterializationAttempt(
-        scope, revision_id, "materialization-1", 1, END + timedelta(seconds=2)
+        scope, revision_id, "materialization-1", 1, period_end + timedelta(seconds=2)
     )
     await store.commit_materialization_attempt(attempt)
-    completed = END + timedelta(seconds=3)
+    completed = period_end + timedelta(seconds=3)
     resource = ReportingResourceRecord(
         resource_ref="resource-1",
         kind={
@@ -270,7 +313,7 @@ async def scenario(
         observed_native_version_ref=(
             resource.native_version_ref if profile == "native_commit" else None
         ),
-        observed_at=END + timedelta(seconds=4),
+        observed_at=period_end + timedelta(seconds=4),
         consumer_commit_ref="load-0001",
     )
     return Scenario(binding, delivery, obligation, revision, attempt, outcome, receipt)
