@@ -21,7 +21,7 @@ class _SnapshotRows:
         self.query = query
 
     async def fetchone(self) -> tuple[bool] | tuple[str]:
-        if "jsonb_agg" in self.query:
+        if "json_agg" in self.query:
             return ("[]",)
         return (False,)
 
