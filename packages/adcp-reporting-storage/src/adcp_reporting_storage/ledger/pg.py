@@ -106,11 +106,17 @@ class _StatusWalkRetention:
 
 
 @dataclass
+class _ReportingTransactionLifetime:
+    active: bool = True
+
+
+@dataclass
 class _ReportingTransactionBinding:
     pool: object
     task: object
     connection: Any
-    active: bool = True
+    lifetime: _ReportingTransactionLifetime
+    parent: _ReportingTransactionBinding | None
 
 
 _BOUND_CONNECTION: ContextVar[_ReportingTransactionBinding | None] = ContextVar(
@@ -474,16 +480,22 @@ class PgReportingLedgerStore:
         self._notifications_enabled = notifications
         self._period_close_sample: tuple[int, datetime | None, str, str, str, int] | None = None
 
-    def _bound_connection(self) -> Any | None:
+    def _transaction_binding(self, *, same_task: bool) -> _ReportingTransactionBinding | None:
         bound = _BOUND_CONNECTION.get()
-        if (
-            bound is not None
-            and bound.active
-            and bound.pool is self._pool
-            and bound.task is asyncio.current_task()
-        ):
-            return bound.connection
+        task = asyncio.current_task() if same_task else None
+        while bound is not None:
+            if (
+                bound.lifetime.active
+                and bound.pool is self._pool
+                and (not same_task or bound.task is task)
+            ):
+                return bound
+            bound = bound.parent
         return None
+
+    def _bound_connection(self) -> Any | None:
+        bound = self._transaction_binding(same_task=True)
+        return bound.connection if bound is not None else None
 
     @asynccontextmanager
     async def _connection(self, *, timeout: float | None = None) -> AsyncIterator[Any]:
@@ -579,29 +591,23 @@ class PgReportingLedgerStore:
         Pool ownership remains with the adopter. Nested turns are savepoints;
         callers acquire accounts in canonical order when touching several.
         """
-        inherited = _BOUND_CONNECTION.get()
-        shared = (
-            inherited
-            if inherited is not None
-            and inherited.active
-            and inherited.pool is self._pool
-            and inherited.task is asyncio.current_task()
-            else None
-        )
-        async with self._connection() as connection:
-            binding = shared or _ReportingTransactionBinding(
-                self._pool, asyncio.current_task(), connection
-            )
-            try:
+        parent = _BOUND_CONNECTION.get()
+        shared = self._transaction_binding(same_task=True)
+        lifetime = shared.lifetime if shared is not None else _ReportingTransactionLifetime()
+        try:
+            async with self._connection() as connection:
+                binding = _ReportingTransactionBinding(
+                    self._pool, asyncio.current_task(), connection, lifetime, parent
+                )
                 async with connection.transaction():
                     token = _BOUND_CONNECTION.set(binding)
                     try:
                         yield self
                     finally:
                         _BOUND_CONNECTION.reset(token)
-            finally:
-                if shared is None:
-                    binding.active = False
+        finally:
+            if shared is None:
+                lifetime.active = False
 
     async def plan_consumer_statuses(
         self,
@@ -840,8 +846,7 @@ class PgReportingLedgerStore:
             raise ValueError(
                 f"status walk prune limit must be from 1 to {_STATUS_WALK_PRUNE_LIMIT}"
             )
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound.active and bound.pool is self._pool:
+        if self._transaction_binding(same_task=False) is not None:
             raise RuntimeError("status-walk pruning cannot run inside a reporting transaction")
         result = _StatusWalkRetention()
         try:

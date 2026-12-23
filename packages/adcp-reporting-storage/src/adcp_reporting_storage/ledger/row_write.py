@@ -149,8 +149,6 @@ async def stage_revision_rows(
     upload. Never call this inside a store transaction: it takes the account lock
     briefly on its own connection and uploads without holding it.
     """
-    from adcp_reporting_storage.ledger.pg import _BOUND_CONNECTION
-
     storage = store._row_storage
     if storage is None:
         return None
@@ -187,8 +185,7 @@ async def stage_revision_rows(
     staged = StagedRevisionRows(prepared)
     if not isinstance(prepared.binding, ReportingObjectRowBindingV1):
         return staged
-    bound = _BOUND_CONNECTION.get()
-    if bound is not None and bound.active and bound.pool is store._pool:
+    if store._transaction_binding(same_task=False) is not None:
         raise ReportingRowStoreError(
             "STATE_UNAVAILABLE",
             "stage revision rows before opening a ledger transaction; uploads never hold the"

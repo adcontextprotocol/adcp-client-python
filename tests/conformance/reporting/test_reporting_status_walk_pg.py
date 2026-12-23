@@ -708,6 +708,162 @@ async def test_nested_transaction_keeps_inherited_binding_active_until_outer_exi
         assert await asyncio.wait_for(child_task, timeout=5) == 1
 
 
+@pytest.mark.parametrize("max_size", [1, 2])
+async def test_cross_pool_child_pruning_finds_active_outer_transaction(max_size: int) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=max_size) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            await migrate(outer_pool)
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+            await _seed_retention_walks(outer, outer_pool, 1)
+            inner_ended = asyncio.Event()
+            outer_ended = asyncio.Event()
+            first_result: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+
+            async def inherited_prune() -> int:
+                await inner_ended.wait()
+                try:
+                    await asyncio.wait_for(outer.prune_expired_status_walks(limit=1), timeout=0.5)
+                except RuntimeError:
+                    first_result.set_result("refused")
+                except asyncio.TimeoutError:
+                    first_result.set_result("blocked")
+                else:
+                    first_result.set_result("pruned")
+                await outer_ended.wait()
+                return (await outer.prune_expired_status_walks(limit=1)).swept
+
+            async with outer.transaction():
+                async with inner.transaction():
+                    child_task = asyncio.create_task(inherited_prune())
+                inner_ended.set()
+                first = await asyncio.wait_for(first_result, timeout=2)
+            outer_ended.set()
+            second = await asyncio.wait_for(child_task, timeout=5)
+            assert first == "refused"
+            assert second == 1
+
+
+@pytest.mark.parametrize("max_size", [1, 2])
+async def test_cross_pool_direct_pruning_finds_active_outer_transaction(max_size: int) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=max_size) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            await migrate(outer_pool)
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+            await _seed_retention_walks(outer, outer_pool, 1)
+            async with outer.transaction():
+                async with inner.transaction():
+                    try:
+                        await asyncio.wait_for(
+                            outer.prune_expired_status_walks(limit=1), timeout=0.5
+                        )
+                    except RuntimeError:
+                        first = "refused"
+                    except asyncio.TimeoutError:
+                        first = "blocked"
+                    else:
+                        first = "pruned"
+            assert first == "refused"
+            assert await _retention_walk_count(outer_pool) == 1
+            assert (await outer.prune_expired_status_walks(limit=1)).swept == 1
+
+
+async def test_interleaved_pool_savepoint_keeps_both_transactions_bound() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+
+            async def interleaved() -> None:
+                async with outer.transaction():
+                    connection = outer._bound_connection()
+                    async with inner.transaction():
+                        assert outer._bound_connection() is connection
+                        async with outer.transaction():
+                            assert outer._bound_connection() is connection
+                            with pytest.raises(
+                                RuntimeError, match="status-walk pruning.*reporting transaction"
+                            ):
+                                await inner.prune_expired_status_walks(limit=1)
+                        with pytest.raises(
+                            RuntimeError, match="status-walk pruning.*reporting transaction"
+                        ):
+                            await outer.prune_expired_status_walks(limit=1)
+
+            await asyncio.wait_for(interleaved(), timeout=2)
+
+
+@pytest.mark.parametrize("ending", ["commit", "rollback"])
+async def test_inherited_pruning_binding_ends_after_exit_cancellation(
+    ending: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from psycopg import AsyncConnection
+    from psycopg.transaction import AsyncTransaction
+
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        target_connection: list[Any] = [None]
+        released = asyncio.Event()
+        owner_pid: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+        child_task: asyncio.Task[int] | None = None
+        command_name = f"_get_{ending}_commands"
+        original_commands = getattr(AsyncTransaction, command_name)
+
+        def delayed_commands(transaction: Any) -> Any:
+            if transaction._conn is target_connection[0]:
+                yield b"SELECT pg_sleep(10)"
+            yield from original_commands(transaction)
+
+        monkeypatch.setattr(AsyncTransaction, command_name, delayed_commands)
+
+        async def inherited_prune() -> int:
+            await released.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async def owner() -> None:
+            nonlocal child_task
+            async with store.transaction():
+                connection = store._bound_connection()
+                target_connection[0] = connection
+                row = await (await connection.execute("SELECT pg_backend_pid()")).fetchone()
+                assert row is not None
+                child_task = asyncio.create_task(inherited_prune())
+                owner_pid.set_result(int(row[0]))
+                if ending == "rollback":
+                    raise RuntimeError("roll back owner")
+
+        owner_task = asyncio.create_task(owner())
+        pid = await asyncio.wait_for(owner_pid, timeout=5)
+        async with await AsyncConnection.connect(
+            os.environ["ADCP_PG_TEST_URL"], autocommit=True
+        ) as observer:
+
+            async def wait_for_exit_sql() -> None:
+                while True:
+                    row = await (
+                        await observer.execute(
+                            "SELECT query FROM pg_stat_activity WHERE pid = %s", (pid,)
+                        )
+                    ).fetchone()
+                    if row is not None and "pg_sleep" in row[0]:
+                        return
+                    await asyncio.sleep(0.01)
+
+            await asyncio.wait_for(wait_for_exit_sql(), timeout=5)
+            owner_task.cancel()
+            (outcome,) = await asyncio.wait_for(
+                asyncio.gather(owner_task, return_exceptions=True), timeout=5
+            )
+            assert isinstance(outcome, asyncio.CancelledError)
+        target_connection[0] = None
+        assert child_task is not None
+        released.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+
+
 async def test_ordinary_worker_inherits_ended_transaction_binding() -> None:
     async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
         await migrate(pool)
