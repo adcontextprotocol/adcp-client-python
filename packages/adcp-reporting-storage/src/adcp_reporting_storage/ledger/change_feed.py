@@ -348,7 +348,8 @@ async def _snapshot_stall(
                     "SELECT backend_xid::text, backend_xmin::text, xact_start,"
                     " EXTRACT(EPOCH FROM clock_timestamp() - xact_start)"
                     " FROM pg_stat_activity"
-                    " WHERE backend_xid::text = %s OR backend_xmin::text = %s"
+                    " WHERE pid <> pg_backend_pid()"
+                    " AND (backend_xid::text = %s OR backend_xmin::text = %s)"
                     " ORDER BY xact_start NULLS LAST LIMIT 1",
                     (xmin_low, xmin_low),
                 )
