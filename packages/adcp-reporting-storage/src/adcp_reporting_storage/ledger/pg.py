@@ -78,6 +78,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -104,6 +105,7 @@ _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
 _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
+_STATUS_WALK_PAGE_RECORD_LIMIT = 256
 _STATUS_CHECKOUT_SECONDS = 3.0
 _BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
 _INGEST_POOL_SLOTS: WeakValueDictionary[int, _ConsumerStatusAdmission] = WeakValueDictionary()
@@ -314,6 +316,24 @@ def _status_walk_payloads(
             for record in walk.records
         ],
     )
+
+
+def _status_walk_pages(records: list[tuple[int, str, str, int]]) -> list[tuple[int, bytes]]:
+    return [
+        (
+            records[start][0],
+            zlib.compress(
+                _json(
+                    [
+                        [record[1], record[2]]
+                        for record in records[start : start + _STATUS_WALK_PAGE_RECORD_LIMIT]
+                    ]
+                ).encode(),
+                level=1,
+            ),
+        )
+        for start in range(0, len(records), _STATUS_WALK_PAGE_RECORD_LIMIT)
+    ]
 
 
 _LEASE_ACCOUNT_WAIT_SECONDS = 0.05
@@ -3950,6 +3970,11 @@ class PgReportingLedgerStore:
         if ttl <= timedelta(0):
             raise ValueError("status walk ttl must be positive")
         filters, header, records = await asyncio.to_thread(_status_walk_payloads, walk)
+        pages = (
+            await asyncio.to_thread(_status_walk_pages, records)
+            if walk.filters.get("walk_format") == 2 and records
+            else []
+        )
         async with self._status_connection(bulk=True) as connection, connection.transaction():
             if not await self._status_walks_ready(connection):
                 if walk.filters.get("walk_format") == 2:
@@ -3987,7 +4012,19 @@ class PgReportingLedgerStore:
                 ),
             )
             if records:
-                if walk.filters.get("walk_format") == 2:
+                if pages and await self._status_walk_pages_ready(connection):
+                    await connection.execute(
+                        "INSERT INTO reporting_status_walk_pages (walk_id, ordinal, payload)"
+                        " SELECT %s, ordinal, payload"
+                        " FROM unnest(%s::integer[], %s::bytea[]) AS pages(ordinal, payload)"
+                        " ON CONFLICT (walk_id, ordinal) DO NOTHING",
+                        (
+                            walk.walk_id,
+                            [page[0] for page in pages],
+                            [page[1] for page in pages],
+                        ),
+                    )
+                elif walk.filters.get("walk_format") == 2:
                     await connection.execute(
                         "INSERT INTO reporting_status_walk_records"
                         " (walk_id, ordinal, record_kind, payload, node_count)"
@@ -4054,25 +4091,56 @@ class PgReportingLedgerStore:
             read_started = perf_counter_ns()
             if not await self._status_walks_ready(connection):
                 return None
+            record_rows: list[tuple[Any, ...]]
             if compact:
-                row = await (
-                    await connection.execute(
-                        "SELECT walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
-                        " lower_sequence, ledger_as_of, filters, header, total_count,"
-                        " ARRAY(SELECT ARRAY[ordinal::text, record_kind, payload->>'input']"
-                        " FROM reporting_status_walk_records"
-                        " WHERE walk_id = %s AND ordinal >= %s"
-                        " ORDER BY ordinal LIMIT %s)"
-                        " FROM reporting_status_walks"
-                        " WHERE walk_id = %s AND account_id = %s AND consumer_id = %s"
-                        " AND expires_at > now() FOR SHARE",
-                        (walk_id, offset, limit, walk_id, caller.account_id, caller.consumer_id),
-                        binary=True,
-                    )
-                ).fetchone()
-                if row is None:
-                    return None
-                record_rows = row[10]
+                async with connection.transaction():
+                    row = await (
+                        await connection.execute(
+                            "SELECT walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
+                            " lower_sequence, ledger_as_of, filters, header, total_count"
+                            " FROM reporting_status_walks"
+                            " WHERE walk_id = %s AND account_id = %s AND consumer_id = %s"
+                            " AND expires_at > now() FOR SHARE",
+                            (walk_id, caller.account_id, caller.consumer_id),
+                        )
+                    ).fetchone()
+                    if row is None:
+                        return None
+                    packed = []
+                    if await self._status_walk_pages_ready(connection):
+                        packed = await (
+                            await connection.execute(
+                                "SELECT ordinal, payload FROM reporting_status_walk_pages"
+                                " WHERE walk_id = %s AND ordinal >= %s AND ordinal <= %s"
+                                " ORDER BY ordinal",
+                                (
+                                    walk_id,
+                                    offset
+                                    // _STATUS_WALK_PAGE_RECORD_LIMIT
+                                    * _STATUS_WALK_PAGE_RECORD_LIMIT,
+                                    (offset + limit - 1)
+                                    // _STATUS_WALK_PAGE_RECORD_LIMIT
+                                    * _STATUS_WALK_PAGE_RECORD_LIMIT,
+                                ),
+                            )
+                        ).fetchall()
+                    if packed:
+                        record_rows = [
+                            (ordinal + index, item[0], item[1])
+                            for ordinal, payload in packed
+                            for index, item in enumerate(json.loads(zlib.decompress(payload)))
+                            if offset <= ordinal + index < offset + limit
+                        ]
+                    else:
+                        record_rows = await (
+                            await connection.execute(
+                                "SELECT ordinal, record_kind, payload->>'input'"
+                                " FROM reporting_status_walk_records"
+                                " WHERE walk_id = %s AND ordinal >= %s"
+                                " ORDER BY ordinal LIMIT %s",
+                                (walk_id, offset, limit),
+                            )
+                        ).fetchall()
             else:
                 async with connection.transaction():
                     row = await (
@@ -4130,6 +4198,16 @@ class PgReportingLedgerStore:
     async def _status_walk_storage_ready(self) -> bool:
         async with self._status_connection() as connection:
             return await self._status_walks_ready(connection)
+
+    @staticmethod
+    async def _status_walk_pages_ready(connection: Any) -> bool:
+        row = await (
+            await connection.execute(
+                "SELECT to_regclass(quote_ident(current_schema())"
+                " || '.reporting_status_walk_pages') IS NOT NULL"
+            )
+        ).fetchone()
+        return bool(row and row[0])
 
     @staticmethod
     async def _status_walks_ready(connection: Any) -> bool:
