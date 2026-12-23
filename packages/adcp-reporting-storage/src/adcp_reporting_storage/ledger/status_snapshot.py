@@ -437,7 +437,7 @@ async def read_snapshot_rows_on(
         if key in {"statuses", "changes"}:
             row = await (
                 await connection.execute(
-                    f"SELECT jsonb_agg(to_jsonb(r))::text FROM {table} r WHERE account_id = %s",  # nosec B608
+                    f"SELECT json_agg(row_to_json(r))::text FROM {table} r WHERE account_id = %s",  # nosec B608
                     (account_id,),
                 )
             ).fetchone()
@@ -445,7 +445,7 @@ async def read_snapshot_rows_on(
         else:
             rows = await (
                 await connection.execute(
-                    f"SELECT to_jsonb(r)::text FROM {table} r WHERE account_id = %s",  # nosec B608
+                    f"SELECT row_to_json(r)::text FROM {table} r WHERE account_id = %s",  # nosec B608
                     (account_id,),
                 )
             ).fetchall()
@@ -457,7 +457,7 @@ async def read_snapshot_rows_on(
     owed_started = perf_counter_ns()
     owed = await (
         await connection.execute(
-            "SELECT to_jsonb(p)::text FROM adcp_reporting_owed_set_progress p"
+            "SELECT row_to_json(p)::text FROM adcp_reporting_owed_set_progress p"
             " WHERE account_id = %s",
             (account_id,),
         )
