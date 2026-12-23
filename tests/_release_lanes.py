@@ -8,6 +8,8 @@ from adcp.validation.version import resolve_bundle_key
 
 _SOURCE_PACKAGE = Path(__file__).resolve().parents[1] / "src" / "adcp"
 
+HISTORICAL_RELEASES = frozenset({"3.2.0-beta.6", "3.2.0-rc.3", "3.2.0-rc.6"})
+
 INSTALLED_PACKAGE = not Path(adcp.__file__).resolve().is_relative_to(_SOURCE_PACKAGE)
 
 source_only = pytest.mark.skipif(
@@ -16,10 +18,13 @@ source_only = pytest.mark.skipif(
 
 
 def frozen_input_available(version: str, relative: str = "index.json") -> bool:
-    if not INSTALLED_PACKAGE:
+    release = resolve_bundle_key(version)
+    root = schema_loader._resolve_schema_root(release)
+    if root is not None and (root.root / relative).is_file():
         return True
-    root = schema_loader._resolve_schema_root(resolve_bundle_key(version))
-    return root is not None and (root.root / relative).is_file()
+    if INSTALLED_PACKAGE and release in HISTORICAL_RELEASES:
+        return False
+    raise AssertionError(f"required schema input {release}/{relative} is missing")
 
 
 def needs_frozen_input(version: str, relative: str = "index.json") -> pytest.MarkDecorator:

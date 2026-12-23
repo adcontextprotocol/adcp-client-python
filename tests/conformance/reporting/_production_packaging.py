@@ -330,6 +330,7 @@ def installed_production(root, python, wheel, source, *, label, driver_absent):
             "tests/conformance/signing/test_webhook_signature_emission.py",
             "tests/conformance/signing/test_revocation_checker_boundary.py",
             "tests/test_reporting_production_public.py",
+            "tests/test_release_lanes.py",
             "tests/test_schema_datetime_formats.py",
             "tests/test_mcp_schema_materialization.py",
             "tests/test_purchase_continuation_unbundled.py",

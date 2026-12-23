@@ -26,6 +26,46 @@ from pathlib import Path
 
 import pytest
 
+DRIVER_DEPENDENT_MODULES = (
+    "test_reporting_materializer_progress.py",
+    "test_reporting_production.py",
+    "test_reporting_production_bindings.py",
+    "test_reporting_production_configuration.py",
+    "test_reporting_production_declarations.py",
+    "test_reporting_production_feed_numbers.py",
+    "test_reporting_production_late_accounts.py",
+    "test_reporting_production_lease_generations.py",
+    "test_reporting_production_lease_order.py",
+    "test_reporting_production_lifecycle.py",
+    "test_reporting_production_lock_order.py",
+    "test_reporting_production_lock_retry.py",
+    "test_reporting_production_migration.py",
+    "test_reporting_production_notifications.py",
+    "test_reporting_production_progress.py",
+    "test_reporting_production_publication_time.py",
+    "test_reporting_production_readiness.py",
+    "test_reporting_production_restart.py",
+    "test_reporting_production_scope.py",
+    "test_reporting_production_service_factory.py",
+    "test_reporting_production_settling.py",
+    "test_reporting_production_signing_schema.py",
+    "test_reporting_production_testing_kit.py",
+    "test_reporting_production_transactions.py",
+    "test_reporting_production_worker_failure.py",
+    "test_reporting_projection_capture.py",
+    "test_reporting_projection_history.py",
+    "test_reporting_projection_legacy_feed.py",
+    "test_reporting_projection_notifications.py",
+    "test_reporting_projection_rc6.py",
+    "test_reporting_projection_schedule.py",
+    "test_reporting_projection_timestamps.py",
+    "test_reporting_projection_waiver_rc6.py",
+    "test_reporting_projection_wire.py",
+    "test_reporting_publication_time.py",
+    "test_reporting_schedule_schema.py",
+    "test_reporting_tier_projection.py",
+)
+
 
 def _asset_files(package):
     """Packaged reporting assets: the storage distribution's, or adcp's before the split."""
@@ -138,6 +178,9 @@ def main(settings):
         contextlib.redirect_stderr(stream),
     ):
         code = int(pytest.main(command, plugins=[recorder, progress]))
+    violations = recorder.skip_violations(
+        driver_absent=settings["driver_absent"], driver_modules=DRIVER_DEPENDENT_MODULES
+    )
     result = {
         "command": command,
         "pytest_exit": code,
@@ -146,6 +189,7 @@ def main(settings):
         "errors": recorder.errors,
         "skipped": recorder.skipped,
         "skipped_source_only": recorder.source_only,
+        "skip_violations": violations,
         "deselected": recorder.deselected,
         "seconds": round(time.monotonic() - started, 3),
         "log": str(log),
@@ -153,10 +197,7 @@ def main(settings):
         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
         "valid": code == 0 and recorder.failed == recorder.errors == 0 and recorder.passed > 0,
     }
-    if settings["driver_absent"]:
-        assert recorder.skipped > 0
-    else:
-        result["valid"] &= recorder.skipped == recorder.source_only
+    result["valid"] &= not violations
     result["valid"] &= recorder.deselected == 1
     config = root / "mypy.ini"
     config.write_text(
