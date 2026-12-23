@@ -97,7 +97,7 @@ class ReportingChangeFeedStall:
     oldest_withheld_age_seconds: float
     observed_stall_age_seconds: float
     snapshot_xmin: str
-    current_xid: str
+    snapshot_xmax: str
     xmin_xid_age: int
     holding_backend_xid: str | None
     holding_backend_xmin: str | None
@@ -326,7 +326,8 @@ async def _snapshot_stall(
             sql.SQL(
                 "SELECT count(*),"
                 " COALESCE(EXTRACT(EPOCH FROM clock_timestamp() - min(change.recorded_at)), 0),"
-                " pg_snapshot_xmin(pg_current_snapshot())::text, pg_current_xact_id()::text"
+                " pg_snapshot_xmin(pg_current_snapshot())::text,"
+                " pg_snapshot_xmax(pg_current_snapshot())::text"
                 " FROM adcp_reporting_changes change"
                 " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
                 " AND change.xid >= pg_snapshot_xmin(pg_current_snapshot())"
@@ -361,7 +362,7 @@ async def _snapshot_stall(
         oldest_withheld_age_seconds=max(0.0, float(row[1])),
         observed_stall_age_seconds=0.0,
         snapshot_xmin=xmin,
-        current_xid=str(row[3]),
+        snapshot_xmax=str(row[3]),
         xmin_xid_age=max(0, int(row[3]) - int(xmin)),
         holding_backend_xid=str(holder[0]) if holder and holder[0] is not None else None,
         holding_backend_xmin=str(holder[1]) if holder and holder[1] is not None else None,
@@ -476,7 +477,7 @@ async def changes_after(
                     "oldest_withheld_age_seconds": stall.oldest_withheld_age_seconds,
                     "observed_stall_age_seconds": stall.observed_stall_age_seconds,
                     "snapshot_xmin": stall.snapshot_xmin,
-                    "current_xid": stall.current_xid,
+                    "snapshot_xmax": stall.snapshot_xmax,
                     "xmin_xid_age": stall.xmin_xid_age,
                     "holding_backend_xid": stall.holding_backend_xid,
                     "holding_backend_xmin": stall.holding_backend_xmin,

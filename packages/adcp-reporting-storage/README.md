@@ -50,7 +50,7 @@ chunk waits. A size one pool cannot reserve a read connection.
 The host change feed exposes a snapshot hold on `ReportingChangesPageV1.stall`
 when committed changes are waiting behind PostgreSQL's cluster-wide snapshot
 `xmin`. The state includes the withheld count, oldest withheld change age,
-snapshot and current transaction IDs, their ID distance, observed stall age, and the holding
+snapshot xmin and xmax, their ID distance, observed stall age, and the holding
 transaction age when `pg_stat_activity` exposes it. The page's cursor stays at
 its safe position until the hold clears. Normal pages have `stall=None`.
 
