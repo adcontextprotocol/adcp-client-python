@@ -1,4 +1,4 @@
-"""PostgreSQL checkpoint writes for a whole account's status scopes."""
+from __future__ import annotations
 
 import asyncio
 import itertools
