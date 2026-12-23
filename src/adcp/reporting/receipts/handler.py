@@ -9,6 +9,7 @@ from adcp._version import is_adcp_version_at_least, resolve_adcp_version
 from adcp.decisioning.context import AuthInfo, RequestContext
 from adcp.decisioning.registry import BuyerAgent, BuyerAgentRegistry, HttpSigCredential
 from adcp.exceptions import ADCPTaskError, ConfigurationError
+from adcp.reporting._errors import with_reporting_recovery
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.outbox.identity import canonical_consumer, resolve_reporting_consumer
@@ -241,9 +242,8 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
         except Exception:
             unavailable = ReportingFeedError("REPORTING_FEED_STORAGE_UNAVAILABLE")
             code, message = unavailable.code, str(unavailable)
-        raise ADCPTaskError(
-            operation="get_reporting_status", errors=[Error(code=code, message=message)]
-        )
+        refusal = with_reporting_recovery(Error(code=code, message=message))
+        raise ADCPTaskError(operation="get_reporting_status", errors=[refusal])
 
     async def sync_reporting_receipts(
         self,
@@ -281,4 +281,5 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
             code, message = unavailable.code, str(unavailable)
         # Leave the exception scope before translating. Credential/ACL adapters
         # may raise provider errors; only safe origin coordinates were logged.
-        raise ADCPTaskError(operation=TASK, errors=[Error(code=code, message=message)])
+        refusal = with_reporting_recovery(Error(code=code, message=message))
+        raise ADCPTaskError(operation=TASK, errors=[refusal])

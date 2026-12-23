@@ -152,10 +152,21 @@ def reporting_error(
     )
 
 
+def with_reporting_recovery(error: Error) -> Error:
+    return Error.model_validate(
+        {
+            **error.model_dump(exclude_none=True),
+            "recovery": reporting_error(error.code, error.message).recovery,
+        }
+    )
+
+
 async def installed_reporting_call(
     task: str, call: Callable[[], Awaitable[_T]], *, decisioning: bool = False
 ) -> _T:
     """Translate at admission, including lifecycle refusals before handler entry."""
+    from adcp.reporting.receipts.errors import ReportingReceiptError
+
     try:
         return await call()
     except ReliableReportingUnavailableError as error:
@@ -178,6 +189,9 @@ async def installed_reporting_call(
             details=getattr(error, "details", None),
         )
         cause = error
+    except ReportingReceiptError as error:
+        wire = reporting_error(error.code, str(error))
+        cause = error
     except ReliableReportingConfigurationError as error:
         code, message = {
             "misconfiguration": ("INTERNAL_ERROR", "Reporting service configuration failed"),
@@ -190,16 +204,7 @@ async def installed_reporting_call(
         # Existing production routes already redact ACL/storage errors. Apply
         # the same code policy without dropping their structured metadata.
         errors = [
-            (
-                Error.model_validate(
-                    {
-                        **item.model_dump(exclude_none=True),
-                        "recovery": reporting_error(item.code, item.message).recovery,
-                    }
-                )
-                if isinstance(item, Error)
-                else item
-            )
+            with_reporting_recovery(item) if isinstance(item, Error) else item
             for item in error.errors
         ]
         if not decisioning:

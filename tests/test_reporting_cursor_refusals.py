@@ -19,6 +19,7 @@ from adcp.server import ADCPHandler, ToolContext
 from adcp.server.responses import capabilities_response
 from adcp.server.serve import _build_mcp_and_a2a_app
 from adcp.testing.decisioning import build_test_client
+from tests.conformance.reporting._production_support import production_harness
 from tests.test_lazy_platform_router import _SyncSalesPlatform
 from tests.test_reporting_allow_partial import (
     CALLER,
@@ -47,7 +48,7 @@ async def _published(store: Any) -> str:
 
 
 @asynccontextmanager
-async def _buyer(handler: Any):
+async def _buyer(handler: Any, consumer: str = CALLER.consumer_id):
     app = _build_mcp_and_a2a_app(
         handler,
         name="reporting-refusals",
@@ -55,7 +56,7 @@ async def _buyer(handler: Any):
         host="127.0.0.1",
         instructions=None,
         test_controller=None,
-        context_factory=lambda meta: ToolContext(caller_identity=CALLER.consumer_id),
+        context_factory=lambda meta: ToolContext(caller_identity=consumer),
         allowed_hosts=["localhost"],
     )
     async with LifespanManager(app):
@@ -219,6 +220,25 @@ async def test_a_receipt_mount_does_not_report_a_legacy_position_as_lost_storage
         )
 
     assert _refusal(response) == ("INVALID_CHECKPOINT", "correctable", "pagination.cursor")
+
+
+@TRANSPORTS
+async def test_a_production_seller_asks_the_buyer_to_restart_a_legacy_row_cursor(call, tmp_path):
+    async with production_harness("memory", tmp_path / "destination.sqlite", reconciled=True) as h:
+        revision_id = h.item.revision.reporting_revision_id
+        legacy = "rpr2." + encode_cursor({"v": 2, "h": "legacy", "p": 1})
+        async with _buyer(h.production.handler, h.item.binding.consumer_id) as client:
+            response = await call(
+                client,
+                "get_media_buy_delivery",
+                {
+                    "account": {"account_id": h.item.config.account_id},
+                    "reporting_revision_id": revision_id,
+                    "pagination": {"cursor": legacy},
+                },
+            )
+
+    assert _refusal(response) == ("INVALID_CHECKPOINT", "correctable", None)
 
 
 @TRANSPORTS

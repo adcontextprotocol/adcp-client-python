@@ -3356,8 +3356,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         if reporting is None or name not in reporting.reporting_tools:
             return self._not_supported(name)
         tool_ctx = context or ToolContext()
+        reference = params.get("account") if isinstance(params, dict) else params.account
         account = await self._resolve_account(
-            params.account, tool_ctx, tool_name="_invoke_reporting_method"
+            reference, tool_ctx, tool_name="_invoke_reporting_method"
         )
         ctx = self._build_ctx(tool_ctx, account)
         return await _invoke_platform_method(
