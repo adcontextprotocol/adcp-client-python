@@ -98,6 +98,11 @@ class _ConsumerStatusAdmission:
     permits: asyncio.Semaphore
 
 
+@dataclass(frozen=True)
+class _StatusWalkRetention:
+    swept: int
+
+
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
 )
@@ -768,6 +773,9 @@ class PgReportingLedgerStore:
     def maintenance_operations(self) -> tuple[tuple[str, Callable[[], Awaitable[Any]]], ...]:
         """Retention passes for the features this store opted into, in run order."""
         operations: list[tuple[str, Callable[[], Awaitable[Any]]]] = []
+        operations.append(
+            ("status_walk_pruning", lambda: self.prune_expired_status_walks(limit=20))
+        )
         if self._row_storage is not None:
             operations.append(("intent_sweep", lambda: self.sweep_row_write_intents(limit=100)))
             # Frees row bytes of periods past retention even while their records stay
@@ -787,6 +795,30 @@ class PgReportingLedgerStore:
 
         assert self._orphan_collection is not None
         return await run_orphan_collection_pass(self, self._orphan_collection, self._orphan_state)
+
+    async def prune_expired_status_walks(self, *, limit: int = 20) -> _StatusWalkRetention:
+        if not 1 <= limit <= 100:
+            raise ValueError("status walk prune limit must be from 1 to 100")
+        swept = 0
+        async with self._status_connection(bulk=True) as connection:
+            if not await self._status_walks_ready(connection):
+                return _StatusWalkRetention(swept)
+            for _ in range(limit):
+                async with connection.transaction():
+                    row = await (
+                        await connection.execute(
+                            "WITH expired AS ("
+                            " SELECT walk_id FROM reporting_status_walks"
+                            " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
+                            " FOR UPDATE SKIP LOCKED LIMIT 1"
+                            ") DELETE FROM reporting_status_walks w USING expired e"
+                            " WHERE w.walk_id = e.walk_id RETURNING w.walk_id"
+                        )
+                    ).fetchone()
+                if row is None:
+                    break
+                swept += 1
+        return _StatusWalkRetention(swept)
 
     @asynccontextmanager
     async def source_publication(
@@ -3939,7 +3971,6 @@ class PgReportingLedgerStore:
         return private_snapshot(settled, principal)
 
     async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
-        """Persist a projected periods walk and retire one unlocked expired walk."""
         from adcp.reporting.ledger.status_snapshot import (
             _STATUS_PAGE_TIMING,
             _finish_status_page_timing,
@@ -3982,14 +4013,6 @@ class PgReportingLedgerStore:
                         "REPORTING_STATUS_UNAVAILABLE", "status walk storage is unavailable"
                     )
                 return
-            await connection.execute(
-                "WITH expired AS ("
-                " SELECT walk_id FROM reporting_status_walks"
-                " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
-                " FOR UPDATE SKIP LOCKED LIMIT 1"
-                ") DELETE FROM reporting_status_walks w USING expired e"
-                " WHERE w.walk_id = e.walk_id"
-            )
             await connection.execute(
                 "INSERT INTO reporting_status_walks"
                 " (walk_id, account_id, consumer_id, snapshot_id, source_sequence,"

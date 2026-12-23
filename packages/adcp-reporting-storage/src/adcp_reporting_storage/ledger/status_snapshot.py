@@ -213,11 +213,13 @@ async def prepare_consumer_projection(
     raise ReportingNotificationError("status_lifecycle_did_not_converge")
 
 
-def _snapshot_from_text_rows(
+def _snapshot_from_rows(
     account_id: str,
     as_of: datetime,
-    rows: dict[str, list[str] | str],
+    rows: dict[str, Any],
 ) -> ReportingStatusSnapshot:
+    from adcp.reporting.ledger._record_rows import _obligation_from_row, _status_from_row
+
     started = perf_counter_ns()
     try:
         raw: dict[str, Any] = {"account_id": account_id, "as_of": as_of.isoformat()}
@@ -229,9 +231,31 @@ def _snapshot_from_text_rows(
                     else [json.loads(value) for value in values]
                 )
                 for key, values in rows.items()
+                if key not in {"obligations", "statuses"}
+                or not values
+                or isinstance(values[0], str)
             }
         )
-        return snapshot_from_storage(raw)
+        snapshot = snapshot_from_storage(raw)
+        obligation_rows = rows.get("obligations", ())
+        status_rows = rows.get("statuses", ())
+        if obligation_rows and not isinstance(obligation_rows[0], str):
+            snapshot = replace(
+                snapshot,
+                obligations=tuple(_obligation_from_row(row) for row in obligation_rows),
+            )
+        if status_rows and not isinstance(status_rows[0], str):
+            statuses = tuple(_status_from_row(row) for row in status_rows)
+            snapshot = replace(
+                snapshot,
+                statuses=statuses,
+                consumer_ids=tuple(
+                    sorted(
+                        set(snapshot.consumer_ids).union(status.consumer_id for status in statuses)
+                    )
+                ),
+            )
+        return snapshot
     finally:
         timing = _STATUS_PAGE_TIMING.get()
         if timing is not None and timing.account_id == account_id:
@@ -419,13 +443,14 @@ async def read_snapshot_rows_on(
     clock: Callable[[], datetime] | None = None,
     as_of: datetime | None = None,
     include_issue_scopes: bool = True,
-) -> tuple[datetime, dict[str, list[str] | str]]:
+) -> tuple[datetime, dict[str, Any]]:
+    from adcp.reporting.ledger._record_rows import _OBLIGATION_COLUMNS, _STATUS_COLUMNS_BARE
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
     from adcp_reporting_storage.outbox.pg import database_now
 
     at = as_of or await database_now(connection, clock)
     started = perf_counter_ns()
-    raw: dict[str, list[str] | str] = {}
+    raw: dict[str, Any] = {}
     consumer_timing = CONSUMER_STATUS_TIMING.get()
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
@@ -434,7 +459,16 @@ async def read_snapshot_rows_on(
             continue
         table_started = perf_counter_ns()
         # Table names are the closed SDK constants above. Parameters are bound.
-        if key in {"statuses", "changes"}:
+        if key in {"obligations", "statuses"}:
+            columns = _OBLIGATION_COLUMNS if key == "obligations" else _STATUS_COLUMNS_BARE
+            rows = await (
+                await connection.execute(
+                    f"SELECT {columns} FROM {table} WHERE account_id = %s",  # noqa: S608  # nosec B608
+                    (account_id,),
+                )
+            ).fetchall()
+            raw[key] = rows
+        elif key == "changes":
             row = await (
                 await connection.execute(
                     f"SELECT json_agg(row_to_json(r))::text FROM {table} r WHERE account_id = %s",  # nosec B608
@@ -529,7 +563,7 @@ async def read_snapshot_on(
         include_issue_scopes=include_issue_scopes,
     )
     decode_started = perf_counter_ns()
-    snapshot = await asyncio.to_thread(_snapshot_from_text_rows, account_id, at, raw)
+    snapshot = await asyncio.to_thread(_snapshot_from_rows, account_id, at, raw)
     timing = CONSUMER_STATUS_TIMING.get()
     if timing is not None:
         timing.decode_ns += perf_counter_ns() - decode_started
@@ -551,9 +585,9 @@ def project_snapshot(snapshot: ReportingStatusSnapshot) -> ReportingStatusSnapsh
 
 
 def project_snapshot_rows(
-    account_id: str, as_of: datetime, rows: dict[str, list[str] | str]
+    account_id: str, as_of: datetime, rows: dict[str, Any]
 ) -> ReportingStatusSnapshot:
-    return project_snapshot(_snapshot_from_text_rows(account_id, as_of, rows))
+    return project_snapshot(_snapshot_from_rows(account_id, as_of, rows))
 
 
 async def project_snapshot_on(

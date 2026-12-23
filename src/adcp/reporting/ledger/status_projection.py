@@ -167,6 +167,25 @@ class _SnapshotIndex:
             tuple[str, str, str | None, str | None, bool],
             tuple[str, ReportingIssueLifecycle | None],
         ] = {}
+        self._mismatch_issue_key_by_chain: dict[
+            tuple[str, str, str, int, str, datetime, datetime], str
+        ] = {}
+
+    def mismatch_key_for(self, status: ConsumerStatusRecord) -> str:
+        chain = (
+            status.account_id,
+            status.consumer_id,
+            status.delivery_config_id,
+            status.delivery_config_version,
+            status.report_definition_id,
+            status.period_start,
+            status.period_end,
+        )
+        key = self._mismatch_issue_key_by_chain.get(chain)
+        if key is None:
+            key = mismatch_key(status)
+            self._mismatch_issue_key_by_chain[chain] = key
+        return key
 
     def generation_for(
         self, record: ReportingObligationRecord | ConsumerStatusRecord
@@ -286,6 +305,7 @@ class _SnapshotIndex:
                 obligation,
                 required,
                 self.latest if include_retired else self.live,
+                issue_key=self.mismatch_key_for(status),
             )
             self._mismatch_occurrences[key] = cached
         return cached
@@ -333,7 +353,7 @@ class _SnapshotIndex:
     @cached_property
     def mismatch_keys(self) -> frozenset[str]:
         """Every status's mismatch key, plus the conditions its waivers moved to."""
-        keys = {mismatch_key(s) for s in self._snapshot.statuses}
+        keys = {self.mismatch_key_for(status) for status in self._snapshot.statuses}
         live = self.live
         for initial in tuple(keys):
             condition_key = initial
@@ -469,9 +489,11 @@ def mismatch_occurrence(
     obligation: ReportingObligationRecord | None,
     required: ReportingRevisionRecord | None,
     latest: dict[str, ReportingIssueLifecycle],
+    *,
+    issue_key: str | None = None,
 ) -> tuple[str, ReportingIssueLifecycle | None]:
     """Follow terminal exact waivers; keep an unwaived occurrence stable."""
-    key = mismatch_key(status)
+    key = issue_key if issue_key is not None else mismatch_key(status)
     seen: set[str] = set()
     while (previous := latest.get(key)) is not None and previous.issue_state == "waived":
         if key in seen:

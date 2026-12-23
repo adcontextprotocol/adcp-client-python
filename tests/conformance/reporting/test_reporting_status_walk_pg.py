@@ -128,9 +128,9 @@ async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transf
                     (kind, prefix, start),
                 )
             _, raw = await read_snapshot_rows_on(connection, account_id=CALLER.account_id)
-        assert isinstance(raw["statuses"], str)
+        assert isinstance(raw["statuses"], list)
         assert isinstance(raw["changes"], str)
-        assert len(json.loads(raw["statuses"])) == 3333
+        assert len(raw["statuses"]) == 3333
         assert len(json.loads(raw["changes"])) == 9999
 
         handler = ReportingStatusHandler(postgres, consumer_status_enabled=True)
@@ -410,6 +410,7 @@ async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
                 postgres.save_status_walk(_empty_walk("walk_other"), ttl=timedelta(minutes=1)),
                 timeout=1,
             )
+            assert (await postgres.prune_expired_status_walks(limit=1)).swept == 0
             async with pool.connection() as observer:
                 assert await (
                     await observer.execute(
@@ -423,7 +424,31 @@ async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
                 await observer.execute(
                     "SELECT count(*) FROM reporting_status_walks" " WHERE walk_id = 'walk_active'"
                 )
+            ).fetchone() == (1,)
+        assert (await postgres.prune_expired_status_walks(limit=1)).swept == 1
+        async with pool.connection() as observer:
+            assert await (
+                await observer.execute(
+                    "SELECT count(*) FROM reporting_status_walks" " WHERE walk_id = 'walk_active'"
+                )
             ).fetchone() == (0,)
+
+
+async def test_expiry_pruning_is_bounded_and_resumable() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        for ordinal in range(3):
+            await postgres.save_status_walk(
+                _empty_walk(f"walk_{ordinal}"), ttl=timedelta(minutes=1)
+            )
+        async with pool.connection() as connection:
+            await connection.execute(
+                "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
+            )
+        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 2
+        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 1
+        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 0
 
 
 async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger() -> None:
@@ -731,14 +756,14 @@ async def test_status_snapshot_releases_its_connection_before_decode(
         postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
         started = Event()
         release = Event()
-        original = status_snapshot._snapshot_from_text_rows
+        original = status_snapshot._snapshot_from_rows
 
         def held_decode(*args: Any) -> Any:
             started.set()
             assert release.wait(5)
             return original(*args)
 
-        monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", held_decode)
+        monkeypatch.setattr(status_snapshot, "_snapshot_from_rows", held_decode)
         read = asyncio.create_task(postgres.read_status_snapshot(caller=CALLER))
         try:
             assert await asyncio.wait_for(asyncio.to_thread(started.wait, 2), 3)

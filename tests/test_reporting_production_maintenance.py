@@ -68,14 +68,23 @@ def test_postgres_store_lists_the_passes_for_its_features() -> None:
     cases = [
         (
             dict(row_storage=True, change_feed=True),
-            ["intent_sweep", "row_pruning", "period_retirement", "change_pruning"],
+            [
+                "status_walk_pruning",
+                "intent_sweep",
+                "row_pruning",
+                "period_retirement",
+                "change_pruning",
+            ],
         ),
         (
             dict(row_storage=True, change_feed=False),
-            ["intent_sweep", "row_pruning", "period_retirement"],
+            ["status_walk_pruning", "intent_sweep", "row_pruning", "period_retirement"],
         ),
-        (dict(row_storage=False, change_feed=True), ["period_retirement", "change_pruning"]),
-        (dict(row_storage=False, change_feed=False), []),
+        (
+            dict(row_storage=False, change_feed=True),
+            ["status_walk_pruning", "period_retirement", "change_pruning"],
+        ),
+        (dict(row_storage=False, change_feed=False), ["status_walk_pruning"]),
     ]
     for options, expected in cases:
         store = PgReportingLedgerStore(pool=object(), **options)  # type: ignore[arg-type]
