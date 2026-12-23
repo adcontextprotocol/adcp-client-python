@@ -33,6 +33,7 @@ Core layout (persistence Stage 3).
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -72,6 +73,8 @@ _STALL_EVENT = "reporting_change_feed_snapshot_stalled"
 _STALL_CHECK_EVENT = "reporting_change_feed_snapshot_check_failed"
 _STALL_WARNING_INTERVAL_SECONDS = 60.0
 _STALL_COUNT_LIMIT = 1_000
+_STALL_PROBE_DEADLINE_SECONDS = 0.25
+_STALL_PROBE_CLEANUP_SECONDS = 0.05
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -87,6 +90,15 @@ def _emit_metric(callback: Callable[[dict[str, str]], None], event: str) -> None
         callback({"name": event})
     except Exception:
         return
+
+
+def _consume_probe_result(task: asyncio.Task[Any]) -> None:
+    if not task.cancelled():
+        task.exception()
+
+
+def _discard_probe_connection(connection: Any) -> None:
+    connection.pgconn.finish()
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,7 +343,6 @@ async def _snapshot_stall(
     position_xid: str,
     position_seq: str,
     kinds: list[ReportingChangeKindV1] | None,
-    count_changes: bool,
 ) -> ReportingSnapshotStallV1 | None:
     from psycopg import sql
 
@@ -359,23 +370,20 @@ async def _snapshot_stall(
     ).fetchone()
     if oldest is None:
         return None
-    withheld_count = 1
-    withheld_count_at_least = True
-    if count_changes:
-        counted = await (
-            await connection.execute(
-                sql.SQL(
-                    "SELECT count(*) FROM (SELECT 1 FROM adcp_reporting_changes change"
-                    " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
-                    " AND change.xid >= %s::text::xid8"
-                    " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
-                    " LIMIT %s) bounded"
-                ).format(scope),
-                (*params, position_xid, position_seq, xmin, kinds, kinds, _STALL_COUNT_LIMIT),
-            )
-        ).fetchone()
-        withheld_count = int(counted[0])
-        withheld_count_at_least = withheld_count == _STALL_COUNT_LIMIT
+    counted = await (
+        await connection.execute(
+            sql.SQL(
+                "SELECT count(*) FROM (SELECT 1 FROM adcp_reporting_changes change"
+                " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
+                " AND change.xid >= %s::text::xid8"
+                " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
+                " LIMIT %s) bounded"
+            ).format(scope),
+            (*params, position_xid, position_seq, xmin, kinds, kinds, _STALL_COUNT_LIMIT),
+        )
+    ).fetchone()
+    withheld_count = int(counted[0])
+    withheld_count_at_least = withheld_count == _STALL_COUNT_LIMIT
     xmin_low = str(int(xmin) % 2**32)
     from psycopg.errors import InsufficientPrivilege
 
@@ -407,6 +415,68 @@ async def _snapshot_stall(
             float(holder[3]) if holder and holder[3] is not None else None
         ),
     )
+
+
+async def _probe_snapshot_stall(
+    connection: Any,
+    *,
+    account_id: str | None,
+    position_xid: str,
+    position_seq: str,
+    kinds: list[ReportingChangeKindV1] | None,
+) -> ReportingSnapshotStallV1 | None:
+    async with connection.transaction():
+        await connection.execute("SET LOCAL statement_timeout = '100ms'")
+        return await _snapshot_stall(
+            connection,
+            account_id=account_id,
+            position_xid=position_xid,
+            position_seq=position_seq,
+            kinds=kinds,
+        )
+
+
+async def _bounded_snapshot_stall(
+    connection: Any,
+    *,
+    account_id: str | None,
+    position_xid: str,
+    position_seq: str,
+    kinds: list[ReportingChangeKindV1] | None,
+) -> ReportingSnapshotStallV1 | None:
+    deadline = asyncio.get_running_loop().time() + _STALL_PROBE_DEADLINE_SECONDS
+    probe = asyncio.create_task(
+        _probe_snapshot_stall(
+            connection,
+            account_id=account_id,
+            position_xid=position_xid,
+            position_seq=position_seq,
+            kinds=kinds,
+        )
+    )
+    try:
+        done, _ = await asyncio.wait(
+            {probe},
+            timeout=max(
+                0.0,
+                deadline - asyncio.get_running_loop().time() - _STALL_PROBE_CLEANUP_SECONDS,
+            ),
+        )
+    except BaseException:
+        probe.cancel()
+        probe.add_done_callback(_consume_probe_result)
+        _discard_probe_connection(connection)
+        raise
+    if not done:
+        probe.cancel()
+        probe.add_done_callback(_consume_probe_result)
+        _discard_probe_connection(connection)
+        raise TimeoutError("snapshot stall probe exceeded its deadline")
+    try:
+        return probe.result()
+    except BaseException:
+        _discard_probe_connection(connection)
+        raise
 
 
 async def changes_after(
@@ -477,47 +547,48 @@ async def changes_after(
         _assert_retained(
             checked or (position_xid, position_seq), await _read_horizon(connection, account_id)
         )
-        stall = None
-        if len(rows) < limit:
-            now = time.monotonic()
-            count_changes = (
-                now - store._last_snapshot_stall_count_at >= _STALL_WARNING_INTERVAL_SECONDS
+        await connection.commit()
+        records = tuple(
+            ReportingChangeRecordV1(row[3], row[4], row[5], row[2], row[6]) for row in rows
+        )
+        if rows:
+            last = rows[-1]
+            next_cursor = encode_reporting_change_cursor_v1(
+                account=account_id, seq=last[0], xid=last[1]
             )
-            if count_changes:
-                store._last_snapshot_stall_count_at = now
+        elif cursor is not None and not legacy:
+            next_cursor = cursor
+        else:
+            # A seq-only cursor is replaced by its mapped position even on an empty page, so the
+            # consumer saves a cursor in the new format.
+            next_cursor = encode_reporting_change_cursor_v1(
+                account=account_id, seq=position_seq, xid=position_xid
+            )
+        page = ReportingChangesPageV1(records, next_cursor)
+        stall = None
+        if (
+            len(rows) < limit
+            and time.monotonic() - store._last_snapshot_stall_probe_at
+            >= _STALL_WARNING_INTERVAL_SECONDS
+        ):
+            now = time.monotonic()
+            store._last_snapshot_stall_probe_at = now
             try:
-                async with connection.transaction():
-                    await connection.execute("SET LOCAL statement_timeout = '100ms'")
-                    stall = await _snapshot_stall(
-                        connection,
-                        account_id=account_id,
-                        position_xid=position_xid,
-                        position_seq=position_seq,
-                        kinds=selected,
-                        count_changes=count_changes,
-                    )
-                    await connection.execute("SET LOCAL statement_timeout = DEFAULT")
+                stall = await _bounded_snapshot_stall(
+                    connection,
+                    account_id=account_id,
+                    position_xid=position_xid,
+                    position_seq=position_seq,
+                    kinds=selected,
+                )
             except Exception:
-                try:
-                    fallback = await (
-                        await connection.execute(
-                            "SELECT pg_snapshot_xmin(pg_current_snapshot())::text,"
-                            " pg_snapshot_xmax(pg_current_snapshot())::text"
-                        )
-                    ).fetchone()
-                    if fallback is None:
-                        raise ValueError("snapshot unavailable")
-                    xmin = str(fallback[0])
-                    details = {"xmin": xmin, "xmin_age": max(0, int(fallback[1]) - int(xmin))}
-                except Exception:
-                    details = {}
                 now = time.monotonic()
                 if (
                     now - store._last_snapshot_stall_check_warning
                     >= _STALL_WARNING_INTERVAL_SECONDS
                 ):
                     store._last_snapshot_stall_check_warning = now
-                    _warn(_STALL_CHECK_EVENT, details, exc_info=True)
+                    _warn(_STALL_CHECK_EVENT, {}, exc_info=True)
     if stall is not None:
         now = time.monotonic()
         hold_age = (
@@ -549,21 +620,7 @@ async def changes_after(
             )
             if store._on_snapshot_stall_metric is not None:
                 _emit_metric(store._on_snapshot_stall_metric, _STALL_EVENT)
-    records = tuple(ReportingChangeRecordV1(row[3], row[4], row[5], row[2], row[6]) for row in rows)
-    if rows:
-        last = rows[-1]
-        next_cursor = encode_reporting_change_cursor_v1(
-            account=account_id, seq=last[0], xid=last[1]
-        )
-    elif cursor is not None and not legacy:
-        next_cursor = cursor
-    else:
-        # A seq-only cursor is replaced by its mapped position even on an empty page, so the
-        # consumer saves a cursor in the new format.
-        next_cursor = encode_reporting_change_cursor_v1(
-            account=account_id, seq=position_seq, xid=position_xid
-        )
-    return ReportingChangesPageV1(records, next_cursor, stall)
+    return ReportingChangesPageV1(page.records, page.cursor, stall)
 
 
 async def save_feed_consumer_cursor(
