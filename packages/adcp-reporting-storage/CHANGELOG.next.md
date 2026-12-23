@@ -13,6 +13,28 @@
 * **reporting-storage:** Defer PostgreSQL deadline sweeps after bounded retries on a busy account. Report deferrals and the age of the oldest due checkpoint, including leased work.
 * **reporting-storage:** Batch PostgreSQL checkpoint updates so projection and deadline sweeps spend less time holding the account lock while producers and consumer status writers wait.
 
+## [0.2.0-beta.36](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.35...adcp-reporting-storage-v0.2.0-beta.36) (2026-12-23)
+
+
+### Bug Fixes
+
+* **reporting:** amortize consumer status projection across bounded chunks ([c967880](https://github.com/adcontextprotocol/adcp-client-python/commit/c967880f256a59f4a468387f3d1ab1d79f7a0d2a))
+* **reporting:** bound large status batches with planned writes ([fcaf50e](https://github.com/adcontextprotocol/adcp-client-python/commit/fcaf50e12e2b97bd31162e0fc5725eec881ec885))
+* **reporting:** persist status walks in compressed pages ([#2173](https://github.com/adcontextprotocol/adcp-client-python/issues/2173)) ([f4d9759](https://github.com/adcontextprotocol/adcp-client-python/commit/f4d97598d436ec844f90d867858968b67f8c3157))
+* **reporting:** plan consumer status projection off lock ([a2fe01f](https://github.com/adcontextprotocol/adcp-client-python/commit/a2fe01f391c58b96da1f5ca9d55c7d4c9d8cc5f7))
+* **reporting:** plan consumer status projection off lock ([09ff15e](https://github.com/adcontextprotocol/adcp-client-python/commit/09ff15ef8531e9ac6a9a4a9aeb2bd36cb9d88b35))
+* **reporting:** require psycopg 3.3.7 so a cancelled status batch stays retryable ([#2183](https://github.com/adcontextprotocol/adcp-client-python/issues/2183)) ([0009f19](https://github.com/adcontextprotocol/adcp-client-python/commit/0009f190a36cd12927c8575e896d1d305d669155))
+* **reporting:** reserve status read capacity during consumer ingests ([#2172](https://github.com/adcontextprotocol/adcp-client-python/issues/2172)) ([b0cead5](https://github.com/adcontextprotocol/adcp-client-python/commit/b0cead51979217f9632d55975b99a8447aab5963))
+* **reporting:** reuse the verified account lock for planned statuses ([a14dd74](https://github.com/adcontextprotocol/adcp-client-python/commit/a14dd747a32f358863bd9c0cb13e32837819484d))
+* **reporting:** scope projection identities to caller ([6f8e84a](https://github.com/adcontextprotocol/adcp-client-python/commit/6f8e84a5153eba9a94fcead2d020d17cf981b3ae))
+* **reporting:** surface snapshot-held change feeds ([#2176](https://github.com/adcontextprotocol/adcp-client-python/issues/2176)) ([6657bab](https://github.com/adcontextprotocol/adcp-client-python/commit/6657babe4a8354a8d88c7efbce1a43c0f8081d69))
+
+
+### Performance Improvements
+
+* **reporting:** reduce cold snapshot JSON conversion ([#2174](https://github.com/adcontextprotocol/adcp-client-python/issues/2174)) ([2df8502](https://github.com/adcontextprotocol/adcp-client-python/commit/2df850293e2639186dbe20a540627c7f8be6f111))
+* **reporting:** reduce cold status first-page latency ([#2177](https://github.com/adcontextprotocol/adcp-client-python/issues/2177)) ([bb8c535](https://github.com/adcontextprotocol/adcp-client-python/commit/bb8c535d9a1990994363236e89f0f8bf2a5b37a8))
+
 ## [0.2.0-beta.35](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.34...adcp-reporting-storage-v0.2.0-beta.35) (2026-12-21)
 
 
