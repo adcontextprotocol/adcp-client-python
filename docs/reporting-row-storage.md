@@ -694,7 +694,7 @@ Tombstones live in `adcp_reporting_period_tombstones`, created with row storage 
 | `change_feed` | `prune_changes` | 10,000 rows |
 | `orphan_collection` | `collect_orphaned_row_objects` | `limit` objects per binding per pass (default 1000), full listings spaced by `interval_seconds` |
 
-The theoretical ceiling at one 400-walk pass per minute is 24,000 deletions per hour. A buyer polling every five minutes creates 12 walks per hour per account; 1,000 such accounts create 12,000 per hour. At the ceiling, that leaves capacity to clear a 10,000-walk backlog in about 50 minutes, or about 25 minutes without new walks. Production worker turns, lock and statement timeouts, saved-walk size, and database I/O can lower the actual rate. Each batch has a 250 ms lock wait limit and a three-second statement limit, and each pass has a 15-second total limit. A failed batch leaves earlier committed batches intact; the next pass resumes. A service without a scheduled worker, or with `maintenance_seconds=None`, must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds in an external worker. Expired walks remain inaccessible on reads but occupy storage until pruned.
+The theoretical ceiling at one 400-walk pass per minute is 24,000 deletions per hour. A buyer polling every five minutes creates 12 walks per hour per account; 1,000 such accounts create 12,000 per hour. At the ceiling, that leaves capacity to clear a 10,000-walk backlog in about 50 minutes, or about 25 minutes without new walks. Production worker turns, lock and statement timeouts, saved-walk size, and database I/O can lower the actual rate. Each batch has a 250 ms lock wait limit and a three-second statement limit, and each pass has a 15-second total limit. A failed batch leaves earlier committed batches intact; the next pass resumes. Call pruning outside a store transaction; a caller-bound transaction raises `RuntimeError` before pruning changes any connection setting. A service without a scheduled worker, or with `maintenance_seconds=None`, must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds in an external worker. Expired walks remain inaccessible on reads but occupy storage until pruned.
 
 Each operation is bounded and resumable. A failing operation never stops the worker: the next interval retries it.
 Only the closed operation name and integer counters are logged, never an exception, provider message or identifier:
@@ -702,11 +702,11 @@ Only the closed operation name and integer counters are logged, never an excepti
 - `REPORTING_MAINTENANCE_FAILED` (warning): the operation raised or reported failed items (a binding that cannot
   delete, for example). Read `causes` from the result for the stable per-item code.
 - `REPORTING_MAINTENANCE_PENDING` (info): work was left in place on purpose, with the counters `protected`, `held`,
-  `deferred`, `skipped_unconfigured` and `unsupported` (object bindings whose provider cannot list). A retirement that does nothing because every period is held shows up here
+  `deferred`, `skipped_unconfigured`, `unsupported` (object bindings whose provider cannot list) and `row_limited` (an indexed existence check found expired walks after pruning reached its row limit). A retirement that does nothing because every period is held shows up here
   instead of looking like a healthy idle worker.
 - `REPORTING_MAINTENANCE_STALLED` (warning): work nobody is reaching, with `overdue` (intents expired for more than
   `overdue_after_seconds`, default 24 hours, and still unswept: a binding no host configures any more, or one that
-  keeps failing, so objects leak), `stuck` (periods with five or more failed retirement attempts) and `fenced`
+  keeps failing, so objects leak), `stuck` (periods with five or more failed retirement attempts), `time_limited` (status-walk pruning reached its pass deadline before completing) and `fenced`
   (object bindings the orphan collector refused to delete from because another database holds the namespace's claim;
   see [the clone fence](#the-clone-fence)).
 

@@ -450,9 +450,12 @@ async def test_expiry_pruning_is_bounded_and_resumable() -> None:
             await connection.execute(
                 "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
             )
-        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 2
-        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 1
-        assert (await postgres.prune_expired_status_walks(limit=2)).swept == 0
+        first = await postgres.prune_expired_status_walks(limit=2)
+        second = await postgres.prune_expired_status_walks(limit=2)
+        third = await postgres.prune_expired_status_walks(limit=2)
+        assert (first.swept, first.row_limited, first.time_limited) == (2, 1, 0)
+        assert (second.swept, second.row_limited, second.time_limited) == (1, 0, 0)
+        assert (third.swept, third.row_limited, third.time_limited) == (0, 0, 0)
 
 
 async def _retention_walk_count(pool: Any) -> int:
@@ -588,7 +591,10 @@ async def test_pruning_does_not_commit_caller_transaction() -> None:
                     " WHERE walk_id = %s",
                     ("rplw2_retention_seed",),
                 )
-                assert (await store.prune_expired_status_walks(limit=1)).swept == 0
+                with pytest.raises(
+                    RuntimeError, match="status-walk pruning.*reporting transaction"
+                ):
+                    await store.prune_expired_status_walks(limit=1)
                 raise RuntimeError("roll back caller")
         async with pool.connection() as connection:
             row = await (
@@ -599,6 +605,49 @@ async def test_pruning_does_not_commit_caller_transaction() -> None:
             ).fetchone()
         assert row is not None
         assert row[0] == original_expiry
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+async def test_pruning_refuses_caller_transaction_without_changing_timeouts(
+    autocommit: bool,
+) -> None:
+    async with isolated_reporting_pool(autocommit=autocommit, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        async with store.transaction():
+            connection = store._bound_connection()
+            assert connection is not None
+            before = await (
+                await connection.execute(
+                    "SELECT current_setting('statement_timeout'), current_setting('lock_timeout')"
+                )
+            ).fetchone()
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await asyncio.wait_for(store.prune_expired_status_walks(limit=1), timeout=1)
+            after = await (
+                await connection.execute(
+                    "SELECT current_setting('statement_timeout'), current_setting('lock_timeout')"
+                )
+            ).fetchone()
+            assert after == before
+            await connection.execute("SELECT pg_sleep(3.2)")
+
+
+async def test_pruning_reports_time_limit_with_work_remaining(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        monkeypatch.setattr(
+            "adcp_reporting_storage.ledger.pg._STATUS_WALK_PRUNE_PASS_SECONDS", 0.05
+        )
+        async with pool.connection() as holder, holder.transaction():
+            await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+            result = await store.prune_expired_status_walks(limit=1)
+            assert (result.swept, result.row_limited, result.time_limited) == (0, 0, 1)
+        assert await _retention_walk_count(pool) == 1
 
 
 async def test_pruning_ends_promptly_behind_a_table_lock() -> None:
@@ -671,6 +720,8 @@ async def test_ordinary_worker_prunes_expired_walks(construction: str) -> None:
             await service.start()
             await _wait_for_retention_walks(pool, 0)
             assert "status_walk_pruning" in service.maintenance_report
+            assert "row_limited" in service.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in service.maintenance_report["status_walk_pruning"]
             async with pool.connection() as connection:
                 row = await (
                     await connection.execute("SELECT count(*) FROM reporting_status_walk_pages")
@@ -727,6 +778,10 @@ async def test_ordinary_and_production_workers_prune_backlog_while_reading(tmp_p
             await _wait_for_retention_walks(pool, 0)
             assert "status_walk_pruning" in ordinary.maintenance_report
             assert "status_walk_pruning" in h.production.maintenance_report
+            assert "row_limited" in ordinary.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in ordinary.maintenance_report["status_walk_pruning"]
+            assert "row_limited" in h.production.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in h.production.maintenance_report["status_walk_pruning"]
             async with pool.connection() as connection:
                 row = await (
                     await connection.execute(

@@ -2527,7 +2527,9 @@ class ReliableReportingService:
                 await self._report_worker_error("status_walk_pruning", error)
             else:
                 self.maintenance_report["status_walk_pruning"] = {
-                    "swept": int(getattr(result, "swept", 0))
+                    "swept": int(getattr(result, "swept", 0)),
+                    "row_limited": int(getattr(result, "row_limited", 0)),
+                    "time_limited": int(getattr(result, "time_limited", 0)),
                 }
             await self._lifecycle.wait_for_stop(
                 max(0.0, started + interval - asyncio.get_running_loop().time())

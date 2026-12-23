@@ -214,6 +214,39 @@ async def test_work_nobody_is_handling_is_warned_about(caplog: pytest.LogCapture
     assert all(r.stuck == 1 for r in stalled)
 
 
+@pytest.mark.parametrize(
+    "row_limited,time_limited,code",
+    [
+        (1, 0, "REPORTING_MAINTENANCE_PENDING"),
+        (0, 1, "REPORTING_MAINTENANCE_STALLED"),
+    ],
+)
+async def test_status_walk_pruning_reports_its_own_limit_signal(
+    caplog: pytest.LogCaptureFixture, row_limited: int, time_limited: int, code: str
+) -> None:
+    from types import SimpleNamespace
+
+    class PruningStore:
+        def maintenance_operations(self) -> tuple[tuple[str, Any], ...]:
+            return (("status_walk_pruning", self.prune_expired_status_walks),)
+
+        async def prune_expired_status_walks(self, *, stopping: Any = None) -> Any:
+            return SimpleNamespace(swept=400, row_limited=row_limited, time_limited=time_limited)
+
+    worker = service(PruningStore())
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.production"):
+        await worker._maintain()
+    assert worker.maintenance_report["status_walk_pruning"] == {
+        "swept": 400,
+        "row_limited": row_limited,
+        "time_limited": time_limited,
+    }
+    signals = [r for r in caplog.records if getattr(r, "code", "") == code]
+    assert len(signals) == 1
+    assert signals[0].operation == "status_walk_pruning"
+    assert getattr(signals[0], "row_limited" if row_limited else "time_limited") == 1
+
+
 async def test_a_quiet_pass_logs_nothing_and_still_records_its_counters(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

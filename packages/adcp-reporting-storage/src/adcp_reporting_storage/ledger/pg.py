@@ -98,9 +98,11 @@ class _ConsumerStatusAdmission:
     permits: asyncio.Semaphore
 
 
-@dataclass(frozen=True)
+@dataclass
 class _StatusWalkRetention:
-    swept: int
+    swept: int = 0
+    row_limited: int = 0
+    time_limited: int = 0
 
 
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
@@ -809,25 +811,32 @@ class PgReportingLedgerStore:
             raise ValueError(
                 f"status walk prune limit must be from 1 to {_STATUS_WALK_PRUNE_LIMIT}"
             )
-        return await asyncio.wait_for(
-            self._prune_expired_status_walks(limit=limit, stopping=stopping),
-            timeout=_STATUS_WALK_PRUNE_PASS_SECONDS,
-        )
+        bound = _BOUND_CONNECTION.get()
+        if bound is not None and bound[0] is self._pool:
+            raise RuntimeError("status-walk pruning cannot run inside a reporting transaction")
+        result = _StatusWalkRetention()
+        try:
+            await asyncio.wait_for(
+                self._prune_expired_status_walks(limit=limit, stopping=stopping, result=result),
+                timeout=_STATUS_WALK_PRUNE_PASS_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            result.time_limited = 1
+        return result
 
     async def _prune_expired_status_walks(
-        self, *, limit: int, stopping: Callable[[], bool] | None
-    ) -> _StatusWalkRetention:
-        swept = 0
+        self, *, limit: int, stopping: Callable[[], bool] | None, result: _StatusWalkRetention
+    ) -> None:
         async with self._status_connection(bulk=True) as connection:
             async with connection.transaction():
                 await self._status_walk_prune_timeouts(connection)
                 ready = await self._status_walks_ready(connection)
             if not ready:
-                return _StatusWalkRetention(swept)
-            while swept < limit:
+                return
+            while result.swept < limit:
                 if stopping is not None and stopping():
                     break
-                batch = min(_STATUS_WALK_PRUNE_BATCH, limit - swept)
+                batch = min(_STATUS_WALK_PRUNE_BATCH, limit - result.swept)
                 async with connection.transaction():
                     await self._status_walk_prune_timeouts(connection)
                     rows = await (
@@ -841,10 +850,19 @@ class PgReportingLedgerStore:
                             (batch,),
                         )
                     ).fetchall()
-                swept += len(rows)
+                result.swept += len(rows)
                 if len(rows) < batch:
                     break
-        return _StatusWalkRetention(swept)
+            if result.swept == limit:
+                async with connection.transaction():
+                    await self._status_walk_prune_timeouts(connection)
+                    row = await (
+                        await connection.execute(
+                            "SELECT EXISTS(SELECT 1 FROM reporting_status_walks"
+                            " WHERE expires_at <= now())"
+                        )
+                    ).fetchone()
+                result.row_limited = int(row is not None and row[0])
 
     @staticmethod
     async def _status_walk_prune_timeouts(connection: Any) -> None:
