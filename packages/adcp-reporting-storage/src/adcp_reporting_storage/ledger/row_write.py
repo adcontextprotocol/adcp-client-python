@@ -188,7 +188,7 @@ async def stage_revision_rows(
     if not isinstance(prepared.binding, ReportingObjectRowBindingV1):
         return staged
     bound = _BOUND_CONNECTION.get()
-    if bound is not None and bound[0] is store._pool:
+    if bound is not None and bound.active and bound.pool is store._pool:
         raise ReportingRowStoreError(
             "STATE_UNAVAILABLE",
             "stage revision rows before opening a ledger transaction; uploads never hold the"
