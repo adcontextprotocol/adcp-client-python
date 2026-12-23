@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import os
 import time
+import weakref
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -792,6 +794,50 @@ async def test_interleaved_pool_savepoint_keeps_both_transactions_bound() -> Non
                             await outer.prune_expired_status_walks(limit=1)
 
             await asyncio.wait_for(interleaved(), timeout=2)
+
+
+async def test_inherited_binding_releases_closed_resources_while_child_is_running() -> None:
+    async def create_child() -> tuple[
+        asyncio.Task[None],
+        asyncio.Event,
+        weakref.ReferenceType[Any],
+        weakref.ReferenceType[Any],
+        weakref.ReferenceType[Any],
+    ]:
+        released = asyncio.Event()
+
+        async def child() -> None:
+            await released.wait()
+
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+            store = PgReportingLedgerStore(pool=pool)
+            pool_ref = weakref.ref(pool)
+
+            async def owner() -> (
+                tuple[asyncio.Task[None], weakref.ReferenceType[Any], weakref.ReferenceType[Any]]
+            ):
+                async with store.transaction():
+                    connection = store._bound_connection()
+                    assert connection is not None
+                    task = asyncio.current_task()
+                    assert task is not None
+                    return asyncio.create_task(child()), weakref.ref(connection), weakref.ref(task)
+
+            owner_task = asyncio.create_task(owner())
+            inherited, connection_ref, owner_ref = await owner_task
+            del owner_task
+        return inherited, released, pool_ref, connection_ref, owner_ref
+
+    inherited, released, pool_ref, connection_ref, owner_ref = await create_child()
+    try:
+        gc.collect()
+        assert not inherited.done()
+        assert pool_ref() is None
+        assert connection_ref() is None
+        assert owner_ref() is None
+    finally:
+        released.set()
+        await inherited
 
 
 @pytest.mark.parametrize("ending", ["commit", "rollback"])

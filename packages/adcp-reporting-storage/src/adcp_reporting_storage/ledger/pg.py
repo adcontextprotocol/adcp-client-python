@@ -89,7 +89,7 @@ from pathlib import Path
 from time import monotonic, perf_counter_ns
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 from uuid import uuid4
-from weakref import WeakValueDictionary
+from weakref import ReferenceType, WeakValueDictionary, ref
 
 
 @dataclass
@@ -107,14 +107,14 @@ class _StatusWalkRetention:
 
 @dataclass
 class _ReportingTransactionLifetime:
+    pool: object | None
+    task: asyncio.Task[Any] | None
+    connection: Any | None = None
     active: bool = True
 
 
 @dataclass
 class _ReportingTransactionBinding:
-    pool: object
-    task: object
-    connection: Any
     lifetime: _ReportingTransactionLifetime
     parent: _ReportingTransactionBinding | None
 
@@ -271,7 +271,7 @@ __all__ = ["PG_AVAILABLE", "PgReportingLedgerStore"]
 
 @dataclass(frozen=True)
 class _PeriodLease:
-    pool: object
+    pool: ReferenceType[Any]
     lease_key: str
     token: str
     generation_key: ReportingConfigurationGenerationKey
@@ -484,10 +484,11 @@ class PgReportingLedgerStore:
         bound = _BOUND_CONNECTION.get()
         task = asyncio.current_task() if same_task else None
         while bound is not None:
+            lifetime = bound.lifetime
             if (
-                bound.lifetime.active
-                and bound.pool is self._pool
-                and (not same_task or bound.task is task)
+                lifetime.active
+                and lifetime.pool is self._pool
+                and (not same_task or lifetime.task is task)
             ):
                 return bound
             bound = bound.parent
@@ -495,7 +496,7 @@ class PgReportingLedgerStore:
 
     def _bound_connection(self) -> Any | None:
         bound = self._transaction_binding(same_task=True)
-        return bound.connection if bound is not None else None
+        return bound.lifetime.connection if bound is not None else None
 
     @asynccontextmanager
     async def _connection(self, *, timeout: float | None = None) -> AsyncIterator[Any]:
@@ -593,12 +594,15 @@ class PgReportingLedgerStore:
         """
         parent = _BOUND_CONNECTION.get()
         shared = self._transaction_binding(same_task=True)
-        lifetime = shared.lifetime if shared is not None else _ReportingTransactionLifetime()
+        lifetime = (
+            shared.lifetime
+            if shared is not None
+            else _ReportingTransactionLifetime(self._pool, asyncio.current_task())
+        )
         try:
             async with self._connection() as connection:
-                binding = _ReportingTransactionBinding(
-                    self._pool, asyncio.current_task(), connection, lifetime, parent
-                )
+                lifetime.connection = connection
+                binding = _ReportingTransactionBinding(lifetime, parent)
                 async with connection.transaction():
                     token = _BOUND_CONNECTION.set(binding)
                     try:
@@ -608,6 +612,9 @@ class PgReportingLedgerStore:
         finally:
             if shared is None:
                 lifetime.active = False
+                lifetime.pool = None
+                lifetime.connection = None
+                lifetime.task = None
 
     async def plan_consumer_statuses(
         self,
@@ -5029,7 +5036,7 @@ class PgReportingLedgerStore:
         if lease is None:
             return
         if (
-            lease.pool is not self._pool
+            lease.pool() is not self._pool
             or lease.generation_key != obligation.generation_key
             or lease.period_start != _utc(obligation.period.start)
             or lease.period_end != _utc(obligation.period.end)
@@ -5077,7 +5084,7 @@ class PgReportingLedgerStore:
             yield False
             return
         lease = _PeriodLease(
-            self._pool,
+            ref(self._pool),
             lease_key,
             token,
             configuration.generation_key,
