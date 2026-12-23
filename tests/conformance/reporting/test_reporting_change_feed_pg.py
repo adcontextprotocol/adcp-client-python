@@ -309,6 +309,7 @@ async def committed(pool: Any, record_id: str, account: str = ACCOUNT) -> None:
 async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_release(
     caplog: Any,
 ) -> None:
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     async with isolated_reporting_pool() as pool:
@@ -351,6 +352,8 @@ async def test_snapshot_probe_does_not_starve_later_accounts(monkeypatch: Any) -
     from types import SimpleNamespace
 
     from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     now = [0.0]
@@ -372,6 +375,7 @@ async def test_snapshot_probe_does_not_starve_later_accounts(monkeypatch: Any) -
 
 
 async def test_snapshot_probe_does_not_starve_kinds() -> None:
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     async with isolated_reporting_pool() as pool:
@@ -921,6 +925,7 @@ async def test_snapshot_probe_cooldown_starts_after_completion(monkeypatch: Any)
 async def test_snapshot_probe_uses_one_snapshot_when_writer_commits(
     monkeypatch: Any, caplog: Any
 ) -> None:
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     async with isolated_reporting_pool(max_size=3) as pool:
@@ -960,6 +965,7 @@ async def test_snapshot_probe_uses_one_snapshot_when_writer_commits(
 
 
 async def test_snapshot_diagnostic_reuses_page_connection_when_pool_is_saturated() -> None:
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     async with isolated_reporting_pool(max_size=1) as pool:
@@ -988,6 +994,8 @@ async def test_snapshot_probe_error_preserves_records_and_cursor(
     monkeypatch: Any, caplog: Any
 ) -> None:
     from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
     from psycopg.pq import TransactionStatus
 
     async with isolated_reporting_pool(max_size=1) as pool:
@@ -1057,6 +1065,8 @@ async def test_snapshot_probe_cooldown_skips_all_statements(
     monkeypatch: Any,
 ) -> None:
     from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
     from psycopg import AsyncConnection
 
     active: set[int] = set()
@@ -1191,6 +1201,8 @@ async def test_snapshot_probe_discards_dirty_connection(monkeypatch: Any) -> Non
 
 
 async def test_snapshot_stall_without_activity_visibility_uses_xmin_age() -> None:
+    pytest.importorskip("psycopg")
+    pytest.importorskip("psycopg_pool")
     from psycopg import AsyncConnection, errors, sql
     from psycopg.conninfo import make_conninfo
     from psycopg_pool import AsyncConnectionPool
