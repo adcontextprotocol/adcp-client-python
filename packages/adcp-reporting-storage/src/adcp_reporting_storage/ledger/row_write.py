@@ -31,6 +31,7 @@ staging and writes bodies in the commit transaction.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import Sequence
@@ -149,14 +150,19 @@ async def stage_revision_rows(
     upload. Never call this inside a store transaction: it takes the account lock
     briefly on its own connection and uploads without holding it.
     """
-    from adcp_reporting_storage.ledger.pg import _BOUND_CONNECTION
-
     storage = store._row_storage
     if storage is None:
         return None
     if not storage.is_ready:
         raise ReportingRowStoreError(
             "STATE_UNAVAILABLE", "row storage is not ready; call ready_row_storage()"
+        )
+    bound = store._transaction_binding(same_task=False)
+    if bound is not None and bound.lifetime.task is not asyncio.current_task():
+        raise ReportingRowStoreError(
+            "STATE_UNAVAILABLE",
+            "stage revision rows before opening a ledger transaction; uploads never hold the"
+            " account lock",
         )
     async with store._connection() as connection:
         row = await (
@@ -187,8 +193,7 @@ async def stage_revision_rows(
     staged = StagedRevisionRows(prepared)
     if not isinstance(prepared.binding, ReportingObjectRowBindingV1):
         return staged
-    bound = _BOUND_CONNECTION.get()
-    if bound is not None and bound[0] is store._pool:
+    if store._transaction_binding(same_task=True) is not None:
         raise ReportingRowStoreError(
             "STATE_UNAVAILABLE",
             "stage revision rows before opening a ledger transaction; uploads never hold the"

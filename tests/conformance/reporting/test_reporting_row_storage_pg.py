@@ -7,6 +7,7 @@ released; legacy inline rows keep reading through the old table.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import replace
 from typing import Any
@@ -95,6 +96,47 @@ async def seeded(store: PgReportingLedgerStore) -> ReportingObligationRecord:
     config = configuration()
     await store.put_configuration(config)
     return await store.commit_obligation(obligation_for(config))
+
+
+@pytest.mark.parametrize("inner_transaction", [False, True])
+async def test_inherited_transaction_refuses_row_staging_before_checkout(
+    inner_transaction: bool,
+) -> None:
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = PgReportingLedgerStore(pool=pool, row_storage=True)
+        await store.create_schema()
+        obligation = await seeded(store)
+        rows = many_rows(1)
+        revision = typed_revision(obligation, rows, suffix="inherited")
+        entered = asyncio.Event()
+        outcome: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+
+        async def child() -> None:
+            await entered.wait()
+            try:
+                await asyncio.wait_for(store.stage_revision_rows(revision, rows), timeout=0.5)
+            except ReportingRowStoreError as error:
+                assert error.code == "STATE_UNAVAILABLE"
+                outcome.set_result("refused")
+            except asyncio.TimeoutError:
+                outcome.set_result("blocked")
+            else:
+                outcome.set_result("staged")
+
+        async with store.transaction():
+            if inner_transaction:
+                async with isolated_reporting_pool(max_size=1) as other_pool:
+                    other = PgReportingLedgerStore(pool=other_pool)
+                    async with other.transaction():
+                        inherited = asyncio.create_task(child())
+                    entered.set()
+                    assert await asyncio.wait_for(outcome, timeout=2) == "refused"
+            else:
+                inherited = asyncio.create_task(child())
+                entered.set()
+                assert await asyncio.wait_for(outcome, timeout=2) == "refused"
+        await inherited
+        assert await store.stage_revision_rows(revision, rows)
 
 
 async def fetch_all(
