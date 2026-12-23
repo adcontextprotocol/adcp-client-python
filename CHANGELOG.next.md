@@ -7,6 +7,34 @@
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 
+## [10.6.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.6.0...v10.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **packaging:** ship the 3.2.0-beta.6 schemas that adcp.types.v32 loads ([#2179](https://github.com/adcontextprotocol/adcp-client-python/issues/2179)) ([c49c50c](https://github.com/adcontextprotocol/adcp-client-python/commit/c49c50c81059e107d2bf7a79909a23faf1f4165f))
+* **reporting-storage:** isolate scope expansion and checkpoint decoding in the projection process ([#2163](https://github.com/adcontextprotocol/adcp-client-python/issues/2163)) ([e6f877c](https://github.com/adcontextprotocol/adcp-client-python/commit/e6f877c8594b2e901daba1f8d301938b839f2951))
+* **reporting-storage:** require adcp 10.6.0 for storage contract 6 ([#2158](https://github.com/adcontextprotocol/adcp-client-python/issues/2158)) ([e861d23](https://github.com/adcontextprotocol/adcp-client-python/commit/e861d23436349ff6bfb6d7e3a5d62dc55974568b))
+* **reporting-storage:** reuse projected scopes when loading status checkpoints ([#2161](https://github.com/adcontextprotocol/adcp-client-python/issues/2161)) ([a6c932a](https://github.com/adcontextprotocol/adcp-client-python/commit/a6c932a7ac72f468388d18c3e5c6c1da03fb023d))
+* **reporting:** amortize consumer status projection across bounded chunks ([c967880](https://github.com/adcontextprotocol/adcp-client-python/commit/c967880f256a59f4a468387f3d1ab1d79f7a0d2a))
+* **reporting:** answer legacy positions and receipt refusals with their recovery hint ([#2181](https://github.com/adcontextprotocol/adcp-client-python/issues/2181)) ([3fde264](https://github.com/adcontextprotocol/adcp-client-python/commit/3fde2643faae5c61a3dac3e22864401c6b180942))
+* **reporting:** bound consumer status sync on next ([b2f3b99](https://github.com/adcontextprotocol/adcp-client-python/commit/b2f3b9927a1016503b496bcdd37366dd91bed2a2))
+* **reporting:** bound large status batches with planned writes ([fcaf50e](https://github.com/adcontextprotocol/adcp-client-python/commit/fcaf50e12e2b97bd31162e0fc5725eec881ec885))
+* **reporting:** key daily periods in source timezone ([#2170](https://github.com/adcontextprotocol/adcp-client-python/issues/2170)) ([e3419c7](https://github.com/adcontextprotocol/adcp-client-python/commit/e3419c755c1e0cbdd11e2c93bb66ad4d5716e5f7))
+* **reporting:** persist status walks in compressed pages ([#2173](https://github.com/adcontextprotocol/adcp-client-python/issues/2173)) ([f4d9759](https://github.com/adcontextprotocol/adcp-client-python/commit/f4d97598d436ec844f90d867858968b67f8c3157))
+* **reporting:** plan consumer status projection off lock ([a2fe01f](https://github.com/adcontextprotocol/adcp-client-python/commit/a2fe01f391c58b96da1f5ca9d55c7d4c9d8cc5f7))
+* **reporting:** plan consumer status projection off lock ([09ff15e](https://github.com/adcontextprotocol/adcp-client-python/commit/09ff15ef8531e9ac6a9a4a9aeb2bd36cb9d88b35))
+* **reporting:** require psycopg 3.3.7 so a cancelled status batch stays retryable ([#2183](https://github.com/adcontextprotocol/adcp-client-python/issues/2183)) ([0009f19](https://github.com/adcontextprotocol/adcp-client-python/commit/0009f190a36cd12927c8575e896d1d305d669155))
+* **reporting:** reserve status read capacity during consumer ingests ([#2172](https://github.com/adcontextprotocol/adcp-client-python/issues/2172)) ([b0cead5](https://github.com/adcontextprotocol/adcp-client-python/commit/b0cead51979217f9632d55975b99a8447aab5963))
+* **reporting:** restart the status walk on a cursor snapshot mismatch ([#2180](https://github.com/adcontextprotocol/adcp-client-python/issues/2180)) ([881edcd](https://github.com/adcontextprotocol/adcp-client-python/commit/881edcd370793abf16a70d655b664dcb0687d3f0))
+* **reporting:** surface snapshot-held change feeds ([#2176](https://github.com/adcontextprotocol/adcp-client-python/issues/2176)) ([6657bab](https://github.com/adcontextprotocol/adcp-client-python/commit/6657babe4a8354a8d88c7efbce1a43c0f8081d69))
+
+
+### Performance Improvements
+
+* **reporting:** reduce cold snapshot JSON conversion ([#2174](https://github.com/adcontextprotocol/adcp-client-python/issues/2174)) ([2df8502](https://github.com/adcontextprotocol/adcp-client-python/commit/2df850293e2639186dbe20a540627c7f8be6f111))
+* **reporting:** reduce cold status first-page latency ([#2177](https://github.com/adcontextprotocol/adcp-client-python/issues/2177)) ([bb8c535](https://github.com/adcontextprotocol/adcp-client-python/commit/bb8c535d9a1990994363236e89f0f8bf2a5b37a8))
+
 ## [10.6.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.5.1...v10.6.0) (2026-12-20)
 
 
