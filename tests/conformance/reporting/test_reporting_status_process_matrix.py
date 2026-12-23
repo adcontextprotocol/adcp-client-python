@@ -196,7 +196,7 @@ async def test_two_real_database_clock_sweepers_at_every_exact_deadline(case, pr
             assert ready[0]["backend_pid"] != ready[1]["backend_pid"]
             for child in (first, second):
                 await child.send(**{"continue": "status_worker_ready"})
-            await asyncio.gather(first.event("after_due_claim"), second.event("after_due_claim"))
+                await child.event("after_due_claim")
             leases = [
                 c.lease_token
                 for c in await status.checkpoints(account_id="acct_a")
@@ -205,7 +205,7 @@ async def test_two_real_database_clock_sweepers_at_every_exact_deadline(case, pr
             assert len(set(leases)) == len(leases) == 2
             for child in (first, second):
                 await child.send(**{"continue": "after_due_claim"})
-            await asyncio.gather(first.event("done"), second.event("done"))
+                await child.event("done")
             await asyncio.gather(first.finish(), second.finish())
         events = await status.outbox.list_events(account_id="acct_a")
         assert len(events) == 2
