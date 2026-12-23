@@ -47,22 +47,21 @@ Stores sharing a pool must use the same ingest limit. The default admission
 timeout is 3 seconds; the request processing deadline still applies while a
 chunk waits. A size one pool cannot reserve a read connection.
 
-The host change feed exposes a snapshot hold on `ReportingChangesPageV1.stall`
+The host change feed exposes a snapshot hold on `ReportingChangesPageV1.stalled_by_snapshot`
 when committed changes are waiting behind PostgreSQL's cluster-wide snapshot
-`xmin`. The state includes the withheld count, oldest withheld change age,
-snapshot xmin and xmax, their ID distance, observed stall age, and the holding
-transaction age when `pg_stat_activity` exposes it. The page's cursor stays at
-its safe position until the hold clears. Normal pages have `stall=None`.
+`xmin`. The state includes `xmin`, `xmin_age` in transaction IDs, the withheld
+count and oldest change age, and the holder's transaction age and backend
+details when `pg_stat_activity` exposes them. The page's cursor stays at its
+safe position until the hold clears. Normal pages have `stalled_by_snapshot=None`.
 
-`PgReportingLedgerStore(change_feed_stall_threshold_seconds=60)` emits the
-`reporting_change_feed_snapshot_stall` warning after the hold reaches the
-threshold, at most once per minute per store. Pass
-`change_feed_stall_metric=record_metric` to increment
-`adcp_reporting_change_feed_snapshot_stall_total` on the same schedule. The
-warning and metric carry no account label. If the app role cannot see the
-holder's transaction start, the warning threshold uses the time since this
-store first observed the same snapshot `xmin`; the transaction ID distance
-remains available.
+`PgReportingLedgerStore(snapshot_stall_threshold_milliseconds=60_000)` emits
+the `reporting_change_feed_snapshot_stalled` warning after the hold reaches
+the threshold. Pass `on_snapshot_stall_metric=record_metric` to receive an
+event with the same name. Signals are rate limited once per store per minute
+or threshold interval, whichever is longer, without an account label. If the
+app role cannot see the holder's transaction start, the warning threshold uses
+the oldest withheld change age. A failed diagnostic preserves the page and
+emits the rate-limited `reporting_change_feed_snapshot_check_failed` warning.
 
 ## Install
 

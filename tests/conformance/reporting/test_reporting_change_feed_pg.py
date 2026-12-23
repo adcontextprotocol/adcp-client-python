@@ -311,12 +311,12 @@ async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_re
     from psycopg import AsyncConnection
 
     async with isolated_reporting_pool() as pool:
-        metrics: list[str] = []
+        metrics: list[dict[str, str]] = []
         store = PgReportingLedgerStore(
             pool=pool,
             change_feed=True,
-            change_feed_stall_threshold_seconds=0,
-            change_feed_stall_metric=metrics.append,
+            snapshot_stall_threshold_milliseconds=0,
+            on_snapshot_stall_metric=metrics.append,
         )
         await store.create_schema()
         async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
@@ -327,22 +327,71 @@ async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_re
             for account in ("acct_stall_a", "acct_stall_b"):
                 page = await store.changes_after(account_id=account)
                 assert page.records == ()
-                assert page.stall is not None
-                assert page.stall.withheld_count == 1
-                assert page.stall.xmin_xid_age >= 1
-                assert page.stall.holding_transaction_age_seconds is not None
-            assert metrics == ["adcp_reporting_change_feed_snapshot_stall_total"]
+                assert page.stalled_by_snapshot is not None
+                assert page.stalled_by_snapshot.withheld_count == 1
+                assert page.stalled_by_snapshot.xmin_age >= 1
+                assert page.stalled_by_snapshot.holding_transaction_age_seconds is not None
+            assert metrics == [{"name": "reporting_change_feed_snapshot_stalled"}]
             warnings = [
                 record
                 for record in caplog.records
-                if record.message == "reporting_change_feed_snapshot_stall"
+                if record.message == "reporting_change_feed_snapshot_stalled"
             ]
             assert len(warnings) == 1
             assert warnings[0].withheld_count == 1
         for account, expected in (("acct_stall_a", "a1"), ("acct_stall_b", "b1")):
             page = await store.changes_after(account_id=account)
             assert ids(page) == [expected]
-            assert page.stall is None
+            assert page.stalled_by_snapshot is None
+
+
+async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    class Connection:
+        async def execute(self, *args: Any) -> Connection:
+            return self
+
+        async def fetchall(self) -> list[tuple[str, ...]]:
+            return [("1", "2", "acct", "revision", "record", "obligation", "2026-01-01T00:00:00Z")]
+
+        @asynccontextmanager
+        async def transaction(self) -> Any:
+            yield self
+
+    class Pool:
+        @asynccontextmanager
+        async def connection(self) -> Any:
+            yield Connection()
+
+    async def read_horizon(*args: Any) -> Any:
+        return change_feed._Horizon("0", "0", "0")
+
+    async def fail_diagnostic(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("diagnostic failed")
+
+    monkeypatch.setattr(change_feed, "_read_horizon", read_horizon)
+    monkeypatch.setattr(change_feed, "_snapshot_stall", fail_diagnostic)
+    store = SimpleNamespace(
+        _change_feed=True,
+        _pool=Pool(),
+        _last_snapshot_stall_check_warning=float("-inf"),
+    )
+    for _ in range(2):
+        page = await change_feed.changes_after(store, account_id="acct", limit=2)
+        assert ids(page) == ["record"]
+        assert page.stalled_by_snapshot is None
+    warnings = [
+        record
+        for record in caplog.records
+        if record.message == "reporting_change_feed_snapshot_check_failed"
+    ]
+    assert len(warnings) == 1
 
 
 async def insert_at(
