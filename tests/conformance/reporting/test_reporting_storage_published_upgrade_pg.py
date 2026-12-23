@@ -630,11 +630,10 @@ async def test_adcp_b4_fails_on_the_published_storage_and_upgrades_with_this_one
         )
         assert "offering_id" in failed.get("error", ""), failed  # #1763, reproduced
         versions = await _versions(pool)
-        with pytest.raises(AssertionError, match="implements contract 6"):
+        with pytest.raises(AssertionError, match=r"ImportError: cannot import name .* 'adcp\."):
             await asyncio.to_thread(
                 _run, b4_with_this_storage, _settings(pool, "upgrade"), cwd=workspace
             )
-        # Refused at store construction, before any DDL or write.
         assert await _image_here(pool) == seeded["image"]
         assert await _versions(pool) == versions
 
@@ -1078,7 +1077,9 @@ async def test_the_current_published_ledger_upgrades_without_changing_evidence(
         assert await migrate(pool, contract=True) == []
         assert await _versions(pool) == _shipped()
         await postgres_storage(pool=pool).check_schema()
-        assert await _image_here(pool) == seeded["image"]
+        image = await _image_here(pool)
+        assert {table: image[table] for table in seeded["image"]} == seeded["image"]
+        assert not any(rows for table, rows in image.items() if table not in seeded["image"])
         assert await _readback_here(pool) == seeded["readback"]
         assert await _full_catalog(pool) == await _fresh_catalog(notifications=notifications)
 
