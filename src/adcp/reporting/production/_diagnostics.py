@@ -78,7 +78,14 @@ def _owed_sets_failed(*, failed: int, total: int) -> None:
 
 
 _MAINTENANCE_OPERATIONS = frozenset(
-    {"intent_sweep", "row_pruning", "period_retirement", "change_pruning", "orphan_collection"}
+    {
+        "intent_sweep",
+        "row_pruning",
+        "period_retirement",
+        "change_pruning",
+        "orphan_collection",
+        "status_walk_pruning",
+    }
 )
 #: The only counters a maintenance event may carry: integers, never identifiers.
 _MAINTENANCE_COUNTERS = frozenset(
@@ -94,6 +101,8 @@ _MAINTENANCE_COUNTERS = frozenset(
         "overdue",
         "unsupported",
         "fenced",
+        "row_limited",
+        "time_limited",
     }
 )
 

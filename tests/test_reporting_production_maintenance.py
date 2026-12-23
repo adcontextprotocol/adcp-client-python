@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -57,6 +58,7 @@ def service(store: Any, seconds: float | None = 300.0) -> ReportingProductionSup
     instance.maintenance_seconds = seconds
     instance._next_maintenance = 0.0
     instance.maintenance_report = {}
+    instance._stop = asyncio.Event()
     return instance
 
 
@@ -68,14 +70,23 @@ def test_postgres_store_lists_the_passes_for_its_features() -> None:
     cases = [
         (
             dict(row_storage=True, change_feed=True),
-            ["intent_sweep", "row_pruning", "period_retirement", "change_pruning"],
+            [
+                "status_walk_pruning",
+                "intent_sweep",
+                "row_pruning",
+                "period_retirement",
+                "change_pruning",
+            ],
         ),
         (
             dict(row_storage=True, change_feed=False),
-            ["intent_sweep", "row_pruning", "period_retirement"],
+            ["status_walk_pruning", "intent_sweep", "row_pruning", "period_retirement"],
         ),
-        (dict(row_storage=False, change_feed=True), ["period_retirement", "change_pruning"]),
-        (dict(row_storage=False, change_feed=False), []),
+        (
+            dict(row_storage=False, change_feed=True),
+            ["status_walk_pruning", "period_retirement", "change_pruning"],
+        ),
+        (dict(row_storage=False, change_feed=False), ["status_walk_pruning"]),
     ]
     for options, expected in cases:
         store = PgReportingLedgerStore(pool=object(), **options)  # type: ignore[arg-type]
@@ -201,6 +212,39 @@ async def test_work_nobody_is_handling_is_warned_about(caplog: pytest.LogCapture
     ]
     assert stalled and all(r.levelno == logging.WARNING and r.overdue == 7 for r in stalled)
     assert all(r.stuck == 1 for r in stalled)
+
+
+@pytest.mark.parametrize(
+    "row_limited,time_limited,code",
+    [
+        (1, 0, "REPORTING_MAINTENANCE_PENDING"),
+        (0, 1, "REPORTING_MAINTENANCE_STALLED"),
+    ],
+)
+async def test_status_walk_pruning_reports_its_own_limit_signal(
+    caplog: pytest.LogCaptureFixture, row_limited: int, time_limited: int, code: str
+) -> None:
+    from types import SimpleNamespace
+
+    class PruningStore:
+        def maintenance_operations(self) -> tuple[tuple[str, Any], ...]:
+            return (("status_walk_pruning", self.prune_expired_status_walks),)
+
+        async def prune_expired_status_walks(self, *, stopping: Any = None) -> Any:
+            return SimpleNamespace(swept=400, row_limited=row_limited, time_limited=time_limited)
+
+    worker = service(PruningStore())
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.production"):
+        await worker._maintain()
+    assert worker.maintenance_report["status_walk_pruning"] == {
+        "swept": 400,
+        "row_limited": row_limited,
+        "time_limited": time_limited,
+    }
+    signals = [r for r in caplog.records if getattr(r, "code", "") == code]
+    assert len(signals) == 1
+    assert signals[0].operation == "status_walk_pruning"
+    assert getattr(signals[0], "row_limited" if row_limited else "time_limited") == 1
 
 
 async def test_a_quiet_pass_logs_nothing_and_still_records_its_counters(
