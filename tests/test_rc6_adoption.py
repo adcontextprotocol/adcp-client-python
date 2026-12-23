@@ -173,14 +173,12 @@ def test_historical_v32_models_keep_their_beta6_identity_offline():
         pytest.param(
             "bundled/creative/list-creatives-request.json",
             "2e9642c3d62141f04ed5d13de7914908c122de83b606d81c68113f0add9a3dc2",
-            marks=needs_frozen_input(
-                "3.2.0-beta.6", "bundled/creative/list-creatives-request.json"
-            ),
+            marks=source_only,
         ),
         pytest.param(
             "bundled/media-buy/package-request.json",
             "43ff964d9b03f1a9f2bad876f97cd722e655d950da88cf3b8ac86dfaa2d9e949",
-            marks=needs_frozen_input("3.2.0-beta.6", "bundled/media-buy/package-request.json"),
+            marks=source_only,
         ),
     ],
 )

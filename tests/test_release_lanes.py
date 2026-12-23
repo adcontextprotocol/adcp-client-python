@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import shutil
+
 import pytest
 
 from adcp.validation import schema_loader
@@ -10,33 +13,43 @@ pytest_plugins = ["pytester"]
 
 
 @pytest.fixture
-def installed_without_index(monkeypatch, tmp_path):
-    def install(release: str) -> None:
+def installed_without(monkeypatch, tmp_path):
+    def install(release: str, relative: str) -> None:
         shipped = schema_loader._resolve_schema_root(release)
         assert shipped is not None
-        for entry in shipped.root.iterdir():
-            if entry.name != "index.json":
-                (tmp_path / entry.name).symlink_to(entry)
+        bundle = tmp_path / "bundle"
+        shutil.copytree(shipped.root, bundle, copy_function=os.symlink)
+        (bundle / relative).unlink()
         monkeypatch.setattr(_release_lanes, "INSTALLED_PACKAGE", True)
         monkeypatch.setattr(
             schema_loader,
             "_resolve_schema_root",
-            lambda key=None: schema_loader._SchemaRoot(tmp_path),
+            lambda key=None: schema_loader._SchemaRoot(bundle),
         )
 
     return install
 
 
-@pytest.mark.parametrize("release", ["3.2", "3.3"])
-def test_a_stable_release_without_its_index_fails(installed_without_index, release):
-    installed_without_index(release)
+@pytest.mark.parametrize(
+    "release, relative",
+    [
+        ("3.2", "index.json"),
+        ("3.3", "index.json"),
+        ("3.2.0-beta.6", "index.json"),
+        ("3.2.0-beta.6", "media-buy/package-request.json"),
+    ],
+)
+def test_a_release_the_wheel_ships_fails_without_one_of_its_files(
+    installed_without, release, relative
+):
+    installed_without(release, relative)
 
-    with pytest.raises(AssertionError, match=f"{release}/index.json is missing"):
-        _release_lanes.frozen_input_available(release)
+    with pytest.raises(AssertionError, match=f"{release}/{relative} is missing"):
+        _release_lanes.frozen_input_available(release, relative)
 
 
-def test_a_listed_historical_release_may_be_absent(installed_without_index):
-    installed_without_index("3.2")
+def test_a_listed_historical_release_may_be_absent(installed_without):
+    installed_without("3.2", "index.json")
 
     assert not _release_lanes.frozen_input_available("3.2.0-rc.3")
 

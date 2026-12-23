@@ -8,7 +8,7 @@ from adcp.validation.version import resolve_bundle_key
 
 _SOURCE_PACKAGE = Path(__file__).resolve().parents[1] / "src" / "adcp"
 
-HISTORICAL_RELEASES = frozenset({"3.2.0-beta.6", "3.2.0-rc.3", "3.2.0-rc.6"})
+HISTORICAL_RELEASES = frozenset({"3.2.0-rc.3", "3.2.0-rc.6"})
 
 INSTALLED_PACKAGE = not Path(adcp.__file__).resolve().is_relative_to(_SOURCE_PACKAGE)
 
