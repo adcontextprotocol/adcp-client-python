@@ -14,7 +14,6 @@ from threading import Event
 from typing import Any
 
 import pytest
-from psycopg.errors import LockNotAvailable
 
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
@@ -38,6 +37,7 @@ from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E40
 from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_rows_on  # noqa: E402
 from adcp_reporting_storage.migrations import migrate  # noqa: E402
 from adcp_reporting_storage.service import postgres_reliable_reporting_service  # noqa: E402
+from psycopg.errors import LockNotAvailable  # noqa: E402
 
 NOW = datetime(2026, 9, 30, tzinfo=timezone.utc)
 
