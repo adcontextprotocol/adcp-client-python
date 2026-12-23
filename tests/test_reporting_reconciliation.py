@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import threading
+import traceback
 from copy import deepcopy
 from datetime import datetime
 from urllib.parse import urljoin
@@ -1917,3 +1918,258 @@ async def test_core_obligation_without_materialization_can_be_definitive() -> No
 
     assert result.definitive, result.obligations
     assert result.obligations[0].reporting_materialization_id is None
+
+
+def _walk_request(**pagination: object) -> GetReportingStatusRequest:
+    payload: dict[str, object] = {
+        "account": {"account_id": "account-1"},
+        "view": "periods",
+        "period": {"start": PERIOD["start"], "end": PERIOD["end"]},
+    }
+    if pagination:
+        payload["pagination"] = pagination
+    return GetReportingStatusRequest.model_validate(payload)
+
+
+def _status_page(payload: dict[str, object]) -> TaskResult[GetReportingStatusResponse]:
+    return TaskResult(
+        status=TaskStatus.COMPLETED, data=GetReportingStatusResponse.model_validate(payload)
+    )
+
+
+def _status_refusal(code: str | None) -> TaskResult[GetReportingStatusResponse]:
+    return TaskResult(
+        status=TaskStatus.FAILED,
+        success=False,
+        error="CURSOR_SNAPSHOT_MISMATCH: restart the walk",
+        adcp_error={"code": code, "message": "restart the walk"} if code else None,
+    )
+
+
+def _sent_cursor(request: GetReportingStatusRequest) -> str | None:
+    return request.pagination.cursor if request.pagination else None
+
+
+class _PagedClient(_Client):
+    def __init__(
+        self,
+        refusals: int = 0,
+        refusals_after_submit: int = 0,
+        code: str | None = "CURSOR_SNAPSHOT_MISMATCH",
+    ) -> None:
+        super().__init__()
+        self.refusals = refusals
+        self.refusals_after_submit = refusals_after_submit
+        self.code = code
+        self.cursors: list[str | None] = []
+        self.submits = 0
+
+    async def get_reporting_status(
+        self, request: GetReportingStatusRequest
+    ) -> TaskResult[GetReportingStatusResponse]:
+        cursor = _sent_cursor(request)
+        self.cursors.append(cursor)
+        payload = _response([self.recorded_receipt] if self.recorded_receipt else [])
+        if cursor is None:
+            payload.update(revisions=[], materializations=[], receipts=[])
+            payload["pagination"] = {**payload["pagination"], "has_more": True, "cursor": "page-2"}
+        elif self.refusals:
+            self.refusals -= 1
+            return _status_refusal(self.code)
+        else:
+            payload["periods"] = []
+        return _status_page(payload)
+
+    async def sync_reporting_receipts(
+        self, request: SyncReportingReceiptsRequest
+    ) -> TaskResult[SyncReportingReceiptsResponse]:
+        self.submits += 1
+        self.refusals = self.refusals_after_submit
+        return await super().sync_reporting_receipts(request)
+
+
+async def _observe_billing(_: ReportingInspectionContext) -> ReportingObservation:
+    return ReportingObservation(
+        row_count=7,
+        control_totals=[
+            TypeAdapter(ReportingControlTotal).validate_python(item) for item in TOTALS
+        ],
+        canonical_content_digest=ReportingCanonicalContentDigest.model_validate(DIGEST),
+        consumer_commit_ref="buyer-ledger-42",
+    )
+
+
+async def _reconcile_billing(client: _Client, max_snapshot_restarts: int = 2):
+    return await reconcile_reporting(
+        client,
+        _walk_request(),
+        _observe_billing,
+        expected_periods=[],
+        max_snapshot_restarts=max_snapshot_restarts,
+    )
+
+
+@pytest.mark.asyncio
+async def test_cursor_mismatch_restarts_the_walk_and_discards_the_pages_read() -> None:
+    class Client(_PagedClient):
+        async def get_reporting_status(self, request):
+            result = await super().get_reporting_status(request)
+            if len(self.cursors) == 1:
+                stale = result.data.model_dump(mode="json", exclude_none=True)
+                stale["ledger_snapshot_id"] = "snapshot-of-the-other-version"
+                stale["periods"] = [_obligation("obligation-stale")]
+                return _status_page(stale)
+            return result
+
+    client = Client(refusals=1)
+
+    ledger = await load_reporting_ledger(client, _walk_request())
+
+    assert client.cursors == [None, "page-2", None, "page-2"]
+    assert ledger.ledger_snapshot_id == "snapshot-before-receipt"
+    assert [item.reporting_obligation_id for item in ledger.obligations] == ["obligation-billing"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_snapshot_restarts", [0, 1, 2])
+async def test_repeated_cursor_mismatches_stop_at_the_restart_limit(
+    max_snapshot_restarts: int,
+) -> None:
+    client = _PagedClient(refusals=100)
+
+    with pytest.raises(ReportingReconciliationError) as error:
+        await load_reporting_ledger(
+            client, _walk_request(), max_snapshot_restarts=max_snapshot_restarts
+        )
+
+    assert error.value.code == "SNAPSHOT_CHANGED"
+    assert client.cursors == [None, "page-2"] * (max_snapshot_restarts + 1)
+
+
+@pytest.mark.asyncio
+async def test_cursor_mismatch_restarts_within_the_default_limit_of_two() -> None:
+    client = _PagedClient(refusals=2)
+
+    await load_reporting_ledger(client, _walk_request())
+
+    assert client.cursors == [None, "page-2"] * 3
+
+
+@pytest.mark.asyncio
+async def test_cursor_mismatch_without_an_sdk_issued_cursor_is_not_restarted() -> None:
+    cursors: list[str | None] = []
+
+    class Client:
+        async def get_reporting_status(self, request):
+            cursors.append(_sent_cursor(request))
+            return _status_refusal("CURSOR_SNAPSHOT_MISMATCH")
+
+    with pytest.raises(ReportingReconciliationError) as error:
+        await load_reporting_ledger(Client(), _walk_request(cursor="buyer-supplied"))
+
+    assert error.value.code == "STATUS_READ_FAILED"
+    assert cursors == [None]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "code",
+    ["CURSOR_REVISION_MISMATCH", "cursor_snapshot_mismatch", "CURSOR_SNAPSHOT_MISMATCH_2", None],
+)
+async def test_only_the_exact_structured_mismatch_code_restarts(code: str | None) -> None:
+    client = _PagedClient(refusals=1, code=code)
+
+    with pytest.raises(ReportingReconciliationError) as error:
+        await load_reporting_ledger(client, _walk_request())
+
+    assert error.value.code == "STATUS_READ_FAILED"
+    assert client.cursors == [None, "page-2"]
+
+
+@pytest.mark.asyncio
+async def test_cursor_mismatch_after_a_submit_restarts_only_the_read() -> None:
+    client = _PagedClient(refusals_after_submit=1)
+
+    result = await _reconcile_billing(client)
+
+    assert client.submits == 1
+    assert client.cursors == [None, "page-2"] * 3
+    assert result.ledger.ledger_snapshot_id == "snapshot-after-receipt"
+    assert [item.status.value for item in result.submitted_receipts] == ["accepted"]
+
+
+_READBACK_FAILED = (
+    "reporting receipts were recorded but reading the ledger back failed ({}); "
+    "retry the read, not the submit"
+)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "max_snapshot_restarts,code,read_code",
+    [
+        (0, "CURSOR_SNAPSHOT_MISMATCH", "SNAPSHOT_CHANGED"),
+        (2, "CURSOR_SNAPSHOT_MISMATCH", "SNAPSHOT_CHANGED"),
+        (2, "REPORTING_STATUS_UNAVAILABLE", "STATUS_READ_FAILED"),
+    ],
+)
+async def test_unreadable_ledger_after_a_submit_says_the_receipts_were_recorded(
+    max_snapshot_restarts: int, code: str, read_code: str
+) -> None:
+    client = _PagedClient(refusals_after_submit=100, code=code)
+
+    with pytest.raises(ReportingReconciliationError) as error:
+        await _reconcile_billing(client, max_snapshot_restarts)
+
+    assert error.value.code == "RECEIPT_READBACK_FAILED"
+    assert str(error.value) == _READBACK_FAILED.format(read_code)
+    assert client.submits == 1
+    attempts = max_snapshot_restarts + 1 if read_code == "SNAPSHOT_CHANGED" else 1
+    assert len(client.cursors) == 2 + 2 * attempts
+
+
+@pytest.mark.asyncio
+async def test_unreadable_ledger_after_a_submit_carries_no_provider_detail() -> None:
+    class Client(_Client):
+        async def get_reporting_status(self, request):
+            if self.recorded_receipt:
+                raise OSError("postgres://buyer:hunter2@ledger.internal/reporting")
+            return await super().get_reporting_status(request)
+
+    with pytest.raises(ReportingReconciliationError) as error:
+        await _reconcile_billing(Client())
+
+    assert error.value.code == "RECEIPT_READBACK_FAILED"
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+    assert "hunter2" not in "".join(traceback.format_exception(error.value))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("after_submit", [False, True])
+async def test_cancellation_during_a_restart_is_not_turned_into_a_read_error(
+    after_submit: bool,
+) -> None:
+    restarted = asyncio.Event()
+
+    class Client(_PagedClient):
+        refused = False
+
+        async def get_reporting_status(self, request):
+            if self.refused and _sent_cursor(request) is None:
+                self.cursors.append(None)
+                restarted.set()
+                await asyncio.Event().wait()
+            result = await super().get_reporting_status(request)
+            self.refused = self.refused or not result.success
+            return result
+
+    client = Client(**{"refusals_after_submit" if after_submit else "refusals": 1})
+    walk = asyncio.create_task(_reconcile_billing(client))
+    await asyncio.wait_for(restarted.wait(), timeout=5)
+    walk.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await walk
+    assert client.submits == int(after_submit)
+    assert client.cursors == [None, "page-2"] * (1 + after_submit) + [None]
