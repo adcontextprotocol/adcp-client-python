@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -84,7 +84,7 @@ async def core_factory(request: Any) -> AsyncIterator[tuple[ServiceFactory, date
         async with isolated_reporting_pool(autocommit=request.param == "pg-autocommit") as pool:
             async with pool.connection() as connection:
                 row = await (await connection.execute("SELECT clock_timestamp()")).fetchone()
-            now = row[0]
+            now = row[0].astimezone(timezone.utc)
 
             def postgres(**kwargs: Any) -> ReliableReportingService:
                 return postgres_reliable_reporting_service(pool=pool, clock=lambda: now, **kwargs)

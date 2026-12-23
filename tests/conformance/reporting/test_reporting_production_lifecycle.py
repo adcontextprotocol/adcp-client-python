@@ -16,6 +16,7 @@ from adcp.reporting.ledger.delivery import adjustment_to_wire, receipt_to_wire
 from adcp.reporting.materializer.work import ReportingMaterializerLease
 from adcp.reporting.ownership import page_revision_ownership
 from adcp.validation.schema_loader import get_validator
+from tests._release_lanes import frozen_input_available
 
 from ._generation_support import END
 from ._production_support import production_harness, reference_source_final
@@ -23,7 +24,7 @@ from ._production_transport import MountedProduction
 from ._projection_support import drain
 from ._receipt_transport import error_code
 from .test_reporting_production_lock_order import source_turn
-from .test_reporting_schedule_schema import assert_original_rejection
+from .test_reporting_schedule_schema import PIN, assert_original_rejection
 
 
 async def public_walk(mounted, client, request, *, first=None, transport="mcp"):
@@ -281,7 +282,8 @@ async def test_production_official_receipts_adjustment_and_frozen_wire_cycle(
                 )
                 assert complete["health"] == "complete"
                 assert "next_expected_at" in complete
-                assert_original_rejection(complete)
+                if frozen_input_available(PIN):
+                    assert_original_rejection(complete)
                 get_validator("get_reporting_status", "sync").validate(complete)
                 _, replay = await mounted.call(
                     client, "sync_reporting_receipts", mixed, transport=transport

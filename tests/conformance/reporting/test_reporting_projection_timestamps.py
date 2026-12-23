@@ -13,6 +13,7 @@ from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
 from adcp.reporting.projection.capture import decode_projection_input, with_projection_core
 from adcp.validation.schema_loader import get_named_validator
+from tests._release_lanes import frozen_input_available
 
 from ._generation_support import configuration
 from ._projection_support import projection_harness
@@ -76,12 +77,13 @@ async def test_actual_pg_json_precision_and_offset_survive_captured_decode(micro
         # Exercise the actual PostgreSQL representation through the public
         # named-schema path as well. RFC 3339 excludes the seconds-bearing
         # historical Paris offset that the private lossless decoder permits.
-        validator = get_named_validator(
-            "core/reporting-delivery-config-state.json", version="3.2.0-rc.3"
-        )
-        assert validator is not None
-        field = validator.evolve(schema=validator.schema["properties"]["activated_at"])
-        assert field.is_valid(timestamp) is (zone != "Europe/Paris")
+        if frozen_input_available("3.2.0-rc.3"):
+            validator = get_named_validator(
+                "core/reporting-delivery-config-state.json", version="3.2.0-rc.3"
+            )
+            assert validator is not None
+            field = validator.evolve(schema=validator.schema["properties"]["activated_at"])
+            assert field.is_valid(timestamp) is (zone != "Europe/Paris")
         assert canonical_json_utf8_v1(document) == raw
 
 

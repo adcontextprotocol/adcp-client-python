@@ -8,6 +8,7 @@ import pytest
 
 from adcp.server.responses import capabilities_response
 from adcp.validation import schema_loader
+from tests._release_lanes import frozen_input_available, needs_frozen_input
 
 from ._production_support import production_harness
 from ._production_transport import MountedProduction
@@ -29,6 +30,7 @@ CACHED = (
 )
 
 
+@needs_frozen_input(PIN)
 @pytest.mark.parametrize("relative,size,digest", CACHED)
 def test_exact_cached_schema_accepts_omission_despite_normative_32_requirement(
     relative, size, digest
@@ -108,11 +110,12 @@ async def test_actual_public_declarations_and_schema_optional_omissions_on_all_m
                 assert raw["identity"]["brand_json_url"] == (
                     "https://seller.example.test/brand.json"
                 )
-                for relative, _, _ in CACHED:
-                    validator = schema_loader.get_named_validator(relative, version=PIN)
-                    assert validator is not None
-                    validator.validate(raw)
-                    omitted = deepcopy(raw)
-                    del omitted["webhook_signing"]["delivery_retry_horizon_seconds"]
-                    del omitted["identity"]
-                    validator.validate(omitted)
+                if frozen_input_available(PIN):
+                    for relative, _, _ in CACHED:
+                        validator = schema_loader.get_named_validator(relative, version=PIN)
+                        assert validator is not None
+                        validator.validate(raw)
+                        omitted = deepcopy(raw)
+                        del omitted["webhook_signing"]["delivery_retry_horizon_seconds"]
+                        del omitted["identity"]
+                        validator.validate(omitted)

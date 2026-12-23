@@ -17,6 +17,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -33,14 +34,54 @@ def _asset_files(package):
     return _files("adcp_reporting_storage" + package)
 
 
+SOURCE_ONLY_SKIP = "source tree only: "
+MISSING_DRIVER_SKIP = re.compile(
+    "ADCP_PG_TEST_URL not set|requires real PostgreSQL|could not import 'psycopg(?:_pool)?'"
+)
+DRIVER_DEPENDENT_MODULES = (
+    "test_reporting_activity_schema_proof.py",
+    "test_reporting_receipt_diagnostics.py",
+)
+
+
 class Results:
     def __init__(self):
-        self.passed = self.failed = self.skipped = self.errors = self.deselected = 0
+        self.passed = self.failed = self.errors = self.deselected = 0
+        self.skips = []
         self.failures = []
+
+    @property
+    def skipped(self):
+        return len(self.skips)
+
+    @property
+    def source_only(self):
+        return sum(reason.startswith(SOURCE_ONLY_SKIP) for _, reason in self.skips)
+
+    def skip_violations(self, *, driver_absent, driver_modules=()):
+        violations, driver_skipped = [], set()
+        for nodeid, reason in self.skips:
+            if reason.startswith(SOURCE_ONLY_SKIP):
+                continue
+            if driver_absent and MISSING_DRIVER_SKIP.search(reason):
+                driver_skipped.add(Path(nodeid.partition("::")[0]).name)
+            else:
+                violations.append(f"unexpected skip {nodeid}: {reason}")
+        if driver_absent:
+            violations += [
+                f"no missing-driver skip from {module}"
+                for module in sorted(set(driver_modules) - driver_skipped)
+            ]
+        return violations
+
+    def _record_skip(self, report):
+        longrepr = report.longrepr
+        reason = longrepr[2] if isinstance(longrepr, tuple) else str(longrepr)
+        self.skips.append((report.nodeid, reason.removeprefix("Skipped: ")))
 
     def pytest_runtest_logreport(self, report):
         if report.skipped:
-            self.skipped += 1
+            self._record_skip(report)
         elif report.failed:
             if report.when == "call":
                 self.failed += 1
@@ -53,6 +94,8 @@ class Results:
     def pytest_collectreport(self, report):
         if report.failed:
             self.errors += 1
+        elif report.skipped:
+            self._record_skip(report)
 
     def pytest_deselected(self, items):
         self.deselected += len(items)
@@ -136,6 +179,10 @@ def main(settings):
                     for node, reason in recorder.failures
                 )
             )
+        violations = recorder.skip_violations(
+            driver_absent=settings["driver_absent"], driver_modules=DRIVER_DEPENDENT_MODULES
+        )
+        valid = valid and not violations
         result = {
             "phase": name,
             "command": command,
@@ -145,6 +192,7 @@ def main(settings):
             "failed": recorder.failed,
             "errors": recorder.errors,
             "skipped": recorder.skipped,
+            "skip_violations": violations,
             "deselected": recorder.deselected,
             "runtime_seconds": runtime,
             "log_path": str(log),

@@ -22,10 +22,49 @@ import os
 import subprocess
 import sys
 import time
-from importlib.resources import files
 from pathlib import Path
 
 import pytest
+
+DRIVER_DEPENDENT_MODULES = (
+    "test_reporting_materializer_progress.py",
+    "test_reporting_production.py",
+    "test_reporting_production_bindings.py",
+    "test_reporting_production_configuration.py",
+    "test_reporting_production_declarations.py",
+    "test_reporting_production_feed_numbers.py",
+    "test_reporting_production_late_accounts.py",
+    "test_reporting_production_lease_generations.py",
+    "test_reporting_production_lease_order.py",
+    "test_reporting_production_lifecycle.py",
+    "test_reporting_production_lock_order.py",
+    "test_reporting_production_lock_retry.py",
+    "test_reporting_production_migration.py",
+    "test_reporting_production_notifications.py",
+    "test_reporting_production_progress.py",
+    "test_reporting_production_publication_time.py",
+    "test_reporting_production_readiness.py",
+    "test_reporting_production_restart.py",
+    "test_reporting_production_scope.py",
+    "test_reporting_production_service_factory.py",
+    "test_reporting_production_settling.py",
+    "test_reporting_production_signing_schema.py",
+    "test_reporting_production_testing_kit.py",
+    "test_reporting_production_transactions.py",
+    "test_reporting_production_worker_failure.py",
+    "test_reporting_projection_capture.py",
+    "test_reporting_projection_history.py",
+    "test_reporting_projection_legacy_feed.py",
+    "test_reporting_projection_notifications.py",
+    "test_reporting_projection_rc6.py",
+    "test_reporting_projection_schedule.py",
+    "test_reporting_projection_timestamps.py",
+    "test_reporting_projection_waiver_rc6.py",
+    "test_reporting_projection_wire.py",
+    "test_reporting_publication_time.py",
+    "test_reporting_schedule_schema.py",
+    "test_reporting_tier_projection.py",
+)
 
 
 def _asset_files(package):
@@ -87,34 +126,10 @@ def main(settings):
         assert schema_root.is_relative_to(Path(sys.prefix))
         for name, expected in schemas.items():
             assert hashlib.sha256((schema_root / name).read_bytes()).hexdigest() == expected
-    enter_phase("historical_reference_schemas")
-    references = settings["historical_reference_schemas"]
-    installed_historical = []
-
-    def schema_manifest(path):
-        return {
-            str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(path.rglob("*.json"))
-        }
-
-    for reference in references:
-        version = reference["version"]
-        reference_root = Path(reference["root"])
-        assert not reference_root.is_relative_to(Path(sys.prefix))
-        assert not reference_root.is_relative_to(workspace)
-        assert version not in settings["schemas"]
-        # The wheel excludes superseded bundles. The immutable test input
-        # remains available through the existing source-layout fallback.
-        assert not (files("adcp") / "_schemas" / version / "bundled").is_dir()
-        historical_resolved = schema_loader._resolve_schema_root(version)
-        assert historical_resolved is not None
-        historical_root = historical_resolved.root
-        assert historical_root == reference_root
-        actual = schema_manifest(historical_root)
-        assert actual == reference["files"]
-        installed_historical.append(
-            {"version": version, "root": str(historical_root), "files": len(actual)}
-        )
+    enter_phase("shipped_schemas_only")
+    assert not (root / "schemas").exists()
+    for version in ("3.2.0-rc.3", "3.2.0-rc.6"):
+        assert schema_loader._resolve_schema_root(version) is None
     enter_phase("optional_driver_boundary")
     if settings["driver_absent"]:
         assert importlib.util.find_spec("psycopg") is None
@@ -122,9 +137,6 @@ def main(settings):
         os.environ.pop("ADCP_PG_TEST_URL", None)
     else:
         assert os.environ.get("ADCP_PG_TEST_URL")
-    reference_inputs = evidence / (settings["label"] + "-historical-schema-inputs.json")
-    reference_bytes = (json.dumps(references, indent=2, sort_keys=True) + "\n").encode()
-    reference_inputs.write_bytes(reference_bytes)
     identity = {
         "python": sys.version,
         "source_basis": settings["source_basis"],
@@ -136,12 +148,6 @@ def main(settings):
         "wheel_sha256": settings["wheel_sha256"],
         "assets": settings["assets"],
         "schemas": settings["schemas"],
-        "historical_reference_schemas": {
-            "origin": "copied immutable test fixtures outside the wheel",
-            "inputs": str(reference_inputs),
-            "inputs_sha256": hashlib.sha256(reference_bytes).hexdigest(),
-            "versions": installed_historical,
-        },
         "driver_absent": settings["driver_absent"],
     }
     # Preflight provenance survives an interrupted run without implying success.
@@ -172,6 +178,9 @@ def main(settings):
         contextlib.redirect_stderr(stream),
     ):
         code = int(pytest.main(command, plugins=[recorder, progress]))
+    violations = recorder.skip_violations(
+        driver_absent=settings["driver_absent"], driver_modules=DRIVER_DEPENDENT_MODULES
+    )
     result = {
         "command": command,
         "pytest_exit": code,
@@ -179,6 +188,8 @@ def main(settings):
         "failed": recorder.failed,
         "errors": recorder.errors,
         "skipped": recorder.skipped,
+        "skipped_source_only": recorder.source_only,
+        "skip_violations": violations,
         "deselected": recorder.deselected,
         "seconds": round(time.monotonic() - started, 3),
         "log": str(log),
@@ -186,10 +197,7 @@ def main(settings):
         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
         "valid": code == 0 and recorder.failed == recorder.errors == 0 and recorder.passed > 0,
     }
-    if settings["driver_absent"]:
-        assert recorder.skipped > 0
-    else:
-        result["valid"] &= recorder.skipped == 0
+    result["valid"] &= not violations
     result["valid"] &= recorder.deselected == 1
     config = root / "mypy.ini"
     config.write_text(
@@ -213,15 +221,10 @@ def main(settings):
     typing_log.write_bytes(typed.stdout + typed.stderr)
     result["valid"] &= typed.returncode == 0
     progress.start("origins")
-    enter_phase("final_origins_and_reference_preservation")
+    enter_phase("final_origins")
     for name, module in tuple(sys.modules.items()):
         if (name == "adcp" or name.startswith("adcp.")) and getattr(module, "__file__", None):
             assert Path(module.__file__).resolve().is_relative_to(Path(sys.prefix))
-    for reference in references:
-        assert schema_manifest(Path(reference["root"])) == reference["files"]
-        resolved = schema_loader._resolve_schema_root(reference["version"])
-        assert resolved is not None
-        assert schema_manifest(resolved.root) == reference["files"]
     progress.start("complete")
     progress.close()
     journal = progress.path.with_suffix(".jsonl")

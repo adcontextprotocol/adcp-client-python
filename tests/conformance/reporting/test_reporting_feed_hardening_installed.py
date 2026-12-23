@@ -99,6 +99,9 @@ def test_actual_approved_b23_installed_negative_and_preservation_controls(approv
     )
 
 
+FROZEN_READER_TIMEZONE = "UTC"
+
+
 @pytest.mark.parametrize("notifications", [False, True])
 async def test_actual_b23_to_child_installed_restart_preserves_history_and_refuses_old_pin(
     approved_b23, installed_feed, notifications
@@ -118,7 +121,9 @@ async def test_actual_b23_to_child_installed_restart_preserves_history_and_refus
     }
     new = {"python": python, "script": script, "helper": helper, "installed": current}
     parent_seed = prepare_seed((parent_root, parent_python, parent_script, parent))
-    async with isolated_reporting_pool(autocommit=True) as pool:
+    async with isolated_reporting_pool(
+        autocommit=True, session_timezone=FROZEN_READER_TIMEZONE
+    ) as pool:
         legacy = await seed_legacy(
             parent_seed,
             pool,

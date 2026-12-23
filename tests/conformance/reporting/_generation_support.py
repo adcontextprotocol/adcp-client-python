@@ -39,7 +39,7 @@ NOW = START + timedelta(hours=3)
 
 @asynccontextmanager
 async def isolated_reporting_pool(
-    *, autocommit: bool = False, max_size: int = 8
+    *, autocommit: bool = False, max_size: int = 8, session_timezone: str | None = None
 ) -> AsyncIterator[AsyncConnectionPool]:
     """Never touch an adopter's tables; each invocation owns one random schema."""
     url = os.environ.get("ADCP_PG_TEST_URL")
@@ -51,13 +51,16 @@ async def isolated_reporting_pool(
     from psycopg_pool import AsyncConnectionPool
 
     schema = f"adcp_reporting_identity_{secrets.token_hex(6)}"
+    options = f"-csearch_path={schema} -cstatement_timeout=15000"
+    if session_timezone:
+        options += f" -ctimezone={session_timezone}"
     async with await AsyncConnection.connect(url, autocommit=True) as admin:
         await admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
         try:
             async with AsyncConnectionPool(
                 url,
                 kwargs={
-                    "options": f"-csearch_path={schema} -cstatement_timeout=15000",
+                    "options": options,
                     "autocommit": autocommit,
                 },
                 min_size=min(2, max_size),
