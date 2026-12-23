@@ -53,6 +53,8 @@ when committed changes are waiting behind PostgreSQL's cluster-wide snapshot
 count and oldest change age, and the holder's transaction age and backend
 details when `pg_stat_activity` exposes them. The page's cursor stays at its
 safe position until the hold clears. Normal pages have `stalled_by_snapshot=None`.
+The count examines at most 1,000 changes. `withheld_count_at_least=True` means
+the reported count is a lower bound; between count probes it is at least one.
 
 `PgReportingLedgerStore(snapshot_stall_threshold_milliseconds=60_000)` emits
 the `reporting_change_feed_snapshot_stalled` warning after the hold reaches
@@ -61,7 +63,9 @@ event with the same name. Signals are rate limited once per store per minute
 or threshold interval, whichever is longer, without an account label. If the
 app role cannot see the holder's transaction start, the warning threshold uses
 the oldest withheld change age. A failed diagnostic preserves the page and
-emits the rate-limited `reporting_change_feed_snapshot_check_failed` warning.
+emits the rate-limited `reporting_change_feed_snapshot_check_failed` warning
+with snapshot xmin age when available. Diagnostic statements have a 100 ms
+timeout, and count probes run at most once per minute per store.
 
 ## Install
 

@@ -6,6 +6,7 @@ import asyncio
 import base64
 import json
 import os
+import secrets
 from typing import Any
 
 import pytest
@@ -324,11 +325,12 @@ async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_re
             await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
             await committed(pool, "a1", "acct_stall_a")
             await committed(pool, "b1", "acct_stall_b")
-            for account in ("acct_stall_a", "acct_stall_b"):
+            for index, account in enumerate(("acct_stall_a", "acct_stall_b")):
                 page = await store.changes_after(account_id=account)
                 assert page.records == ()
                 assert page.stalled_by_snapshot is not None
                 assert page.stalled_by_snapshot.withheld_count == 1
+                assert page.stalled_by_snapshot.withheld_count_at_least is (index == 1)
                 assert page.stalled_by_snapshot.xmin_age >= 1
                 assert page.stalled_by_snapshot.holding_transaction_age_seconds is not None
             assert metrics == [{"name": "reporting_change_feed_snapshot_stalled"}]
@@ -345,6 +347,113 @@ async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_re
             assert page.stalled_by_snapshot is None
 
 
+async def test_snapshot_diagnostic_reuses_page_connection_when_pool_is_saturated() -> None:
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        await committed(pool, "visible", "acct_saturated")
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "withheld", "acct_saturated")
+            started = asyncio.get_running_loop().time()
+            page = await asyncio.wait_for(
+                store.changes_after(account_id="acct_saturated", limit=3), timeout=2
+            )
+            elapsed = asyncio.get_running_loop().time() - started
+            assert elapsed < 2
+            assert ids(page) == ["visible"]
+            assert page.stalled_by_snapshot is not None
+        drained = await store.changes_after(
+            account_id="acct_saturated", cursor=page.cursor, limit=3
+        )
+        assert ids(drained) == ["withheld"]
+        assert drained.stalled_by_snapshot is None
+
+
+async def test_snapshot_stall_without_activity_visibility_uses_xmin_age() -> None:
+    from psycopg import AsyncConnection, errors, sql
+    from psycopg.conninfo import make_conninfo
+    from psycopg_pool import AsyncConnectionPool
+
+    async with isolated_reporting_pool() as pool:
+        await feed_store(pool)
+        async with pool.connection() as connection:
+            schema = (await (await connection.execute("SELECT current_schema()")).fetchone())[0]
+        role = f"adcp_snapshot_reader_{secrets.token_hex(6)}"
+        password = secrets.token_urlsafe(24)
+        url = os.environ["ADCP_PG_TEST_URL"]
+        async with await AsyncConnection.connect(url, autocommit=True) as admin:
+            try:
+                await admin.execute(
+                    sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                        sql.Identifier(role), sql.Literal(password)
+                    )
+                )
+            except errors.InsufficientPrivilege:
+                pytest.skip("creating a restricted Postgres role requires CREATEROLE")
+            try:
+                await admin.execute(
+                    sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(
+                    sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                async with AsyncConnectionPool(
+                    make_conninfo(url, user=role, password=password),
+                    kwargs={"options": f"-csearch_path={schema}"},
+                    min_size=2,
+                    max_size=3,
+                    open=False,
+                ) as reader_pool:
+                    reader = PgReportingLedgerStore(
+                        pool=reader_pool,
+                        change_feed=True,
+                        snapshot_stall_threshold_milliseconds=0,
+                    )
+                    async with await AsyncConnection.connect(url) as holder:
+                        await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+                        await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+                        holder_pid = (
+                            await (await holder.execute("SELECT pg_backend_pid()")).fetchone()
+                        )[0]
+                        async with reader_pool.connection() as reader_connection:
+                            activity = await (
+                                await reader_connection.execute(
+                                    "SELECT backend_xid, xact_start FROM pg_stat_activity"
+                                    " WHERE pid = %s",
+                                    (holder_pid,),
+                                )
+                            ).fetchone()
+                            assert activity is not None
+                            assert activity[1] is None
+                        await committed(pool, "held", "acct_masked")
+                        page = await reader.changes_after(account_id="acct_masked")
+                        assert page.records == ()
+                        assert page.stalled_by_snapshot is not None
+                        assert page.stalled_by_snapshot.xmin_age >= 1
+                        assert page.stalled_by_snapshot.holding_transaction_age_seconds is None
+                    page = await reader.changes_after(account_id="acct_masked")
+                    assert ids(page) == ["held"]
+            finally:
+                await admin.execute(
+                    sql.SQL("REVOKE SELECT ON ALL TABLES IN SCHEMA {} FROM {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(
+                    sql.SQL("REVOKE USAGE ON SCHEMA {} FROM {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
+
+
 async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings(
     monkeypatch: Any, caplog: Any
 ) -> None:
@@ -356,6 +465,9 @@ async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings
     class Connection:
         async def execute(self, *args: Any) -> Connection:
             return self
+
+        async def fetchone(self) -> tuple[str, str]:
+            return ("2", "5")
 
         async def fetchall(self) -> list[tuple[str, ...]]:
             return [("1", "2", "acct", "revision", "record", "obligation", "2026-01-01T00:00:00Z")]
@@ -381,10 +493,17 @@ async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings
         _change_feed=True,
         _pool=Pool(),
         _last_snapshot_stall_check_warning=float("-inf"),
+        _last_snapshot_stall_count_at=float("-inf"),
     )
     for _ in range(2):
         page = await change_feed.changes_after(store, account_id="acct", limit=2)
         assert ids(page) == ["record"]
+        assert decode_reporting_change_cursor_v1(page.cursor, "acct") == {
+            "v": 1,
+            "account": "acct",
+            "seq": "1",
+            "xid": "2",
+        }
         assert page.stalled_by_snapshot is None
     warnings = [
         record
@@ -392,6 +511,36 @@ async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings
         if record.message == "reporting_change_feed_snapshot_check_failed"
     ]
     assert len(warnings) == 1
+    assert warnings[0].xmin == "2"
+    assert warnings[0].xmin_age == 3
+
+    async def stalled(*args: Any, **kwargs: Any) -> Any:
+        return change_feed.ReportingSnapshotStallV1(
+            xmin="1",
+            xmin_age=2,
+            withheld_count=1,
+            oldest_withheld_age_seconds=120.0,
+        )
+
+    def fail_warning(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("logging failed")
+
+    metrics: list[dict[str, str]] = []
+
+    def fail_metric(event: dict[str, str]) -> None:
+        metrics.append(event)
+        raise RuntimeError("metric failed")
+
+    monkeypatch.setattr(change_feed, "_snapshot_stall", stalled)
+    monkeypatch.setattr(change_feed._LOGGER, "warning", fail_warning)
+    store._snapshot_stall_threshold_milliseconds = 0
+    store._last_snapshot_stall_warning = float("-inf")
+    store._on_snapshot_stall_metric = fail_metric
+    page = await change_feed.changes_after(store, account_id="acct", limit=2)
+    assert ids(page) == ["record"]
+    assert decode_reporting_change_cursor_v1(page.cursor, "acct")["seq"] == "1"
+    assert page.stalled_by_snapshot is not None
+    assert metrics == [{"name": "reporting_change_feed_snapshot_stalled"}]
 
 
 async def insert_at(

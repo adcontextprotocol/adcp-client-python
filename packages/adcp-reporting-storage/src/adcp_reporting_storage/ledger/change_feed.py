@@ -39,8 +39,8 @@ import json
 import logging
 import re
 import time
-from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
@@ -71,7 +71,22 @@ _CONSUMER_NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 _STALL_EVENT = "reporting_change_feed_snapshot_stalled"
 _STALL_CHECK_EVENT = "reporting_change_feed_snapshot_check_failed"
 _STALL_WARNING_INTERVAL_SECONDS = 60.0
+_STALL_COUNT_LIMIT = 1_000
 _LOGGER = logging.getLogger(__name__)
+
+
+def _warn(event: str, details: dict[str, Any], *, exc_info: bool = False) -> None:
+    try:
+        _LOGGER.warning(event, extra=details, exc_info=exc_info)
+    except Exception:
+        return
+
+
+def _emit_metric(callback: Callable[[dict[str, str]], None], event: str) -> None:
+    try:
+        callback({"name": event})
+    except Exception:
+        return
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +113,7 @@ class ReportingSnapshotStallV1:
     xmin_age: int
     withheld_count: int
     oldest_withheld_age_seconds: float
+    withheld_count_at_least: bool = False
     holding_transaction_age_seconds: float | None = None
     backend_xid: str | None = None
     backend_xmin: str | None = None
@@ -315,29 +331,51 @@ async def _snapshot_stall(
     position_xid: str,
     position_seq: str,
     kinds: list[ReportingChangeKindV1] | None,
+    count_changes: bool,
 ) -> ReportingSnapshotStallV1 | None:
     from psycopg import sql
 
     scope = sql.SQL("change.account_id = %s AND ") if account_id is not None else sql.SQL("")
     params: tuple[Any, ...] = (account_id,) if account_id is not None else ()
-    row = await (
+    snapshot = await (
         await connection.execute(
-            sql.SQL(
-                "SELECT count(*),"
-                " COALESCE(EXTRACT(EPOCH FROM clock_timestamp() - min(change.recorded_at)), 0),"
-                " pg_snapshot_xmin(pg_current_snapshot())::text,"
-                " pg_snapshot_xmax(pg_current_snapshot())::text"
-                " FROM adcp_reporting_changes change"
-                " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
-                " AND change.xid >= pg_snapshot_xmin(pg_current_snapshot())"
-                " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
-            ).format(scope),
-            (*params, position_xid, position_seq, kinds, kinds),
+            "SELECT pg_snapshot_xmin(pg_current_snapshot())::text,"
+            " pg_snapshot_xmax(pg_current_snapshot())::text"
         )
     ).fetchone()
-    if row is None or row[0] == 0:
+    xmin = str(snapshot[0])
+    oldest = await (
+        await connection.execute(
+            sql.SQL(
+                "SELECT EXTRACT(EPOCH FROM clock_timestamp() - change.recorded_at)"
+                " FROM adcp_reporting_changes change"
+                " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
+                " AND change.xid >= %s::text::xid8"
+                " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
+                " ORDER BY change.seq LIMIT 1"
+            ).format(scope),
+            (*params, position_xid, position_seq, xmin, kinds, kinds),
+        )
+    ).fetchone()
+    if oldest is None:
         return None
-    xmin = str(row[2])
+    withheld_count = 1
+    withheld_count_at_least = True
+    if count_changes:
+        counted = await (
+            await connection.execute(
+                sql.SQL(
+                    "SELECT count(*) FROM (SELECT 1 FROM adcp_reporting_changes change"
+                    " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
+                    " AND change.xid >= %s::text::xid8"
+                    " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
+                    " LIMIT %s) bounded"
+                ).format(scope),
+                (*params, position_xid, position_seq, xmin, kinds, kinds, _STALL_COUNT_LIMIT),
+            )
+        ).fetchone()
+        withheld_count = int(counted[0])
+        withheld_count_at_least = withheld_count == _STALL_COUNT_LIMIT
     xmin_low = str(int(xmin) % 2**32)
     from psycopg.errors import InsufficientPrivilege
 
@@ -358,9 +396,10 @@ async def _snapshot_stall(
         holder = None
     return ReportingSnapshotStallV1(
         xmin=xmin,
-        xmin_age=max(0, int(row[3]) - int(xmin)),
-        withheld_count=int(row[0]),
-        oldest_withheld_age_seconds=max(0.0, float(row[1])),
+        xmin_age=max(0, int(snapshot[1]) - int(xmin)),
+        withheld_count=withheld_count,
+        withheld_count_at_least=withheld_count_at_least,
+        oldest_withheld_age_seconds=max(0.0, float(oldest[0])),
         backend_xid=str(holder[0]) if holder and holder[0] is not None else None,
         backend_xmin=str(holder[1]) if holder and holder[1] is not None else None,
         xact_start=holder[2].isoformat() if holder and holder[2] is not None else None,
@@ -440,23 +479,45 @@ async def changes_after(
         )
         stall = None
         if len(rows) < limit:
+            now = time.monotonic()
+            count_changes = (
+                now - store._last_snapshot_stall_count_at >= _STALL_WARNING_INTERVAL_SECONDS
+            )
+            if count_changes:
+                store._last_snapshot_stall_count_at = now
             try:
                 async with connection.transaction():
+                    await connection.execute("SET LOCAL statement_timeout = '100ms'")
                     stall = await _snapshot_stall(
                         connection,
                         account_id=account_id,
                         position_xid=position_xid,
                         position_seq=position_seq,
                         kinds=selected,
+                        count_changes=count_changes,
                     )
+                    await connection.execute("SET LOCAL statement_timeout = DEFAULT")
             except Exception:
+                try:
+                    fallback = await (
+                        await connection.execute(
+                            "SELECT pg_snapshot_xmin(pg_current_snapshot())::text,"
+                            " pg_snapshot_xmax(pg_current_snapshot())::text"
+                        )
+                    ).fetchone()
+                    if fallback is None:
+                        raise ValueError("snapshot unavailable")
+                    xmin = str(fallback[0])
+                    details = {"xmin": xmin, "xmin_age": max(0, int(fallback[1]) - int(xmin))}
+                except Exception:
+                    details = {}
                 now = time.monotonic()
                 if (
                     now - store._last_snapshot_stall_check_warning
                     >= _STALL_WARNING_INTERVAL_SECONDS
                 ):
                     store._last_snapshot_stall_check_warning = now
-                    _LOGGER.warning(_STALL_CHECK_EVENT, exc_info=True)
+                    _warn(_STALL_CHECK_EVENT, details, exc_info=True)
     if stall is not None:
         now = time.monotonic()
         hold_age = (
@@ -472,9 +533,22 @@ async def changes_after(
             )
         ):
             store._last_snapshot_stall_warning = now
-            _LOGGER.warning(_STALL_EVENT, extra=asdict(stall))
+            _warn(
+                _STALL_EVENT,
+                {
+                    "xmin": stall.xmin,
+                    "xmin_age": stall.xmin_age,
+                    "withheld_count": stall.withheld_count,
+                    "withheld_count_at_least": stall.withheld_count_at_least,
+                    "oldest_withheld_age_seconds": stall.oldest_withheld_age_seconds,
+                    "holding_transaction_age_seconds": stall.holding_transaction_age_seconds,
+                    "backend_xid": stall.backend_xid,
+                    "backend_xmin": stall.backend_xmin,
+                    "xact_start": stall.xact_start,
+                },
+            )
             if store._on_snapshot_stall_metric is not None:
-                store._on_snapshot_stall_metric({"name": _STALL_EVENT})
+                _emit_metric(store._on_snapshot_stall_metric, _STALL_EVENT)
     records = tuple(ReportingChangeRecordV1(row[3], row[4], row[5], row[2], row[6]) for row in rows)
     if rows:
         last = rows[-1]

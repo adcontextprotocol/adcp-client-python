@@ -454,6 +454,7 @@ class PgReportingLedgerStore:
         self._on_snapshot_stall_metric = on_snapshot_stall_metric
         self._last_snapshot_stall_warning = float("-inf")
         self._last_snapshot_stall_check_warning = float("-inf")
+        self._last_snapshot_stall_count_at = float("-inf")
         self._staged_rows: dict[tuple[str, str, str], Any] = {}
         # Change timestamps and the snapshot boundary default to the *database* clock,
         # which is what makes two readers of one snapshot agree even across
