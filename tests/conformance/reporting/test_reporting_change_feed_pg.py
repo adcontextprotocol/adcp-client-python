@@ -444,6 +444,104 @@ async def test_snapshot_probe_total_deadline_covers_slow_statements(
         )
 
 
+async def test_snapshot_probe_cooldown_skips_all_statements(
+    monkeypatch: Any,
+) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+    from psycopg import AsyncConnection
+
+    active: set[int] = set()
+    statements: list[str] = []
+    probes = 0
+    original_probe = change_feed._probe_snapshot_stall
+    original_execute = AsyncConnection.execute
+    original_command = AsyncConnection._exec_command
+
+    async def trace_probe(connection: Any, **kwargs: Any) -> Any:
+        nonlocal probes
+        probes += 1
+        active.add(id(connection))
+        try:
+            return await original_probe(connection, **kwargs)
+        finally:
+            active.discard(id(connection))
+
+    async def trace_execute(connection: Any, query: Any, *args: Any, **kwargs: Any) -> Any:
+        if id(connection) in active:
+            statements.append(str(query))
+        return await original_execute(connection, query, *args, **kwargs)
+
+    def trace_command(connection: Any, command: Any, *args: Any, **kwargs: Any) -> Any:
+        if id(connection) in active:
+            statements.append(str(command))
+        return original_command(connection, command, *args, **kwargs)
+
+    monkeypatch.setattr(change_feed, "_probe_snapshot_stall", trace_probe)
+    monkeypatch.setattr(AsyncConnection, "execute", trace_execute)
+    monkeypatch.setattr(AsyncConnection, "_exec_command", trace_command)
+
+    async with isolated_reporting_pool(max_size=4) as pool:
+        store = await feed_store(pool)
+        first = await store.changes_after(account_id="acct_probe_repeat", limit=2)
+        baseline_count = len(statements)
+        assert probes == 1
+        assert any("BEGIN" in statement for statement in statements)
+        assert any("SET LOCAL statement_timeout" in statement for statement in statements)
+        assert any("pg_snapshot_xmin" in statement for statement in statements)
+        assert any("COMMIT" in statement for statement in statements)
+        for _ in range(5):
+            page = await store.changes_after(
+                account_id="acct_probe_repeat", cursor=first.cursor, limit=2
+            )
+            assert page.stalled_by_snapshot is None
+        assert probes == 1
+        assert len(statements) == baseline_count
+
+        parallel_store = PgReportingLedgerStore(pool=pool, change_feed=True)
+        original_snapshot = change_feed._snapshot_stall
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def wait_snapshot(connection: Any, **kwargs: Any) -> Any:
+            entered.set()
+            await release.wait()
+            return await original_snapshot(connection, **kwargs)
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", wait_snapshot)
+        first_parallel = asyncio.create_task(
+            parallel_store.changes_after(account_id="acct_probe_parallel")
+        )
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        later_parallel = [
+            asyncio.create_task(parallel_store.changes_after(account_id="acct_probe_parallel"))
+            for _ in range(7)
+        ]
+        await asyncio.sleep(0.01)
+        probes_during_hold = probes
+        release.set()
+        parallel = await asyncio.gather(first_parallel, *later_parallel)
+        assert all(page.stalled_by_snapshot is None for page in parallel)
+        assert probes_during_hold == 2
+        assert probes == 2
+        assert len(statements) - baseline_count == baseline_count
+
+        async def slow_snapshot(connection: Any, **kwargs: Any) -> None:
+            for _ in range(10):
+                await connection.execute("SELECT pg_sleep(0.03)")
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", slow_snapshot)
+        timeout_store = PgReportingLedgerStore(pool=pool, change_feed=True)
+        await timeout_store.changes_after(account_id="acct_probe_timeout")
+        timeout_count = len(statements)
+        assert probes == 3
+        assert timeout_count > baseline_count * 2
+        for _ in range(5):
+            page = await timeout_store.changes_after(account_id="acct_probe_timeout")
+            assert page.stalled_by_snapshot is None
+        assert probes == 3
+        assert len(statements) == timeout_count
+
+
 async def test_snapshot_probe_restores_custom_statement_timeout() -> None:
     async with isolated_reporting_pool(max_size=1) as pool:
         store = await feed_store(pool)
