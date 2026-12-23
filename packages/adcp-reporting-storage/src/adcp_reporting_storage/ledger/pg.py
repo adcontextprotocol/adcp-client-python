@@ -201,6 +201,7 @@ if TYPE_CHECKING:
     from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1,
         ReportingChangesPageV1,
+        _SnapshotProbeScope,
     )
     from adcp_reporting_storage.ledger.issue_events import ReportingIssueEventLease
     from adcp_reporting_storage.ledger.orphan_collector import (
@@ -377,6 +378,8 @@ class PgReportingLedgerStore:
         notifications: bool = False,
         row_storage: bool | ReportingRowStorageOptionsV1 | None = None,
         change_feed: bool = False,
+        snapshot_stall_threshold_milliseconds: int = 60_000,
+        on_snapshot_stall_metric: Callable[[dict[str, str]], None] | None = None,
         orphan_collection: ReportingOrphanCollectionOptionsV1 | None = None,
         producer_lock_timeout: timedelta = timedelta(
             milliseconds=_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS
@@ -443,6 +446,18 @@ class PgReportingLedgerStore:
         self._tombstones_known = False
         # Opt-in shared host change feed (adcp_reporting_changes), PostgreSQL 13+.
         self._change_feed = change_feed is True
+        if (
+            type(snapshot_stall_threshold_milliseconds) is not int
+            or snapshot_stall_threshold_milliseconds < 0
+        ):
+            raise ValueError("snapshot_stall_threshold_milliseconds must be nonnegative")
+        self._snapshot_stall_threshold_milliseconds = snapshot_stall_threshold_milliseconds
+        self._on_snapshot_stall_metric = on_snapshot_stall_metric
+        self._last_snapshot_stall_warning = float("-inf")
+        self._last_snapshot_stall_check_warning = float("-inf")
+        self._snapshot_stall_probe_scopes: dict[
+            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], _SnapshotProbeScope
+        ] = {}
         self._staged_rows: dict[tuple[str, str, str], Any] = {}
         # Change timestamps and the snapshot boundary default to the *database* clock,
         # which is what makes two readers of one snapshot agree even across
