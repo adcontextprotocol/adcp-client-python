@@ -40,21 +40,29 @@ its domain has a runtime implementation.
 
 ## Offline schemas and live versions are different contracts
 
-Distributions include the stable 2.5, 3.0 and 3.1 bundles, the existing immutable
-beta.6 and rc.3 caches, and the current rc.6 cache. Historical `adcp.types.v32`
-models keep their beta.6 identity. Their schema bytes come from the retained
-repository history, not the rc.6 signed bundle. The original feature's rc.4
-cache and release inputs remain historical source records; they are not the
-current installed contract.
+Distributions include the complete 3.0, 3.1, 3.1.15, 3.2 and 3.3 bundles and
+part of the 3.2.0-beta.6 cache. The 2.5, rc.3, rc.6 and rc.7 caches stay in the
+source tree. Historical `adcp.types.v32` models keep their beta.6 identity.
+Their schema bytes come from the retained repository history, not the rc.6
+signed bundle. The original feature's rc.4 cache and release inputs remain
+historical source records; they are not the current installed contract.
 
-Adding offline beta.6 and rc.3 files is an intentional packaging change from
-integrated PR1192. It does not change its recorded wheel inventories. Installed
-controls assert the actual selected current and historical roots inside the
-installed prefix, compare the complete historical map against a separately
-copied immutable test reference outside both the prefix and workspace, and
-repeat those checks after conformance and the strict adopter. Expected bundle
-mappings alone do not prove whole-wheel membership or absence; actual archive
-inventories provide that separate evidence.
+The installed beta.6 files are the ones listed in
+`schemas/beta6-shipped-files.txt`. They cover every `adcp.types.v32` model and
+versioned base, validation of each beta.6 task request and response, and MCP
+`tools/list` for a `3.2-beta.6` server pin, with the same accept and reject
+results as a source checkout. Most flattened `bundled/` documents are not
+installed, so `adcp.validation.get_schema(..., version="3.2-beta.6")` returns
+the modular document there, with `$ref`s to other schema files. The exceptions
+are `list_creative_formats` and the task get and list operations. Named lookups
+of other beta.6 files find nothing in an installed package.
+
+Installed reporting controls assert that the selected current root is inside the
+installed prefix, compare the rc.3 and rc.6 reference inputs against separately
+copied immutable test inputs outside both the prefix and workspace, and repeat
+those checks after conformance and the strict adopter. Expected bundle mappings
+alone do not prove whole-wheel membership or absence; actual archive inventories
+provide that separate evidence.
 
 The live SDK policy remains stable 3.0, stable 3.1 and current 3.2-rc.6. Reporting
 mounts require the current reporting contract; stable versions lack its reporting
