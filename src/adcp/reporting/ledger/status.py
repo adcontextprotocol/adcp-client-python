@@ -95,6 +95,7 @@ from adcp.reporting.ledger.status_snapshot import (
 from adcp.reporting.ledger.store import (
     LedgerConflictError,
     ReportingLedgerStore,
+    ReportingRestartRequiredError,
     decode_cursor,
     encode_cursor,
 )
@@ -1296,7 +1297,7 @@ def _checkpoint_sequence(checkpoint: str | None, *, caller: ReportingStatusCalle
     if not checkpoint:
         return None
     decoded = decode_cursor(checkpoint)
-    _require_owned_cursor(decoded, caller=caller)
+    _require_owned_cursor(decoded, caller=caller, field="changes_after")
     value = decoded.get("seq")
     if not isinstance(value, int):
         raise LedgerConflictError("INVALID_CHECKPOINT", "changes_after is not a valid checkpoint")
@@ -1779,23 +1780,16 @@ def _consumer_status_to_wire(status: ConsumerStatusRecord) -> dict[str, Any]:
     return payload
 
 
-def _require_owned_cursor(decoded: dict[str, Any], *, caller: ReportingStatusCaller) -> None:
+def _require_owned_cursor(
+    decoded: dict[str, Any], *, caller: ReportingStatusCaller, field: str = "pagination.cursor"
+) -> None:
     if (
         decoded.get("ownership") != 2
         or decoded.get("account") != caller.account_id
         or decoded.get("consumer") != caller.consumer_id
     ):
-        from adcp.exceptions import ADCPTaskError
-
-        raise ADCPTaskError(
+        raise ReportingRestartRequiredError(
             "get_reporting_status",
-            [
-                {
-                    "code": "INVALID_CHECKPOINT",
-                    "message": "Restart reporting pagination without the previous cursor or chang"
-                    "es_after checkpoint.",
-                    "recovery": "correctable",
-                    "field": "pagination.cursor",
-                }
-            ],
+            "Restart reporting pagination without the previous cursor or changes_after checkpoint.",
+            field=field,
         )

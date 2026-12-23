@@ -205,6 +205,10 @@ async def installed_reporting_call(
         if not decisioning:
             raise ADCPTaskError(operation=task, errors=errors) from error
         wire = errors[0]
+        if isinstance(wire, Mapping):
+            wire = Error.model_validate(wire)
+        if wire.recovery is None:
+            wire = reporting_error(wire.code, wire.message, field=wire.field, details=wire.details)
         cause = error
     if decisioning:
         from adcp.decisioning import AdcpError

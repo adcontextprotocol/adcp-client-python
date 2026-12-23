@@ -147,7 +147,11 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
         from adcp.reporting.feed.errors import ReportingFeedError
         from adcp.reporting.feed.request import FeedRequest
         from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
-        from adcp.reporting.ledger.store import LedgerConflictError, ReportingLedgerStore
+        from adcp.reporting.ledger.store import (
+            LedgerConflictError,
+            ReportingLedgerStore,
+            ReportingRestartRequiredError,
+        )
 
         if self.reporting_feed_store is None:
             return self._not_supported("get_reporting_status")
@@ -230,6 +234,8 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
                     code, message = error.code, str(error)
             else:
                 return self._not_supported("get_reporting_status")
+        except ReportingRestartRequiredError:
+            raise
         except ReportingFeedError as error:
             code, message = error.code, str(error)
         except Exception:

@@ -26,7 +26,12 @@ from adcp.reporting.ledger.revision_content import (
     require_readable_revision,
 )
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
-from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor, encode_cursor
+from adcp.reporting.ledger.store import (
+    LedgerConflictError,
+    ReportingRestartRequiredError,
+    decode_cursor,
+    encode_cursor,
+)
 from adcp.reporting.receipts.errors import ReportingReceiptError
 from adcp.reporting.receipts.handler import (
     ReceiptAccountResolver,
@@ -485,15 +490,9 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                     )
                 cursor = decode_cursor(token[5:])
                 if cursor.get("ownership") != 2:
-                    raise ADCPTaskError(
+                    raise ReportingRestartRequiredError(
                         "get_media_buy_delivery",
-                        [
-                            {
-                                "code": "INVALID_CHECKPOINT",
-                                "message": "Restart revision pagination without the legacy cursor.",
-                                "recovery": "correctable",
-                            }
-                        ],
+                        "Restart revision pagination without the legacy cursor.",
                     )
                 if (
                     set(cursor) != {"v", "h", "p", "ownership"}
