@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import subprocess
 import sys
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -27,6 +26,7 @@ from ._generation_support import (
     require_rolling_database,
     revision_for,
 )
+from ._release_source import export_release_source
 from ._reliable_support import (
     FailurePlan,
     ScriptedSigning,
@@ -44,23 +44,8 @@ C_SHA = "967b6e286301d7e5d089aea6fdbb90bea8ee5a16"
 def frozen_c(tmp_path_factory):
     require_rolling_database()
     root = tmp_path_factory.mktemp("frozen-c-selector") / "source"
-    subprocess.run(
-        ["git", "worktree", "add", "--detach", str(root), C_SHA],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        timeout=60,
-    )
-    try:
-        yield root
-    finally:
-        subprocess.run(
-            ["git", "worktree", "remove", "--force", str(root)],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            timeout=60,
-        )
+    export_release_source(C_SHA, root)
+    return root
 
 
 class OldC:
