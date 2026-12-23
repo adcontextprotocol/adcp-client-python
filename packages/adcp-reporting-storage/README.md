@@ -55,13 +55,20 @@ details when `pg_stat_activity` exposes them. The page's cursor stays at its
 safe position until the hold clears. A page reports `stalled_by_snapshot` only
 when its diagnostic confirms a withheld change. Each account or deployment
 scope and normalized kind set has a one-minute cooldown measured from probe
-completion, including failed probes. The store retains at most 64 probe slots.
-It reclaims slots only after their cooldown expires. When all slots are taken,
-a bounded FIFO of 64 distinct waiting scopes gets a five-second reservation
-when a slot opens. If that waitlist fills, each minute reserves up to 64 slots
-for the next skipped scopes in sorted UTF-8 JSON key order, wrapping at the
-end. Those overflow reservations expire after 65 seconds. A skipped probe returns
-no cached stall state, so `None` does not by itself prove the feed is caught up.
+completion, including failed probes. The store tracks at most 1,024 scopes in
+the order they last completed a probe. A short page refreshes its scope's last
+poll time, even when it cannot probe. A scope without a slot probes only when
+fewer eligible scopes precede it than there are free slots among the 64. A
+probe takes its slot before awaiting and moves the scope to the end when it
+completes. Scopes without a slot expire after more than ten minutes without a
+short-page poll. A new scope beyond the tracking limit returns immediately and
+emits `reporting_change_feed_snapshot_scope_overflow` through the metric hook.
+A skipped probe returns no cached stall state, so `None` does not by itself
+prove the feed is caught up. This is a best-effort diagnostic for tracked scopes.
+With N tracked scopes, each is admitted within about `ceil(N/64) × (H + P)`,
+where H is 60 seconds plus the probe limit and P is the longest time to a
+scope's next qualifying poll or expiry. Scopes that stop polling can hold
+others back for up to ten minutes.
 The count examines at most 1,000 changes. `withheld_count_at_least=True` means
 the reported count is a lower bound.
 

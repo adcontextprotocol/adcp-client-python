@@ -201,6 +201,7 @@ if TYPE_CHECKING:
     from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1,
         ReportingChangesPageV1,
+        _SnapshotProbeScope,
     )
     from adcp_reporting_storage.ledger.issue_events import ReportingIssueEventLease
     from adcp_reporting_storage.ledger.orphan_collector import (
@@ -455,24 +456,7 @@ class PgReportingLedgerStore:
         self._last_snapshot_stall_warning = float("-inf")
         self._last_snapshot_stall_check_warning = float("-inf")
         self._snapshot_stall_probe_scopes: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], float | None
-        ] = {}
-        self._snapshot_stall_probe_waiting: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], None
-        ] = {}
-        self._snapshot_stall_probe_reservations: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], float
-        ] = {}
-        self._snapshot_stall_probe_overflow_next_at: float | None = None
-        self._snapshot_stall_probe_overflow_cursor: bytes | None = None
-        self._snapshot_stall_probe_overflow_above: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], bytes
-        ] = {}
-        self._snapshot_stall_probe_overflow_wrap: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], bytes
-        ] = {}
-        self._snapshot_stall_probe_overflow_targets: dict[
-            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], None
+            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], _SnapshotProbeScope
         ] = {}
         self._staged_rows: dict[tuple[str, str, str], Any] = {}
         # Change timestamps and the snapshot boundary default to the *database* clock,

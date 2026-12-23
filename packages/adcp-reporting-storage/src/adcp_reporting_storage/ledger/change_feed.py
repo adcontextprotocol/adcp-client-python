@@ -71,11 +71,12 @@ _KINDS = ("obligation", "revision", "adjustment", "retirement")
 _CONSUMER_NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 _STALL_EVENT = "reporting_change_feed_snapshot_stalled"
 _STALL_CHECK_EVENT = "reporting_change_feed_snapshot_check_failed"
+_STALL_SCOPE_OVERFLOW_EVENT = "reporting_change_feed_snapshot_scope_overflow"
 _STALL_WARNING_INTERVAL_SECONDS = 60.0
 _STALL_PROBE_INTERVAL_SECONDS = 60.0
 _STALL_PROBE_SCOPE_LIMIT = 64
-_STALL_PROBE_WAITING_LIMIT = 64
-_STALL_PROBE_RESERVATION_SECONDS = 5.0
+_STALL_TRACKED_SCOPE_LIMIT = 1_024
+_STALL_SCOPE_EXPIRY_SECONDS = 600.0
 _STALL_COUNT_LIMIT = 1_000
 _STALL_PROBE_DEADLINE_SECONDS = 0.25
 _STALL_PROBE_CLEANUP_SECONDS = 0.05
@@ -105,116 +106,70 @@ def _discard_probe_connection(connection: Any) -> None:
     connection.pgconn.finish()
 
 
-def _snapshot_probe_order(
-    scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
-) -> bytes:
-    return json.dumps([scope[0], scope[1]], ensure_ascii=False, separators=(",", ":")).encode()
-
-
-def _record_snapshot_probe_waiter(
-    store: PgReportingLedgerStore,
-    scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
-) -> None:
-    order = _snapshot_probe_order(scope)
-    cursor = store._snapshot_stall_probe_overflow_cursor
-    candidates = (
-        store._snapshot_stall_probe_overflow_above
-        if cursor is None or order > cursor
-        else store._snapshot_stall_probe_overflow_wrap
-    )
-    if scope in candidates:
-        return
-    if len(candidates) < _STALL_PROBE_SCOPE_LIMIT:
-        candidates[scope] = order
-        return
-    largest = max(candidates, key=candidates.__getitem__)
-    if order < candidates[largest]:
-        del candidates[largest]
-        candidates[scope] = order
-
-
-def _advance_snapshot_probe_overflow(store: PgReportingLedgerStore, now: float) -> None:
-    ready_at = store._snapshot_stall_probe_overflow_next_at
-    if ready_at is None or now < ready_at:
-        return
-    candidates = (
-        store._snapshot_stall_probe_overflow_above or store._snapshot_stall_probe_overflow_wrap
-    )
-    if not candidates:
-        store._snapshot_stall_probe_overflow_next_at = None
-        store._snapshot_stall_probe_overflow_cursor = None
-        return
-    selected = sorted(candidates, key=candidates.__getitem__)
-    store._snapshot_stall_probe_overflow_cursor = candidates[selected[-1]]
-    store._snapshot_stall_probe_overflow_targets = dict.fromkeys(selected)
-    store._snapshot_stall_probe_overflow_above.clear()
-    store._snapshot_stall_probe_overflow_wrap.clear()
-    store._snapshot_stall_probe_overflow_next_at = now + _STALL_PROBE_INTERVAL_SECONDS
+@dataclass(slots=True)
+class _SnapshotProbeScope:
+    last_polled_at: float
+    active: bool = False
+    ready_at: float | None = None
 
 
 def _reserve_snapshot_probe(
     store: PgReportingLedgerStore,
     scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
 ) -> bool:
-    slots = store._snapshot_stall_probe_scopes
-    waiting = store._snapshot_stall_probe_waiting
-    reservations = store._snapshot_stall_probe_reservations
+    scopes = store._snapshot_stall_probe_scopes
     now = time.monotonic()
-    expired = [key for key, ready_at in slots.items() if ready_at is not None and ready_at <= now]
-    for key in expired:
-        del slots[key]
-    expired_reservations = [key for key, ready_at in reservations.items() if ready_at <= now]
-    for key in expired_reservations:
-        del reservations[key]
-    if not store._snapshot_stall_probe_overflow_targets:
-        _advance_snapshot_probe_overflow(store, now)
-    for target in tuple(store._snapshot_stall_probe_overflow_targets):
-        if target in slots:
-            del store._snapshot_stall_probe_overflow_targets[target]
-        elif target in reservations:
-            reservations[target] = max(
-                reservations[target],
-                now + _STALL_PROBE_INTERVAL_SECONDS + _STALL_PROBE_RESERVATION_SECONDS,
-            )
-            del store._snapshot_stall_probe_overflow_targets[target]
-        elif len(slots) + len(reservations) < _STALL_PROBE_SCOPE_LIMIT:
-            reservations[target] = (
-                now + _STALL_PROBE_INTERVAL_SECONDS + _STALL_PROBE_RESERVATION_SECONDS
-            )
-            waiting.pop(target, None)
-            del store._snapshot_stall_probe_overflow_targets[target]
-        else:
-            break
-    while waiting and len(slots) + len(reservations) < _STALL_PROBE_SCOPE_LIMIT:
-        key = next(iter(waiting))
-        del waiting[key]
-        reservations[key] = now + _STALL_PROBE_RESERVATION_SECONDS
-    if scope in reservations:
-        del reservations[scope]
-        slots[scope] = None
-        return True
-    if scope in slots:
+    used_slots = 0
+    for key, tracked in tuple(scopes.items()):
+        if tracked.active:
+            used_slots += 1
+        elif tracked.ready_at is not None:
+            if tracked.ready_at > now:
+                used_slots += 1
+            else:
+                tracked.ready_at = None
+        if (
+            not tracked.active
+            and tracked.ready_at is None
+            and now - tracked.last_polled_at > _STALL_SCOPE_EXPIRY_SECONDS
+        ):
+            del scopes[key]
+    entry = scopes.get(scope)
+    if entry is None:
+        if len(scopes) >= _STALL_TRACKED_SCOPE_LIMIT:
+            if store._on_snapshot_stall_metric is not None:
+                _emit_metric(store._on_snapshot_stall_metric, _STALL_SCOPE_OVERFLOW_EVENT)
+            return False
+        entry = _SnapshotProbeScope(last_polled_at=now)
+        scopes[scope] = entry
+    else:
+        entry.last_polled_at = now
+    if entry.active or entry.ready_at is not None:
         return False
-    if len(slots) + len(reservations) < _STALL_PROBE_SCOPE_LIMIT:
-        slots[scope] = None
-        return True
-    if scope not in waiting and len(waiting) < _STALL_PROBE_WAITING_LIMIT:
-        waiting[scope] = None
-    if store._snapshot_stall_probe_overflow_next_at is not None:
-        _record_snapshot_probe_waiter(store, scope)
-    elif scope not in waiting:
-        store._snapshot_stall_probe_overflow_next_at = now + _STALL_PROBE_INTERVAL_SECONDS
-        for key in waiting:
-            _record_snapshot_probe_waiter(store, key)
-        _record_snapshot_probe_waiter(store, scope)
-    return False
+    free_slots = _STALL_PROBE_SCOPE_LIMIT - used_slots
+    if free_slots <= 0:
+        return False
+    eligible_ahead = 0
+    for key, candidate in scopes.items():
+        if key == scope:
+            break
+        if not candidate.active and candidate.ready_at is None:
+            eligible_ahead += 1
+            if eligible_ahead >= free_slots:
+                return False
+    entry.active = True
+    return True
 
 
 def _complete_snapshot_probe(
     store: PgReportingLedgerStore,
     scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
 ) -> None:
-    store._snapshot_stall_probe_scopes[scope] = time.monotonic() + _STALL_PROBE_INTERVAL_SECONDS
+    entry = store._snapshot_stall_probe_scopes[scope]
+    entry.active = False
+    entry.ready_at = time.monotonic() + _STALL_PROBE_INTERVAL_SECONDS
+    scopes = store._snapshot_stall_probe_scopes
+    scopes[scope] = scopes.pop(scope)
 
 
 @dataclass(frozen=True, slots=True)
