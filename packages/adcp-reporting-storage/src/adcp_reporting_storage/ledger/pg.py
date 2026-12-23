@@ -105,7 +105,15 @@ class _StatusWalkRetention:
     time_limited: int = 0
 
 
-_BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
+@dataclass
+class _ReportingTransactionBinding:
+    pool: object
+    task: object
+    connection: Any
+    active: bool = True
+
+
+_BOUND_CONNECTION: ContextVar[_ReportingTransactionBinding | None] = ContextVar(
     "reporting_bound_connection", default=None
 )
 _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
@@ -468,8 +476,13 @@ class PgReportingLedgerStore:
 
     def _bound_connection(self) -> Any | None:
         bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
-            return bound[2]
+        if (
+            bound is not None
+            and bound.active
+            and bound.pool is self._pool
+            and bound.task is asyncio.current_task()
+        ):
+            return bound.connection
         return None
 
     @asynccontextmanager
@@ -557,8 +570,7 @@ class PgReportingLedgerStore:
 
     def _standalone_producer_wait(self) -> bool:
         """A caller-bound transaction retains its own lock-wait policy."""
-        bound = _BOUND_CONNECTION.get()
-        return bound is None or bound[:2] != (self._pool, asyncio.current_task())
+        return self._bound_connection() is None
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[PgReportingLedgerStore]:
@@ -567,12 +579,29 @@ class PgReportingLedgerStore:
         Pool ownership remains with the adopter. Nested turns are savepoints;
         callers acquire accounts in canonical order when touching several.
         """
-        async with self._connection() as connection, connection.transaction():
-            token = _BOUND_CONNECTION.set((self._pool, asyncio.current_task(), connection))
+        inherited = _BOUND_CONNECTION.get()
+        shared = (
+            inherited
+            if inherited is not None
+            and inherited.active
+            and inherited.pool is self._pool
+            and inherited.task is asyncio.current_task()
+            else None
+        )
+        async with self._connection() as connection:
+            binding = shared or _ReportingTransactionBinding(
+                self._pool, asyncio.current_task(), connection
+            )
             try:
-                yield self
+                async with connection.transaction():
+                    token = _BOUND_CONNECTION.set(binding)
+                    try:
+                        yield self
+                    finally:
+                        _BOUND_CONNECTION.reset(token)
             finally:
-                _BOUND_CONNECTION.reset(token)
+                if shared is None:
+                    binding.active = False
 
     async def plan_consumer_statuses(
         self,
@@ -812,7 +841,7 @@ class PgReportingLedgerStore:
                 f"status walk prune limit must be from 1 to {_STATUS_WALK_PRUNE_LIMIT}"
             )
         bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[0] is self._pool:
+        if bound is not None and bound.active and bound.pool is self._pool:
             raise RuntimeError("status-walk pruning cannot run inside a reporting transaction")
         result = _StatusWalkRetention()
         try:
@@ -3958,11 +3987,11 @@ class PgReportingLedgerStore:
 
         from adcp_reporting_storage.ledger.status_snapshot import read_exact_revision_on
 
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        bound = self._bound_connection()
+        if bound is not None:
             return await read_exact_revision_on(
                 self,
-                bound[2],
+                bound,
                 caller=caller,
                 reporting_revision_id=reporting_revision_id,
                 period_close_grace=period_close_grace,
@@ -3994,11 +4023,11 @@ class PgReportingLedgerStore:
         )
 
         principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        bound = self._bound_connection()
+        if bound is not None:
             # The adopter's transaction owns the boundary, rollback and retry.
             return private_snapshot(
-                await project_snapshot_on(self, bound[2], account_id=caller.account_id), principal
+                await project_snapshot_on(self, bound, account_id=caller.account_id), principal
             )
         try:
             # A status read needs one consistent boundary, not exclusivity: read

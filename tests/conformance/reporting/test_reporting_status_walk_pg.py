@@ -633,7 +633,103 @@ async def test_pruning_refuses_caller_transaction_without_changing_timeouts(
             await connection.execute("SELECT pg_sleep(3.2)")
 
 
-async def test_pruning_reports_time_limit_with_work_remaining(
+@pytest.mark.parametrize("ending", ["commit", "rollback", "cancel"])
+async def test_inherited_pruning_binding_ends_with_outer_transaction(ending: str) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        refused = asyncio.Event()
+        released = asyncio.Event()
+        child_task: asyncio.Task[int] | None = None
+
+        async def inherited_prune() -> int:
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            refused.set()
+            await released.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async def owner() -> None:
+            nonlocal child_task
+            async with store.transaction():
+                child_task = asyncio.create_task(inherited_prune())
+                await refused.wait()
+                if ending == "rollback":
+                    raise RuntimeError("roll back owner")
+                if ending == "cancel":
+                    await asyncio.Event().wait()
+
+        if ending == "rollback":
+            with pytest.raises(RuntimeError, match="roll back owner"):
+                await owner()
+        elif ending == "cancel":
+            owner_task = asyncio.create_task(owner())
+            await refused.wait()
+            owner_task.cancel()
+            (outcome,) = await asyncio.gather(owner_task, return_exceptions=True)
+            assert isinstance(outcome, asyncio.CancelledError)
+        else:
+            await owner()
+        assert child_task is not None
+        released.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+        assert await _retention_walk_count(pool) == 0
+
+
+async def test_nested_transaction_keeps_inherited_binding_active_until_outer_exit() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        first_refusal = asyncio.Event()
+        second_refusal = asyncio.Event()
+        inner_ended = asyncio.Event()
+        outer_ended = asyncio.Event()
+
+        async def inherited_prune() -> int:
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            first_refusal.set()
+            await inner_ended.wait()
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            second_refusal.set()
+            await outer_ended.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async with store.transaction():
+            async with store.transaction():
+                child_task = asyncio.create_task(inherited_prune())
+                await first_refusal.wait()
+            inner_ended.set()
+            await second_refusal.wait()
+        outer_ended.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+
+
+async def test_ordinary_worker_inherits_ended_transaction_binding() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            worker_interval=timedelta(seconds=1),
+            maintenance_seconds=0.05,
+        )
+        try:
+            async with store.transaction():
+                start_task = asyncio.create_task(service.start())
+            await asyncio.wait_for(start_task, timeout=10)
+            await asyncio.wait_for(_wait_for_retention_walks(pool, 0), timeout=5)
+            assert "status_walk_pruning" in service.maintenance_report
+        finally:
+            await service.close()
+
+
+async def test_pruning_reports_pass_deadline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async with isolated_reporting_pool(autocommit=False) as pool:
