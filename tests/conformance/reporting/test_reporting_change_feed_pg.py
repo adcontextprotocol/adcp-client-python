@@ -511,6 +511,34 @@ async def test_snapshot_probe_65_fixed_order_scopes_keep_their_cooldown(
         assert calls.count(scopes[-1]) == 1
 
 
+@pytest.mark.parametrize("period", [600.001, 600.0])
+async def test_snapshot_probe_sparse_fixed_order_expiry(monkeypatch: Any, period: float) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    probes: dict[str, list[float]] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        probes.setdefault(kwargs["account_id"], []).append(now[0])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_sparse_{index:02d}" for index in range(65)]
+        for pass_index in range(3):
+            now[0] = pass_index * period
+            for scope in scopes:
+                await store.changes_after(account_id=scope)
+        if period > 600:
+            assert {scope for scope in probes if len(probes[scope]) == 3} == set(scopes[:64])
+            assert scopes[-1] not in probes
+        else:
+            assert probes[scopes[-1]] == [1_200.0]
+
+
 async def test_snapshot_probe_scope_expires_only_after_ten_minutes(monkeypatch: Any) -> None:
     from types import SimpleNamespace
 
@@ -789,7 +817,7 @@ async def test_snapshot_probe_tracks_at_most_1024_scopes(monkeypatch: Any) -> No
         assert len(store._snapshot_stall_probe_scopes) == 1_024
         assert ("acct_cap_overflow", None) not in store._snapshot_stall_probe_scopes
         assert "acct_cap_overflow" not in calls
-        assert metrics == [{"name": "reporting_change_feed_snapshot_scope_overflow"}]
+        assert metrics == [{"name": "reporting_change_feed_snapshot_scope_untracked"}]
 
 
 @pytest.mark.parametrize("outcome", ["failure", "timeout"])

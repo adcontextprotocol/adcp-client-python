@@ -71,7 +71,7 @@ _KINDS = ("obligation", "revision", "adjustment", "retirement")
 _CONSUMER_NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 _STALL_EVENT = "reporting_change_feed_snapshot_stalled"
 _STALL_CHECK_EVENT = "reporting_change_feed_snapshot_check_failed"
-_STALL_SCOPE_OVERFLOW_EVENT = "reporting_change_feed_snapshot_scope_overflow"
+_STALL_SCOPE_UNTRACKED_EVENT = "reporting_change_feed_snapshot_scope_untracked"
 _STALL_WARNING_INTERVAL_SECONDS = 60.0
 _STALL_PROBE_INTERVAL_SECONDS = 60.0
 _STALL_PROBE_SCOPE_LIMIT = 64
@@ -138,7 +138,7 @@ def _reserve_snapshot_probe(
     if entry is None:
         if len(scopes) >= _STALL_TRACKED_SCOPE_LIMIT:
             if store._on_snapshot_stall_metric is not None:
-                _emit_metric(store._on_snapshot_stall_metric, _STALL_SCOPE_OVERFLOW_EVENT)
+                _emit_metric(store._on_snapshot_stall_metric, _STALL_SCOPE_UNTRACKED_EVENT)
             return False
         entry = _SnapshotProbeScope(last_polled_at=now)
         scopes[scope] = entry

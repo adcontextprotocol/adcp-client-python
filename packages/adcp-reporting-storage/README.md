@@ -62,13 +62,14 @@ fewer eligible scopes precede it than there are free slots among the 64. A
 probe takes its slot before awaiting and moves the scope to the end when it
 completes. Scopes without a slot expire after more than ten minutes without a
 short-page poll. A new scope beyond the tracking limit returns immediately and
-emits `reporting_change_feed_snapshot_scope_overflow` through the metric hook.
+emits `reporting_change_feed_snapshot_scope_untracked` through the metric hook.
 A skipped probe returns no cached stall state, so `None` does not by itself
-prove the feed is caught up. This is a best-effort diagnostic for tracked scopes.
-With N tracked scopes, each is admitted within about `ceil(N/64) × (H + P)`,
-where H is 60 seconds plus the probe limit and P is the longest time to a
-scope's next qualifying poll or expiry. Scopes that stop polling can hold
-others back for up to ten minutes.
+prove the feed is caught up. For N scopes, admission is best effort, about
+`ceil(N/64) × (60.25 s + P)` for a scope that stays continuously tracked and
+keeps returning short pages. P bounds the wait to the next short page or expiry
+among competing scopes. Expiry loses queue position. With more than 64 scopes
+polled in the same quick order more than 10 minutes apart, later scopes may
+never be probed.
 The count examines at most 1,000 changes. `withheld_count_at_least=True` means
 the reported count is a lower bound.
 
