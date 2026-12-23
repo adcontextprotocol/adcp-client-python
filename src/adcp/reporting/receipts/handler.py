@@ -8,8 +8,9 @@ from typing import Any
 from adcp._version import is_adcp_version_at_least, resolve_adcp_version
 from adcp.decisioning.context import AuthInfo, RequestContext
 from adcp.decisioning.registry import BuyerAgent, BuyerAgentRegistry, HttpSigCredential
+from adcp.decisioning.types import AdcpError
 from adcp.exceptions import ADCPTaskError, ConfigurationError
-from adcp.reporting._errors import with_reporting_recovery
+from adcp.reporting._errors import ReliableReportingConfigurationError, with_reporting_recovery
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.outbox.identity import canonical_consumer, resolve_reporting_consumer
@@ -17,6 +18,7 @@ from adcp.reporting.receipts._diagnostics import _storage_failure
 from adcp.reporting.receipts.errors import ReportingReceiptError
 from adcp.reporting.receipts.store import ReportingReceiptBatchStore
 from adcp.reporting.receipts.wire import TASK, validate_receipt_request
+from adcp.reporting.service_lifecycle import ReliableReportingUnavailableError
 from adcp.server.base import ADCPHandler, NotImplementedResponse, ToolContext
 from adcp.types import Error, GetReportingStatusRequest, SyncReportingReceiptsRequest
 
@@ -93,6 +95,18 @@ async def _consumer(context: ToolContext, registry: BuyerAgentRegistry | None) -
     return identities.pop()
 
 
+def _denies_account(error: Exception) -> bool:
+    from adcp.reporting.feed.errors import ReportingFeedError
+
+    if isinstance(error, AdcpError):
+        return error.recovery != "transient"
+    if isinstance(error, (ReportingReceiptError, ReportingFeedError)):
+        return not error.code.endswith("STORAGE_UNAVAILABLE")
+    if isinstance(error, PermissionError):
+        return error.errno is None
+    return isinstance(error, (ReportingNotificationError, LookupError, ValueError, TypeError))
+
+
 class ReportingReceiptHandler(ADCPHandler[ToolContext]):
     """Mount receipts and the optional frozen feed; tier activation is separately gated.
 
@@ -131,6 +145,34 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
                 "reporting mounts require a supported AdCP 3.2 reporting contract; "
                 "use 3.2 or omit the pin for the packaged default"
             )
+
+    async def _resolve_principal(
+        self, reference: Any, context: ToolContext
+    ) -> ReportingDeliveryPrincipal:
+        try:
+            consumer = await _consumer(context, self._receipt_registry)
+            account = await self._receipt_account_resolver(dict(reference), context, consumer)
+            if isinstance(context, RequestContext) and context.account.id != account:
+                raise ReportingReceiptError("UNAUTHORIZED")
+            return ReportingDeliveryPrincipal(account, consumer)
+        except (ReliableReportingConfigurationError, ReliableReportingUnavailableError):
+            raise
+        except Exception as error:
+            if not _denies_account(error):
+                raise
+        raise ReportingReceiptError("UNAUTHORIZED")
+
+    async def _checked_principal(
+        self, reference: Any, context: ToolContext
+    ) -> ReportingDeliveryPrincipal | None:
+        try:
+            return await self._resolve_principal(reference, context)
+        except (ReliableReportingConfigurationError, ReliableReportingUnavailableError):
+            raise
+        except Exception as error:
+            if isinstance(error, ReportingReceiptError) and error.code == "UNAUTHORIZED":
+                raise
+            return None
 
     def get_adcp_version(self) -> str:
         """Select rendering and advertised MCP/A2A schemas for this mount."""
@@ -173,15 +215,12 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
                 if context is None:
                     raise ReportingFeedError("UNAUTHORIZED")
                 try:
-                    consumer = await _consumer(context, self._receipt_registry)
-                    account = await self._receipt_account_resolver(
-                        dict(request["account"]), context, consumer
-                    )
-                    if isinstance(context, RequestContext) and context.account.id != account:
-                        raise ReportingFeedError("UNAUTHORIZED")
-                    return ReportingDeliveryPrincipal(account, consumer)
-                except (ReportingReceiptError, ReportingNotificationError, ValueError, TypeError):
+                    principal = await self._checked_principal(request.get("account"), context)
+                except ReportingReceiptError:
                     raise ReportingFeedError("UNAUTHORIZED") from None
+                if principal is None:
+                    raise ReportingFeedError("REPORTING_FEED_STORAGE_UNAVAILABLE")
+                return principal
 
             caller = await authorize()
 
@@ -259,19 +298,7 @@ class ReportingReceiptHandler(ADCPHandler[ToolContext]):
             validate_receipt_request(request)
             if context is None:
                 raise ReportingReceiptError("UNAUTHORIZED")
-            try:
-                consumer = await _consumer(context, self._receipt_registry)
-            except ReportingNotificationError:
-                raise ReportingReceiptError("UNAUTHORIZED") from None
-            account = await self._receipt_account_resolver(
-                dict(request["account"]), context, consumer
-            )
-            if isinstance(context, RequestContext) and context.account.id != account:
-                raise ReportingReceiptError("UNAUTHORIZED")
-            try:
-                caller = ReportingDeliveryPrincipal(account, consumer)
-            except (ValueError, TypeError):
-                raise ReportingReceiptError("UNAUTHORIZED") from None
+            caller = await self._resolve_principal(request["account"], context)
             return await self.receipt_store.ingest_receipt_batch(request, caller=caller)
         except ReportingReceiptError as error:
             code, message = error.code, str(error)

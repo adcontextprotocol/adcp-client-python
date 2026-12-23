@@ -72,6 +72,10 @@ SELLER_CONFIGURATION_CODES = frozenset(
 )
 
 
+class AccountCheckUnavailableError(Exception):
+    pass
+
+
 class ReliableReportingConfigurationError(ValueError):
     """A composition failure, missing caller, or invalid buyer configuration.
 

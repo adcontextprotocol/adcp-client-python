@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+from functools import partial
 from typing import Any, get_args
 
 import pytest
 
+from adcp.decisioning import AdcpError
 from adcp.reporting import ReliableReportingService
 from adcp.reporting.feed import InMemoryReportingFeedStore
 from adcp.reporting.feed.errors import FeedErrorCode, ReportingFeedError
@@ -15,6 +17,8 @@ from adcp.reporting.receipts import ReportingReceiptError, ReportingReceiptHandl
 from adcp.reporting.receipts.errors import ReceiptErrorCode
 from tests.conformance.reporting._production_support import production_harness
 from tests.conformance.reporting._receipt_support import receipt_case, receipt_harness, request_for
+from tests.conformance.reporting.test_reliable_reporting_production_admission import account_task
+from tests.conformance.reporting.test_reporting_production_configuration import wire_configuration
 from tests.test_lazy_platform_router import _SyncSalesPlatform
 from tests.test_reporting_allow_partial import CALLER, FIRST_CLOSE
 from tests.test_reporting_cursor_refusals import (
@@ -24,12 +28,17 @@ from tests.test_reporting_cursor_refusals import (
     _buyer_for,
     _Seller,
 )
+from tests.test_reporting_ledger import _statement
 
 SYNC = "sync_reporting_receipts"
 STATUS = "get_reporting_status"
+DELIVERY = "get_media_buy_delivery"
+CONSUMER_STATUS = "sync_reporting_status"
+ACCOUNTS = "sync_accounts"
+GRANTS = "production_with_grants"
 INSTALLED = ("installed", "installed_decisioning")
-EVERY_MOUNT = ("alone", *INSTALLED, "production")
-FEED_MOUNTS = ("alone", "production")
+FEED_MOUNTS = ("alone", "production", GRANTS)
+EVERY_MOUNT = (*FEED_MOUNTS, *INSTALLED)
 
 RECEIPT_RECOVERY = {
     "INVALID_REQUEST": "correctable",
@@ -62,30 +71,92 @@ LEDGER_RECOVERY = {
     "REPORTING_STATUS_UNAVAILABLE": "transient",
     "STATUS_PROJECTION_UNAVAILABLE": "transient",
 }
-REFUSALS = [
+STORE_REFUSALS = [
     *[
-        (SYNC, "batch", ReportingReceiptError, (code,), code, recovery, EVERY_MOUNT)
+        (SYNC, "batch", partial(ReportingReceiptError, code), code, recovery, EVERY_MOUNT)
         for code, recovery in RECEIPT_RECOVERY.items()
     ],
     *[
-        (STATUS, "periods", ReportingFeedError, (code,), code, recovery, FEED_MOUNTS)
+        (STATUS, "periods", partial(ReportingFeedError, code), code, recovery, FEED_MOUNTS)
         for code, recovery in FEED_RECOVERY.items()
     ],
     *[
-        (STATUS, "summary", LedgerConflictError, (code, "refused"), code, recovery, EVERY_MOUNT)
+        (STATUS, "summary", partial(LedgerConflictError, code, "no"), code, recovery, EVERY_MOUNT)
         for code, recovery in LEDGER_RECOVERY.items()
     ],
-    (SYNC, "batch", OSError, ("secret",), "RECEIPT_STORAGE_UNAVAILABLE", "transient", FEED_MOUNTS),
+    (
+        SYNC,
+        "batch",
+        partial(OSError, "secret"),
+        "RECEIPT_STORAGE_UNAVAILABLE",
+        "transient",
+        FEED_MOUNTS,
+    ),
     (
         STATUS,
         "periods",
-        OSError,
-        ("secret",),
+        partial(OSError, "secret"),
         "REPORTING_FEED_STORAGE_UNAVAILABLE",
         "transient",
         FEED_MOUNTS,
     ),
 ]
+
+
+class _DriverError(Exception):
+    pass
+
+
+ACCOUNT_OUTAGES = [
+    partial(OSError, "secret"),
+    partial(ConnectionError, "secret"),
+    partial(TimeoutError, "secret"),
+    partial(PermissionError, 13, "secret"),
+    partial(RuntimeError, "secret"),
+    partial(_DriverError, "secret"),
+    partial(LedgerConflictError, "LOOKUP_UNAVAILABLE", "secret"),
+    partial(ReportingReceiptError, "RECEIPT_STORAGE_UNAVAILABLE"),
+    partial(AdcpError, "SERVICE_UNAVAILABLE", message="secret", recovery="transient"),
+]
+ACCOUNT_DENIALS = [
+    partial(ReportingReceiptError, "UNAUTHORIZED"),
+    partial(KeyError, "secret"),
+    partial(PermissionError, "secret"),
+    partial(ValueError, "secret"),
+    partial(AdcpError, "ACCOUNT_NOT_FOUND", message="secret"),
+]
+ACCOUNT_CHECKS = [
+    (SYNC, "batch", "RECEIPT_STORAGE_UNAVAILABLE", FEED_MOUNTS),
+    (STATUS, "periods", "REPORTING_FEED_STORAGE_UNAVAILABLE", FEED_MOUNTS),
+    (STATUS, "summary", "REPORTING_FEED_STORAGE_UNAVAILABLE", FEED_MOUNTS),
+    (DELIVERY, "revision", "REPORTING_CONTENT_UNAVAILABLE", ("production", GRANTS)),
+    (CONSUMER_STATUS, "statement", "REPORTING_STATUS_UNAVAILABLE", ("production", GRANTS)),
+    (ACCOUNTS, "configure", "REPORTING_CONFIGURATION_UNAVAILABLE", ("production",)),
+]
+ACCOUNT_REFUSALS = [
+    *[
+        (task, view, failure, unavailable, "transient", names)
+        for task, view, unavailable, names in ACCOUNT_CHECKS
+        for failure in ACCOUNT_OUTAGES
+    ],
+    *[
+        (task, view, failure, "UNAUTHORIZED", "terminal", names)
+        for task, view, _, names in ACCOUNT_CHECKS
+        for failure in ACCOUNT_DENIALS
+    ],
+]
+REFUSALS = [
+    *[("store", *row) for row in STORE_REFUSALS],
+    *[("account", *row) for row in ACCOUNT_REFUSALS],
+]
+
+
+class _OpenGrants:
+    async def require(self, *arguments: Any) -> None:
+        return None
+
+    async def coverage(self, response: dict[str, Any], *arguments: Any) -> dict[str, Any]:
+        return response
 
 
 class _StoreReceipts:
@@ -129,12 +200,22 @@ async def test_every_mount_sends_the_same_recovery_hint(call, tmp_path, monkeypa
         clock=lambda: FIRST_CLOSE,
     )
     await service.start()
+    selected: dict[str, Any] = {}
     observed: dict[tuple[str, ...], tuple[str, str]] = {}
     expected: dict[tuple[str, ...], tuple[str, str]] = {}
+
+    async def configure(request, context, admit):
+        return await account_task(selected, request, context, admit)
+
     try:
         async with production_harness(
-            "memory", tmp_path / "destination.sqlite", reconciled=True
+            "memory",
+            tmp_path / "destination.sqlite",
+            reconciled=True,
+            feedback=True,
+            account_handler=configure,
         ) as h:
+            selected["h"] = h
             buyer = h.item.binding.consumer_id
             async with (
                 _buyer(alone) as alone_client,
@@ -142,48 +223,140 @@ async def test_every_mount_sends_the_same_recovery_hint(call, tmp_path, monkeypa
                 _buyer_for(service.install(_SyncSalesPlatform("reporting"))) as decisioning_client,
                 _buyer(h.production.handler, buyer) as production_client,
             ):
+                account = {"account_id": h.item.config.account_id}
                 mounts = {
                     "alone": (alone_client, ACCOUNT),
                     "installed": (installed_client, ACCOUNT),
                     "installed_decisioning": (decisioning_client, ACCOUNT),
-                    "production": (production_client, {"account_id": h.item.config.account_id}),
+                    "production": (production_client, account),
+                    GRANTS: (production_client, account),
                 }
-                for task, view, error, arguments, code, recovery, names in REFUSALS:
+                requests = {
+                    SYNC: lambda view: batch,
+                    STATUS: lambda view: {"view": view},
+                    DELIVERY: lambda view: {"reporting_revision_id": "reporting_revision_1"},
+                    CONSUMER_STATUS: lambda view: {
+                        "idempotency_key": "recovery-statement-0001",
+                        "statuses": [_statement()],
+                    },
+                }
+                for seam, task, view, failure, code, recovery, names in REFUSALS:
 
-                    async def refuse(*_, error=error, arguments=arguments, **__):
-                        raise error(*arguments)
+                    async def refuse(*_, failure=failure, **__):
+                        raise failure()
 
-                    with monkeypatch.context() as patch:
-                        if task == SYNC:
-                            patch.setattr(store, "ingest_receipt_batch", refuse)
-                            patch.setattr(h.store, "ingest_receipt_batch", refuse)
-                        elif view == "periods":
-                            patch.setattr(store, "read_reporting_feed", refuse)
-                            patch.setattr(h.store, "read_reporting_feed", refuse)
+                    for name in names:
+                        client, account = mounts[name]
+                        if task == ACCOUNTS:
+                            request = {
+                                "idempotency_key": "recovery-configuration-0001",
+                                "accounts": [
+                                    {
+                                        "account": account,
+                                        "reporting_delivery_configs": [wire_configuration(h)],
+                                    }
+                                ],
+                            }
                         else:
-                            patch.setattr(ReportingStatusHandler, "handle", refuse)
-                            patch.setattr(h.store, "read_tier_status", refuse)
-                        for name in names:
-                            client, account = mounts[name]
-                            request = (
-                                {**batch, "account": account}
-                                if task == SYNC
-                                else {"account": account, "view": view}
-                            )
+                            request = {**requests[task](view), "account": account}
+                        with monkeypatch.context() as patch:
+                            if name == GRANTS:
+                                patch.setattr(h.production, "subscription_hooks", _OpenGrants())
+                            if seam == "account":
+                                patch.setattr(alone, "_receipt_account_resolver", refuse)
+                                patch.setattr(
+                                    h.production.handler, "_receipt_account_resolver", refuse
+                                )
+                            elif task == SYNC:
+                                patch.setattr(store, "ingest_receipt_batch", refuse)
+                                patch.setattr(h.store, "ingest_receipt_batch", refuse)
+                            elif view == "periods":
+                                patch.setattr(store, "read_reporting_feed", refuse)
+                                patch.setattr(h.store, "read_reporting_feed", refuse)
+                            else:
+                                patch.setattr(ReportingStatusHandler, "handle", refuse)
+                                patch.setattr(h.store, "read_tier_status", refuse)
                             response = await call(client, task, request)
-                            assert "secret" not in json.dumps(response)
-                            refusal = response["adcp_error"]
-                            row = (name, task, view, error.__name__, code)
+                        row = (name, seam, task, view, repr(failure()), code)
+                        refusal = response.get("adcp_error")
+                        if refusal is None:
+                            observed[row] = ("served", json.dumps(response)[:200])
+                        else:
                             observed[row] = (refusal["code"], refusal["recovery"])
-                            remapped = name in INSTALLED and code == "LOOKUP_UNAVAILABLE"
-                            expected[row] = (
-                                "REFERENCE_NOT_FOUND" if remapped else code,
-                                recovery,
-                            )
+                        if "secret" in json.dumps(response):
+                            observed[row] = ("leaked", observed[row][0])
+                        remapped = name in INSTALLED and code == "LOOKUP_UNAVAILABLE"
+                        expected[row] = ("REFERENCE_NOT_FOUND" if remapped else code, recovery)
     finally:
         await service.close()
 
+    assert {row: seen for row, seen in observed.items() if seen != expected[row]} == {}
     assert observed == expected
+
+
+@TRANSPORTS
+@pytest.mark.parametrize("view", ["periods", "summary"])
+async def test_a_failing_account_recheck_reads_as_unavailable_storage(view, call):
+    checks: list[Any] = []
+
+    async def resolve(reference: Any, context: Any, consumer: str) -> str:
+        checks.append(reference)
+        if len(checks) > 1:
+            raise LedgerConflictError("LOOKUP_UNAVAILABLE", "secret")
+        return reference["account_id"]
+
+    store = InMemoryReportingFeedStore(clock=lambda: FIRST_CLOSE)
+    handler = ReportingReceiptHandler(store, resolve_account=resolve)
+    handler.get_adcp_capabilities = _Seller().get_adcp_capabilities
+    async with _buyer(handler) as client:
+        response = await call(client, STATUS, {"account": ACCOUNT, "view": view})
+
+    assert len(checks) == 2
+    assert "secret" not in json.dumps(response)
+    assert response["adcp_error"]["code"] == "REPORTING_FEED_STORAGE_UNAVAILABLE"
+    assert response["adcp_error"]["recovery"] == "transient"
+
+
+@TRANSPORTS
+async def test_an_unchecked_requested_account_is_not_reported_as_a_mismatch(call, tmp_path):
+    selected: dict[str, Any] = {}
+    checks: list[Any] = []
+
+    async def configure(request, context, admit):
+        return await account_task(selected, request, context, admit)
+
+    async with production_harness(
+        "memory",
+        tmp_path / "destination.sqlite",
+        reconciled=True,
+        account_handler=configure,
+    ) as h:
+        selected["h"] = h
+        resolve = h.production.handler._receipt_account_resolver
+
+        async def fail_on_recheck(reference: Any, context: Any, consumer: str) -> str:
+            checks.append(reference)
+            if len(checks) > 1:
+                raise ConnectionError("secret")
+            return await resolve(reference, context, consumer)
+
+        h.production.handler._receipt_account_resolver = fail_on_recheck
+        request = {
+            "idempotency_key": "recovery-configuration-0002",
+            "accounts": [
+                {
+                    "account": {"account_id": h.item.config.account_id},
+                    "reporting_delivery_configs": [wire_configuration(h)],
+                }
+            ],
+        }
+        async with _buyer(h.production.handler, h.item.binding.consumer_id) as client:
+            response = await call(client, ACCOUNTS, request)
+
+    assert len(checks) == 2
+    assert "secret" not in json.dumps(response)
+    assert response["adcp_error"]["code"] == "REPORTING_CONFIGURATION_UNAVAILABLE"
+    assert response["adcp_error"]["recovery"] == "transient"
 
 
 @TRANSPORTS
