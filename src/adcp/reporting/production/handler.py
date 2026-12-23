@@ -11,11 +11,13 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from adcp.decisioning.context import RequestContext
 from adcp.exceptions import ADCPTaskError
 from adcp.reporting._errors import (
+    AccountCheckUnavailableError,
     ReliableReportingConfigurationError,
     installed_reporting_call,
     reporting_error,
 )
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
+from adcp.reporting.feed.errors import ReportingFeedError
 from adcp.reporting.ledger.consumer_status import ConsumerStatusIngest
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
 from adcp.reporting.ledger.models import ReportingRevisionRecord
@@ -26,12 +28,16 @@ from adcp.reporting.ledger.revision_content import (
     require_readable_revision,
 )
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
-from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor, encode_cursor
+from adcp.reporting.ledger.store import (
+    LedgerConflictError,
+    ReportingRestartRequiredError,
+    decode_cursor,
+    encode_cursor,
+)
 from adcp.reporting.receipts.errors import ReportingReceiptError
 from adcp.reporting.receipts.handler import (
     ReceiptAccountResolver,
     ReportingReceiptHandler,
-    _consumer,
 )
 from adcp.reporting.service_lifecycle import (
     ReliableReportingState,
@@ -241,6 +247,13 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             raise _task_error(
                 task, error.code, str(error), field=getattr(error, "field", None)
             ) from None
+        except AccountCheckUnavailableError:
+            unavailable: ReportingReceiptError | ReportingFeedError = (
+                ReportingReceiptError("RECEIPT_STORAGE_UNAVAILABLE")
+                if task == "sync_reporting_receipts"
+                else ReportingFeedError("REPORTING_FEED_STORAGE_UNAVAILABLE")
+            )
+            raise _task_error(task, unavailable.code, str(unavailable)) from None
         return caller
 
     @_admitted
@@ -273,20 +286,12 @@ class ReportingProductionHandler(ReportingReceiptHandler):
     async def _authorize(
         self, request: dict[str, Any], context: ToolContext | None
     ) -> ReportingDeliveryPrincipal:
-        try:
-            if context is None or not isinstance(request.get("account"), dict):
-                raise ReportingReceiptError("UNAUTHORIZED")
-            consumer = await _consumer(context, self._receipt_registry)
-            account = await self._receipt_account_resolver(
-                dict(request["account"]), context, consumer
-            )
-            if isinstance(context, RequestContext) and context.account.id != account:
-                raise ReportingReceiptError("UNAUTHORIZED")
-            return ReportingDeliveryPrincipal(account, consumer)
-        except (ReliableReportingConfigurationError, ReliableReportingUnavailableError):
-            raise
-        except Exception:
-            raise ReportingReceiptError("UNAUTHORIZED") from None
+        if context is None or not isinstance(request.get("account"), dict):
+            raise ReportingReceiptError("UNAUTHORIZED")
+        caller = await self._checked_principal(request["account"], context)
+        if caller is None:
+            raise AccountCheckUnavailableError
+        return caller
 
     async def get_adcp_capabilities(
         self,
@@ -485,15 +490,9 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                     )
                 cursor = decode_cursor(token[5:])
                 if cursor.get("ownership") != 2:
-                    raise ADCPTaskError(
+                    raise ReportingRestartRequiredError(
                         "get_media_buy_delivery",
-                        [
-                            {
-                                "code": "INVALID_CHECKPOINT",
-                                "message": "Restart revision pagination without the legacy cursor.",
-                                "recovery": "correctable",
-                            }
-                        ],
+                        "Restart revision pagination without the legacy cursor.",
                     )
                 if (
                     set(cursor) != {"v", "h", "p", "ownership"}

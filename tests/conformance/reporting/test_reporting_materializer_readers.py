@@ -60,6 +60,7 @@ async def test_foundation_count_flags_and_digest_are_strict_before_source_io(fie
         "cursor-duplicate-keys",
         "cursor-type",
         "total-change",
+        "cursor-legacy",
         "bool-total",
         "unpaired-cursor",
         "empty-more",
@@ -98,6 +99,13 @@ async def test_source_walk_rejects_incomplete_or_substituted_revision_pages_befo
                             "revision": case.revision.reporting_revision_id,
                             "offset": 0,
                         }
+                    ),
+                )
+            if damage == "cursor-legacy" and page.has_more:
+                return replace(
+                    page,
+                    cursor=encode_cursor(
+                        {"revision": case.revision.reporting_revision_id, "offset": 500}
                     ),
                 )
             if damage == "cursor-cycle":
