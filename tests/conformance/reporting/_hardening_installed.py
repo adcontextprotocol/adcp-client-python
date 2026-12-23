@@ -36,11 +36,14 @@ def _asset_files(package):
 class Results:
     def __init__(self):
         self.passed = self.failed = self.skipped = self.errors = self.deselected = 0
+        self.source_only = 0
         self.failures = []
 
     def pytest_runtest_logreport(self, report):
         if report.skipped:
             self.skipped += 1
+            if "Skipped: source tree only:" in str(report.longrepr):
+                self.source_only += 1
         elif report.failed:
             if report.when == "call":
                 self.failed += 1

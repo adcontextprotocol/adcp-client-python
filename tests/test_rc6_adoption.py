@@ -1,5 +1,3 @@
-"""Signed rc.6 inputs are available and usable from installed, offline artifacts."""
-
 from __future__ import annotations
 
 import hashlib
@@ -16,16 +14,20 @@ from pydantic import TypeAdapter
 from adcp._version import resolve_adcp_version
 from adcp.types import GetAdcpCapabilitiesResponse, SyncAccountsAccount, SyncAccountsResponse
 from adcp.validation import schema_loader
+from tests._release_lanes import needs_frozen_input, source_only
 from tests.test_schema_datetime_formats import INVALID, VALID, request_with_timestamp
 
+SHIPPED = "3.2"
 VERSION = "3.2.0-rc.6"
+RELEASES = (SHIPPED, pytest.param(VERSION, marks=needs_frozen_input(VERSION)))
 SOURCE = "f7932355a52f81c64f4c8ff8cc0a36f57677d711"
 BUNDLE = "2837bcd4ee2d74b326ffff573ee0cdeb87b3920967fb99bc02671c51718834dd"
 SUMMARY_SHA = "b72eabbc00b70c1993d53140a2427ac3208e224107c66659f5f25545fb2314e0"
 ROOT = files("adcp").joinpath("_compliance", VERSION)
-SUMMARY = json.loads(
-    ROOT.joinpath("test-vectors/reporting-summary/complete-summary.json").read_bytes()
-)
+SHIPPED_ROOT = files("adcp").joinpath("_compliance", "3.2.7")
+SUMMARY_VECTORS = "test-vectors/reporting-summary/complete-summary.json"
+ERROR_VECTORS = "test-vectors/error-recovery/vectors.json"
+SUMMARY = json.loads(SHIPPED_ROOT.joinpath(SUMMARY_VECTORS).read_bytes())
 SCHEMAS = (
     "media-buy/get-reporting-status-response.json",
     "bundled/media-buy/get-reporting-status-response.json",
@@ -34,7 +36,7 @@ SCHEMAS = (
 
 
 @lru_cache
-def named(relative, version=VERSION):
+def named(relative, version):
     validator = schema_loader.get_named_validator(relative, version=version)
     assert validator is not None
     # The SDK registers its RFC3339 checker, including on the Python floor.
@@ -62,15 +64,22 @@ def patched(value, operations):
     return value
 
 
+@source_only
+@pytest.mark.parametrize("vectors", [SUMMARY_VECTORS, ERROR_VECTORS])
+def test_shipped_vectors_are_the_signed_rc6_vectors(vectors):
+    assert SHIPPED_ROOT.joinpath(vectors).read_bytes() == ROOT.joinpath(vectors).read_bytes()
+
+
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize("relative", SCHEMAS)
 @pytest.mark.parametrize("case", SUMMARY["cases"], ids=lambda case: case["name"])
-def test_all_22_signed_summary_vectors_on_authoritative_schemas(relative, case):
+def test_all_22_signed_summary_vectors_on_authoritative_schemas(release, relative, case):
     assert len(SUMMARY["cases"]) == 22
-    validator = named(relative)
+    validator = named(relative, release)
     document = deepcopy(validator.schema)
     assert (
         schema_loader._effective_task_schema(
-            document, "get_reporting_status", "sync", bundle_key=VERSION
+            document, "get_reporting_status", "sync", bundle_key=release
         )
         == document
     )
@@ -79,6 +88,7 @@ def test_all_22_signed_summary_vectors_on_authoritative_schemas(relative, case):
     assert validator.schema == document
 
 
+@source_only
 def test_packaged_release_schema_and_fixture_provenance_is_complete():
     from adcp.exceptions import ConfigurationError
 
@@ -106,7 +116,7 @@ def test_packaged_release_schema_and_fixture_provenance_is_complete():
         assert len(raw) == expected["bytes"]
         assert hashlib.sha256(raw).hexdigest() == expected["sha256"], relative
     assert len(provenance["files"]) == 143
-    summary = ROOT.joinpath("test-vectors/reporting-summary/complete-summary.json").read_bytes()
+    summary = ROOT.joinpath(SUMMARY_VECTORS).read_bytes()
     assert hashlib.sha256(summary).hexdigest() == SUMMARY_SHA
     assert sum(n.startswith("test-vectors/request-signing/") for n in provenance["files"]) == 48
     assert sum(n.startswith("test-vectors/webhook-signing/") for n in provenance["files"]) == 31
@@ -160,13 +170,17 @@ def test_historical_v32_models_keep_their_beta6_identity_offline():
             "media-buy/package-request.json",
             "6fc291a77693094e07cf3b1f6e75ace06f76be4789e4c2d760bfa4797635509b",
         ),
-        (
+        pytest.param(
             "bundled/creative/list-creatives-request.json",
             "2e9642c3d62141f04ed5d13de7914908c122de83b606d81c68113f0add9a3dc2",
+            marks=needs_frozen_input(
+                "3.2.0-beta.6", "bundled/creative/list-creatives-request.json"
+            ),
         ),
-        (
+        pytest.param(
             "bundled/media-buy/package-request.json",
             "43ff964d9b03f1a9f2bad876f97cd722e655d950da88cf3b8ac86dfaa2d9e949",
+            marks=needs_frozen_input("3.2.0-beta.6", "bundled/media-buy/package-request.json"),
         ),
     ],
 )
@@ -184,6 +198,7 @@ def test_historical_v32_schema_bytes_match_accepted_b24(relative, digest):
         "mcp/2026-07-28/profiles/production/account/sync-accounts-response.json",
     ],
 )
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize(
     "account,valid",
     [
@@ -221,13 +236,13 @@ def test_historical_v32_schema_bytes_match_accepted_b24(relative, digest):
         ({"action": "failed", "account": {"account_id": "account-a"}, "errors": []}, False),
     ],
 )
-def test_account_result_identity_status_and_error_branches(relative, account, valid):
+def test_account_result_identity_status_and_error_branches(release, relative, account, valid):
     response = {"status": "completed", "accounts": [account]}
-    assert named(relative).is_valid(response) is valid
+    assert named(relative, release).is_valid(response) is valid
     if valid:
         model = TypeAdapter(SyncAccountsResponse).validate_python(response)
         for wire in (model.model_dump(mode="json"), json.loads(model.model_dump_json())):
-            named(relative).validate(wire)
+            named(relative, release).validate(wire)
             assert TypeAdapter(SyncAccountsResponse).validate_python(wire) == model
         result = SyncAccountsAccount.model_validate(account)
         if "account" in account:
@@ -245,8 +260,9 @@ def test_account_result_identity_status_and_error_branches(relative, account, va
 )
 @pytest.mark.parametrize("anonymous", [False, True])
 @pytest.mark.parametrize("account_required", [False, True])
+@pytest.mark.parametrize("release", RELEASES)
 def test_anonymous_discovery_rejects_conflicting_account_requirement(
-    relative, anonymous, account_required
+    release, relative, anonymous, account_required
 ):
     from adcp.server.responses import capabilities_response
 
@@ -257,7 +273,7 @@ def test_anonymous_discovery_rejects_conflicting_account_requirement(
         "supported_billing": ["operator"],
         "required_for_products": account_required,
     }
-    assert named(relative).is_valid(response) is not (anonymous and account_required)
+    assert named(relative, release).is_valid(response) is not (anonymous and account_required)
     model = GetAdcpCapabilitiesResponse.model_validate(response)
     assert model.media_buy.anonymous_discovery is anonymous
     assert model.signals.anonymous_discovery is anonymous
@@ -265,13 +281,15 @@ def test_anonymous_discovery_rejects_conflicting_account_requirement(
 
 @pytest.mark.parametrize(
     "vector",
-    json.loads(ROOT.joinpath("test-vectors/error-recovery/vectors.json").read_bytes())["vectors"],
+    json.loads(SHIPPED_ROOT.joinpath(ERROR_VECTORS).read_bytes())["vectors"],
     ids=lambda vector: vector["id"],
 )
-def test_official_error_recovery_vectors_schema_contract(vector):
+@pytest.mark.parametrize("release", RELEASES)
+def test_official_error_recovery_vectors_schema_contract(release, vector):
     # These assert the advertised schema/decoding contract. Retry scheduling is
     # a separate runtime contract, not inferred from structural vector success.
-    assert named("core/error.json").is_valid(vector["error"]) is vector["expected"]["schema_valid"]
+    validator = named("core/error.json", release)
+    assert validator.is_valid(vector["error"]) is vector["expected"]["schema_valid"]
 
 
 @pytest.mark.parametrize("version", ["3.0", "3.1"])
@@ -301,14 +319,15 @@ def test_reporting_mount_rejects_releases_without_reporting_schemas(version, kin
 
 
 @pytest.mark.parametrize("value", VALID + INVALID)
-def test_current_public_timestamp_contract_on_the_installed_runtime(value):
+@pytest.mark.parametrize("release", RELEASES)
+def test_current_public_timestamp_contract_on_the_installed_runtime(release, value):
     from adcp.validation.schema_validator import validate_request
 
     valid = isinstance(value, str) and value in VALID
-    validator = named("core/reporting-delivery-config-state.json")
+    validator = named("core/reporting-delivery-config-state.json", release)
     field = validator.evolve(schema=validator.schema["properties"]["activated_at"])
     assert field.is_valid(value) is valid
-    outcome = validate_request("create_media_buy", request_with_timestamp(value), version=VERSION)
+    outcome = validate_request("create_media_buy", request_with_timestamp(value), version=release)
     assert outcome.valid is valid
 
 

@@ -28,6 +28,7 @@ from ._buyer_submission_support import (
     SECRET,
     ReceiptClient,
     TrustedAuthorizer,
+    closed_refusal,
     intent_store,
     mixed,
     receipt,
@@ -321,10 +322,8 @@ async def test_no_chunk_ack_before_complete_unique_response_and_immutable_body_v
     elif mutation == "optional_field_removed":
         del results[0]["receipt"]["consumer_commit_ref"]
     response = SyncReportingReceiptsResponse.model_validate(body)
-    with pytest.raises(ReportingSubmissionError) as error:
-        await store.confirm(SCOPE, state.submission_id, 0, response)
-    assert error.value.code == ReportingSubmissionCode.INVALID_RESPONSE
-    assert error.value.__context__ is None and error.value.__cause__ is None
+    error = await closed_refusal(lambda: store.confirm(SCOPE, state.submission_id, 0, response))
+    assert error.code == ReportingSubmissionCode.INVALID_RESPONSE
     assert await store.get(SCOPE) == state
     replacement = prepare_reporting_receipt_submission(SCOPE, [receipt(99)])
     assert await store.reserve(replacement) == state

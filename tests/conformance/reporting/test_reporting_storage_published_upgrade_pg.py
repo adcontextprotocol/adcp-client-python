@@ -4,7 +4,7 @@ adcp 10.0.0b4 added ``offering_id`` to the ledger column lists; the only
 published storage release, 0.2.0b0, did not create the column, and the pair
 installed cleanly and failed every reporting turn (#1763). A seller's
 production ledger created by 0.1.0b4 or 0.2.0b0 cannot be recreated, so these
-tests seed ledgers with the *actual published wheels* (``adcp==9.3.1`` with
+tests seed ledgers with the *published releases* (``adcp==9.3.1`` with
 ``adcp-reporting-storage==0.1.0b4``, ``adcp==10.0.0b2`` with ``0.2.0b0``),
 with generations, obligations, revisions and rows, then upgrade them with this
 checkout through both entry points and prove:
@@ -24,7 +24,7 @@ checkout through both entry points and prove:
 * ``adcp==10.0.0b4`` with *this* storage, the pair a seller upgrades to,
   upgrades a 0.2.0b0 ledger, where the published 0.2.0b0 fails.
 
-Requires ``ADCP_PG_TEST_URL`` and PyPI; skips otherwise.
+Requires ``ADCP_PG_TEST_URL`` and PyPI.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,12 @@ SEED = Path(__file__).with_name("_published_ledger_seed.py")
 #: Published pairs that created ledgers in the field: the SDK 9 line and the
 #: last SDK 10 beta before the contract changed.
 PUBLISHED_PAIRS = {"0.1.0b4": "9.3.1", "0.2.0b0": "10.0.0b2"}
+CURRENT_PUBLISHED_PAIR = ("0.2.0b35", "10.6.0")
+WITHDRAWN_ADCP_SOURCES = {
+    "10.0.0b2": "4ef386dd0239e6d9e7591c39dc085c42b80bb77d",
+    "10.0.0b4": "4454d02c2f7f54a37a7ebaa47d8464acb6fbad3d",
+    "10.0.0b8": "3a0fa8819dda4896d80c64edaa97d4e757073e8e",
+}
 #: The first adcp whose column lists carry ``offering_id`` (storage contract 2).
 FIRST_CONTRACT_2_ADCP = "10.0.0b4"
 #: Tables the upgrade widens; every existing row gains ``offering_id = ''``.
@@ -100,6 +107,40 @@ WHERE NOT tgisinternal
 # -- installed pairs -------------------------------------------------------
 
 
+def _checked(command: list[str], *, cwd: Path) -> None:
+    completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=600)
+    if completed.returncode != 0:
+        pytest.fail(f"{' '.join(command)} failed:\n{completed.stderr[-4000:]}")
+
+
+def _rebuilt_withdrawn_release(version: str, workspace: Path) -> Path:
+    dist = workspace / f"withdrawn-adcp-{version}"
+    if not dist.exists():
+        commit = WITHDRAWN_ADCP_SOURCES[version]
+        present = ["git", "cat-file", "-e", f"{commit}^{{commit}}"]
+        if subprocess.run(present, cwd=ROOT, capture_output=True).returncode != 0:
+            _checked(["git", "fetch", "--no-tags", "--depth=1", "origin", commit], cwd=ROOT)
+        archive = workspace / f"withdrawn-adcp-{version}.tar"
+        source = workspace / f"withdrawn-source-{version}"
+        _checked(["git", "archive", f"--output={archive}", commit], cwd=ROOT)
+        with tarfile.open(archive) as tar:
+            tar.extractall(source, filter="data")
+        archive.unlink()
+        _checked(
+            [sys.executable, "-m", "build", "--wheel", "--outdir", str(dist), str(source)],
+            cwd=workspace,
+        )
+    (wheel,) = dist.glob(f"adcp-{version}-*.whl")
+    return wheel
+
+
+def _requirement(requirement: str, workspace: Path) -> str:
+    name, _, version = requirement.partition("==")
+    if name == "adcp" and version in WITHDRAWN_ADCP_SOURCES:
+        return str(_rebuilt_withdrawn_release(version, workspace))
+    return requirement
+
+
 def _install(python: Path, *requirements: str) -> None:
     if shutil.which("uv"):
         command = ["uv", "pip", "install", "--quiet", "--python", str(python), *requirements]
@@ -107,11 +148,10 @@ def _install(python: Path, *requirements: str) -> None:
         command = [str(python), "-m", "pip", "install", "--quiet", *requirements]
     completed = subprocess.run(command, capture_output=True, text=True, timeout=600)
     if completed.returncode != 0:
-        pytest.skip(f"cannot install {' '.join(requirements)} (PyPI unreachable?)")
+        pytest.fail(f"cannot install {' '.join(requirements)}:\n{completed.stderr[-4000:]}")
 
 
 def _environment(root: Path, name: str, *requirements: str) -> Path:
-    """A private interpreter with ``requirements`` installed from PyPI."""
     target = root / name
     if shutil.which("uv"):
         command = ["uv", "venv", "--quiet", "--python", sys.executable, str(target)]
@@ -119,7 +159,7 @@ def _environment(root: Path, name: str, *requirements: str) -> Path:
         command = [sys.executable, "-m", "venv", str(target)]
     subprocess.run(command, check=True, capture_output=True, timeout=120)
     python = target / "bin" / "python"
-    _install(python, *requirements)
+    _install(python, *(_requirement(item, root) for item in requirements))
     return python
 
 
@@ -1009,6 +1049,94 @@ async def test_the_expand_manifest_is_the_expanded_published_catalog(
     if os.environ.get("ADCP_WRITE_EXPAND_MANIFEST"):
         Path(str(packaged)).write_text(derived)
     assert packaged.read_text() == derived
+
+
+@pytest.fixture(scope="module")
+def current_release(workspace: Path) -> Path:
+    storage, adcp = CURRENT_PUBLISHED_PAIR
+    return _environment(
+        workspace, f"pair-{storage}", f"adcp=={adcp}", f"adcp-reporting-storage[pg]=={storage}"
+    )
+
+
+@pytest.mark.parametrize("notifications", [False, True], ids=["ledger", "notifications"])
+async def test_the_current_published_ledger_upgrades_without_changing_evidence(
+    current_release: Path, workspace: Path, notifications: bool
+) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+    from adcp_reporting_storage.migrations import migrate, needs_contract
+
+    from adcp.storage.postgres import postgres_storage
+    from tests.conformance.reporting import _published_ledger_seed as seed
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        seeded = await _seed(current_release, pool, workspace, notifications=notifications)
+        store = PgReportingLedgerStore(pool=pool, notifications=notifications)
+        await seed.create_schema(pool, store, notifications=notifications)
+        await migrate(pool)
+        assert not await needs_contract(pool)
+        assert await migrate(pool, contract=True) == []
+        assert await _versions(pool) == _shipped()
+        await postgres_storage(pool=pool).check_schema()
+        assert await _image_here(pool) == seeded["image"]
+        assert await _readback_here(pool) == seeded["readback"]
+        assert await _full_catalog(pool) == await _fresh_catalog(notifications=notifications)
+
+
+@pytest.mark.parametrize("notifications", [False, True], ids=["ledger", "notifications"])
+async def test_current_published_pods_run_beside_new_pods_and_after_a_rollback(
+    current_release: Path, workspace: Path, notifications: bool
+) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+    from adcp_reporting_storage.migrations import migrate
+
+    from tests.conformance.reporting import _published_ledger_seed as seed
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        seeded = await _seed(current_release, pool, workspace, notifications=notifications)
+        store = PgReportingLedgerStore(pool=pool, notifications=notifications)
+        await seed.create_schema(pool, store, notifications=notifications)
+        await migrate(pool)
+        old = await _old_pod(
+            current_release,
+            pool,
+            workspace,
+            notifications=notifications,
+            ordinal=2,
+            now=TURNS[0],
+        )
+        _all_ok(old)
+        assert old["readback"] == seeded["readback"]
+        read = await _read_here(pool, *ACCOUNTS, "account-old-pod")
+        assert "account-old-pod" in read["configurations"]
+        await _new_pod(
+            pool,
+            notifications=notifications,
+            ordinal=3,
+            now=TURNS[1],
+            account="account-new-pod",
+            reconciliation_account="acct_new_pod",
+        )
+        rolled_back = await _old_pod(
+            current_release,
+            pool,
+            workspace,
+            notifications=notifications,
+            ordinal=4,
+            now=TURNS[2],
+            account="account-old-pod-2",
+        )
+        _all_ok(rolled_back)
+        assert "account-new-pod" in [row[0] for row in rolled_back["turn"]]
+        assert set(seeded["readback"]["revisions"]) <= set(rolled_back["readback"]["revisions"])
+        await _new_pod(
+            pool,
+            notifications=notifications,
+            ordinal=5,
+            now=TURNS[3],
+            account="account-forward",
+            reconciliation_account="acct_forward",
+        )
 
 
 @pytest.fixture(scope="module")

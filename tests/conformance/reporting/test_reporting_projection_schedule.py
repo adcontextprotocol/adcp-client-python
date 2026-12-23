@@ -23,6 +23,7 @@ from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusH
 from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
 from adcp.types import GetReportingStatusResponse
 from adcp.validation.schema_loader import get_validator
+from tests._release_lanes import frozen_input_available
 
 from ._generation_support import START, UncalledSource, configuration, revision_for
 from ._reliable_support import reliable_factory
@@ -89,9 +90,10 @@ async def test_complete_forecast_retains_versioned_activation_and_due_boundaries
             {"adcp_version": adcp_version}, caller=ReportingStatusCaller("acct_a", consumer)
         )
         GetReportingStatusResponse.model_validate(raw)
-        validator = get_validator("get_reporting_status", "sync", version=adcp_version)
-        assert validator is not None
-        validator.validate(raw)
+        if frozen_input_available(adcp_version):
+            validator = get_validator("get_reporting_status", "sync", version=adcp_version)
+            assert validator is not None
+            validator.validate(raw)
         assert raw["health"] == "complete"
         assert raw["obligation_counts"]["total"] == closed
         # Complete rc.6 forecasts name the next start, never the obligation due time.
@@ -388,9 +390,10 @@ async def test_source_timezone_period_status_preserves_its_schedule_calendar():
             caller=ReportingStatusCaller("acct_a", "buyer"),
         )
         GetReportingStatusResponse.model_validate(raw)
-        validator = get_validator("get_reporting_status", "sync", version=adcp_version)
-        assert validator is not None
-        validator.validate(raw)
+        if frozen_input_available(adcp_version):
+            validator = get_validator("get_reporting_status", "sync", version=adcp_version)
+            assert validator is not None
+            validator.validate(raw)
         assert raw["periods"][0]["schedule"] == {
             "period_duration": "P1D",
             "alignment": "source_timezone",
@@ -414,9 +417,10 @@ async def test_utc_v1_period_status_keeps_its_schedule(adcp_version):
             {"view": "periods", "adcp_version": adcp_version},
             caller=ReportingStatusCaller("acct_a", "buyer"),
         )
-        validator = get_validator("get_reporting_status", "sync", version=adcp_version)
-        assert validator is not None
-        validator.validate(raw)
+        if frozen_input_available(adcp_version):
+            validator = get_validator("get_reporting_status", "sync", version=adcp_version)
+            assert validator is not None
+            validator.validate(raw)
         assert raw["periods"][0]["schedule"] == {
             "period_duration": "PT1H",
             "alignment": "utc",

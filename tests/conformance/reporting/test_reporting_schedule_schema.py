@@ -20,6 +20,7 @@ from adcp.reporting.ledger import InMemoryReportingLedgerStore
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.types import GetReportingStatusResponse
 from adcp.validation import schema_loader
+from tests._release_lanes import frozen_input_available, needs_frozen_input
 
 from ._feed_support import MountedFeed, feed_harness
 from ._generation_support import START, configuration
@@ -102,6 +103,7 @@ def invalid_summaries(raw):
     yield invalid
 
 
+@needs_frozen_input(PIN)
 @pytest.mark.parametrize("relative,expected_bytes,expected_sha256", CACHED)
 async def test_exact_unmodified_cached_rule_rejects_the_required_payload(
     relative, expected_bytes, expected_sha256
@@ -152,6 +154,7 @@ async def test_exact_unmodified_cached_rule_rejects_the_required_payload(
     )
 
 
+@needs_frozen_input(PIN)
 async def test_effective_validation_advertisement_and_remaining_constraints():
     raw = await deterministic_summary()
     GetReportingStatusResponse.model_validate(raw)
@@ -175,6 +178,7 @@ async def test_effective_validation_advertisement_and_remaining_constraints():
             assert not validator.is_valid(invalid), invalid
 
 
+@needs_frozen_input(PIN)
 @pytest.mark.parametrize("mutation", ["other-pin", "changed-if", "changed-then", "moved-rule"])
 def test_correction_is_limited_to_the_known_rule_and_version(mutation):
     schema = schema_loader.get_named_schema_document(CACHED[0][0], version=PIN)
@@ -244,8 +248,12 @@ async def test_complete_future_expectation_on_actual_summary_mounts(
                     _, raw = await mounted.a2a(client, request, v1=transport == "a2a-1.0")
                 assert raw.get("health") == "complete", raw
                 assert raw["next_expected_at"] == "2026-09-01T01:00:00Z"
-                assert_original_rejection(raw)
-                schema_loader.get_validator("get_reporting_status", "sync", version=PIN).validate(
+                if frozen_input_available(PIN):
+                    assert_original_rejection(raw)
+                    schema_loader.get_validator(
+                        "get_reporting_status", "sync", version=PIN
+                    ).validate(raw)
+                schema_loader.get_validator("get_reporting_status", "sync", version="3.2").validate(
                     raw
                 )
                 advertised.validate(raw)

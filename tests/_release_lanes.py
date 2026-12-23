@@ -1,0 +1,29 @@
+from pathlib import Path
+
+import pytest
+
+import adcp
+from adcp.validation import schema_loader
+from adcp.validation.version import resolve_bundle_key
+
+_SOURCE_PACKAGE = Path(__file__).resolve().parents[1] / "src" / "adcp"
+
+INSTALLED_PACKAGE = not Path(adcp.__file__).resolve().is_relative_to(_SOURCE_PACKAGE)
+
+source_only = pytest.mark.skipif(
+    INSTALLED_PACKAGE, reason="source tree only: the wheel does not ship this release bundle"
+)
+
+
+def frozen_input_available(version: str, relative: str = "index.json") -> bool:
+    if not INSTALLED_PACKAGE:
+        return True
+    root = schema_loader._resolve_schema_root(resolve_bundle_key(version))
+    return root is not None and (root.root / relative).is_file()
+
+
+def needs_frozen_input(version: str, relative: str = "index.json") -> pytest.MarkDecorator:
+    return pytest.mark.skipif(
+        not frozen_input_available(version, relative),
+        reason=f"source tree only: this installation has no {version}/{relative}",
+    )

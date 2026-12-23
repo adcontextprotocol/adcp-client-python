@@ -14,7 +14,9 @@ def _storage_split():
     return _importlib_util.find_spec("adcp.reporting.ledger.pg") is not None
 
 
-from collections.abc import AsyncIterator
+import asyncio
+import traceback
+from collections.abc import AsyncIterator, Callable, Coroutine
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,6 +30,7 @@ else:
 from adcp.reporting.submissions import (
     InMemoryReportingSubmissionIntentStore,
     ReportingReceiptSubmissionClient,
+    ReportingSubmissionError,
     ReportingSubmissionIntentStore,
     ReportingSubmissionReceipt,
     ReportingSubmissionScope,
@@ -74,6 +77,24 @@ def receipt(index: int = 0, *, adjustment: bool = False) -> ReportingSubmissionR
             "observed_at": OBSERVED,
         }
     )
+
+
+async def closed_refusal(
+    operation: Callable[[], Coroutine[Any, Any, Any]],
+) -> ReportingSubmissionError:
+    with pytest.raises(ReportingSubmissionError) as native:
+        await asyncio.Task(operation())
+    assert native.value.__context__ is None and native.value.__cause__ is None
+    with pytest.raises(ReportingSubmissionError) as current:
+        await operation()
+    error, context = current.value, current.value.__context__
+    assert error.code == native.value.code and error.__cause__ is None
+    if context is not None:
+        assert type(asyncio.current_task()) is not asyncio.Task
+        assert type(context) is ReportingSubmissionError and context.code == error.code
+        assert context.__context__ is None and context.__cause__ is None
+    assert "PRIVATE_SENTINEL" not in "".join(traceback.format_exception(error))
+    return error
 
 
 def mixed(count: int = 3) -> list[ReportingSubmissionReceipt]:

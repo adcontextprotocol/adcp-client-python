@@ -270,35 +270,6 @@ def source_basis(wheel, source, *, evidence, label):
     return basis
 
 
-def historical_schema_fixtures(root):
-    """Copy superseded reference inputs separately from wheel contents.
-
-    The installed suite retains historical rejection and correction controls.
-    These versions are no longer shipped bundles. The source-layout fallback
-    can read explicit test inputs without changing installed SDK code or the
-    public protocol-version allowlist.
-    """
-    assert not root.resolve().is_relative_to(ROOT.resolve())
-    references = []
-    for version in ("3.2.0-beta.6", "3.2.0-rc.3", "3.2.0-rc.6"):
-        source = ROOT / "schemas/cache" / version
-        destination = root / "schemas/cache" / version
-        expected = {
-            str(p.relative_to(source)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(source.rglob("*.json"))
-        }
-        assert expected
-        if not destination.exists():
-            shutil.copytree(source, destination)
-        actual = {
-            str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(destination.rglob("*.json"))
-        }
-        assert actual == expected
-        references.append({"version": version, "root": str(destination), "files": expected})
-    return references
-
-
 def installed_production(root, python, wheel, source, *, label, driver_absent):
     from ._installed_progress import ProgressMonitor
 
@@ -373,7 +344,6 @@ def installed_production(root, python, wheel, source, *, label, driver_absent):
         "modules": modules,
         "assets": assets,
         "schemas": production_schema_hashes(),
-        "historical_reference_schemas": historical_schema_fixtures(root),
         "tests": [str(p.relative_to(ROOT)) for p in tests],
         "driver_absent": driver_absent,
         "python": [3, 10],
