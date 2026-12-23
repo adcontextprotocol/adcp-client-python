@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **reporting-storage:** Prune expired status walks and saved pages in bounded, skip-locked batches through worker maintenance without making buyer requests delete them.
 * **reporting-storage:** Release status snapshot and walk connections before account decoding and serialization; fail busy status checkouts promptly with a retryable error.
 * **reporting-storage:** Decode status JSON and prepare baseline projections off the event loop, preserve checkpoint-only placeholders, and retain bounded projection capacity until timed-out fallback work finishes.
 * **reporting-storage:** Defer lifecycle settlement after producer ledger commits and keep captured status preparation off the event loop.

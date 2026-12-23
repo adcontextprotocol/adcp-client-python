@@ -111,6 +111,8 @@ _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 _STATUS_WALK_PAGE_RECORD_LIMIT = 256
+_STATUS_WALK_PRUNE_LIMIT = 400
+_STATUS_WALK_PRUNE_BATCH = 20
 _STATUS_CHECKOUT_SECONDS = 3.0
 _BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
 _INGEST_POOL_SLOTS: WeakValueDictionary[int, _ConsumerStatusAdmission] = WeakValueDictionary()
@@ -773,9 +775,7 @@ class PgReportingLedgerStore:
     def maintenance_operations(self) -> tuple[tuple[str, Callable[[], Awaitable[Any]]], ...]:
         """Retention passes for the features this store opted into, in run order."""
         operations: list[tuple[str, Callable[[], Awaitable[Any]]]] = []
-        operations.append(
-            ("status_walk_pruning", lambda: self.prune_expired_status_walks(limit=20))
-        )
+        operations.append(("status_walk_pruning", self.prune_expired_status_walks))
         if self._row_storage is not None:
             operations.append(("intent_sweep", lambda: self.sweep_row_write_intents(limit=100)))
             # Frees row bytes of periods past retention even while their records stay
@@ -796,28 +796,34 @@ class PgReportingLedgerStore:
         assert self._orphan_collection is not None
         return await run_orphan_collection_pass(self, self._orphan_collection, self._orphan_state)
 
-    async def prune_expired_status_walks(self, *, limit: int = 20) -> _StatusWalkRetention:
-        if not 1 <= limit <= 100:
-            raise ValueError("status walk prune limit must be from 1 to 100")
+    async def prune_expired_status_walks(
+        self, *, limit: int = _STATUS_WALK_PRUNE_LIMIT
+    ) -> _StatusWalkRetention:
+        if not 1 <= limit <= _STATUS_WALK_PRUNE_LIMIT:
+            raise ValueError(
+                f"status walk prune limit must be from 1 to {_STATUS_WALK_PRUNE_LIMIT}"
+            )
         swept = 0
         async with self._status_connection(bulk=True) as connection:
             if not await self._status_walks_ready(connection):
                 return _StatusWalkRetention(swept)
-            for _ in range(limit):
+            while swept < limit:
+                batch = min(_STATUS_WALK_PRUNE_BATCH, limit - swept)
                 async with connection.transaction():
-                    row = await (
+                    rows = await (
                         await connection.execute(
                             "WITH expired AS ("
                             " SELECT walk_id FROM reporting_status_walks"
                             " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
-                            " FOR UPDATE SKIP LOCKED LIMIT 1"
+                            " FOR UPDATE SKIP LOCKED LIMIT %s"
                             ") DELETE FROM reporting_status_walks w USING expired e"
-                            " WHERE w.walk_id = e.walk_id RETURNING w.walk_id"
+                            " WHERE w.walk_id = e.walk_id RETURNING w.walk_id",
+                            (batch,),
                         )
-                    ).fetchone()
-                if row is None:
+                    ).fetchall()
+                swept += len(rows)
+                if len(rows) < batch:
                     break
-                swept += 1
         return _StatusWalkRetention(swept)
 
     @asynccontextmanager

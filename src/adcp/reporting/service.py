@@ -786,6 +786,7 @@ class ReliableReportingService:
         escalation: ReportingDeliveryEscalation | None = None,
         clock: Callable[[], datetime] | None = None,
         worker_interval: timedelta | None = None,
+        maintenance_seconds: float | None = 60.0,
         producer_factory: ProducerFactory = ReportingProducer,
         read_jitter_window: timedelta | None = None,
         package_roster_resolver: PackageRosterResolver | None = None,
@@ -898,6 +899,8 @@ class ReliableReportingService:
             )
         if not isinstance(status_walk_ttl, timedelta) or status_walk_ttl <= timedelta(0):
             raise ValueError("status_walk_ttl must be a positive timedelta")
+        if maintenance_seconds is not None and not 0.01 <= maintenance_seconds <= 86_400:
+            raise ValueError("maintenance_seconds must be from 0.01 to 86400 or None")
         if capability_projection not in ("installed", "manual"):
             raise ReliableReportingConfigurationError("invalid capability_projection")
         if unrecoverable_generations not in ("fail_startup", "set_aside"):
@@ -1000,6 +1003,8 @@ class ReliableReportingService:
         self._status_retention_days = status_retention_days
         self._status_walk_ttl = status_walk_ttl
         self._worker_interval = worker_interval
+        self.maintenance_seconds = maintenance_seconds
+        self.maintenance_report: dict[str, dict[str, int]] = {}
         self._producer_factory = producer_factory
         # Preserve the existing custom-factory keyword contract unless the
         # caller explicitly opts into forwarding this additional setting.
@@ -1359,6 +1364,7 @@ class ReliableReportingService:
                 subscriptions.engine.authorizes_delivery if subscriptions is not None else None
             ),
             definition_versions=self._definition_versions,
+            maintenance_seconds=self.maintenance_seconds,
         )
         self._production._service_lifecycle = self._lifecycle
         if subscriptions is not None:
@@ -2471,27 +2477,61 @@ class ReliableReportingService:
         from their own loop instead of waiting for the pass to end.
         """
         self._scheduled_retry_enabled = True
-        try:
-            if self._notification_worker is None:
-                await self._worker_loop()
-                return
-            notifications = asyncio.create_task(
+        maintenance = (
+            asyncio.create_task(
+                self._maintenance_loop(), name="adcp-reliable-reporting-maintenance"
+            )
+            if self.maintenance_seconds is not None
+            and callable(getattr(self.store, "prune_expired_status_walks", None))
+            else None
+        )
+        notifications = (
+            asyncio.create_task(
                 self._notification_loop(), name="adcp-reliable-reporting-notifications"
             )
+            if self._notification_worker is not None
+            else None
+        )
+        try:
             try:
                 await self._worker_loop()
             except BaseException:
-                await cancel_and_settle(notifications)
+                if notifications is not None:
+                    await cancel_and_settle(notifications)
                 raise
             # Shutdown and scheduler failure both set the stop flag: the loop
             # finishes the run in progress and starts no other. Notifications it
             # did not deliver stay in the outbox for the next process.
-            await settle_task(notifications)
+            if notifications is not None:
+                await settle_task(notifications)
         finally:
+            if maintenance is not None:
+                await cancel_and_settle(maintenance)
             self._scheduled_retry_enabled = False
             for retry in tuple(self._lock_retry_tasks.values()):
                 await cancel_and_settle(retry)
             self._lock_retry_tasks.clear()
+
+    async def _maintenance_loop(self) -> None:
+        prune = getattr(self.store, "prune_expired_status_walks")
+        interval = self.maintenance_seconds
+        assert interval is not None
+        while not self._lifecycle.stopping:
+            started = asyncio.get_running_loop().time()
+            try:
+                result = await prune()
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                self.maintenance_report["status_walk_pruning"] = {"failed": 1}
+                await self._report_worker_error("status_walk_pruning", error)
+            else:
+                self.maintenance_report["status_walk_pruning"] = {
+                    "swept": int(getattr(result, "swept", 0))
+                }
+            await self._lifecycle.wait_for_stop(
+                max(0.0, started + interval - asyncio.get_running_loop().time())
+            )
 
     def _is_lock_contention(self, error: BaseException) -> bool:
         from adcp.reporting.inline_storage import _InlineStorageLockContentionError

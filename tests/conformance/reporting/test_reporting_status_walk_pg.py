@@ -8,6 +8,7 @@ import os
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from threading import Event
 from typing import Any
@@ -23,6 +24,7 @@ from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, Reporting
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service import ReliableReportingService
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
+from tests.conformance.reporting._production_support import production_harness
 from tests.test_reliable_reporting_service import _account_context
 from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
 
@@ -34,6 +36,7 @@ if not os.environ.get("ADCP_PG_TEST_URL"):
 from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E402
 from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_rows_on  # noqa: E402
 from adcp_reporting_storage.migrations import migrate  # noqa: E402
+from adcp_reporting_storage.service import postgres_reliable_reporting_service  # noqa: E402
 
 NOW = datetime(2026, 9, 30, tzinfo=timezone.utc)
 
@@ -449,6 +452,154 @@ async def test_expiry_pruning_is_bounded_and_resumable() -> None:
         assert (await postgres.prune_expired_status_walks(limit=2)).swept == 2
         assert (await postgres.prune_expired_status_walks(limit=2)).swept == 1
         assert (await postgres.prune_expired_status_walks(limit=2)).swept == 0
+
+
+async def _retention_walk_count(pool: Any) -> int:
+    async with pool.connection() as connection:
+        row = await (
+            await connection.execute(
+                "SELECT count(*) FROM reporting_status_walks"
+                " WHERE walk_id LIKE 'rplw2_retention_%'"
+            )
+        ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+async def _wait_for_retention_walks(pool: Any, expected: int) -> None:
+    deadline = asyncio.get_running_loop().time() + 30
+    while asyncio.get_running_loop().time() < deadline:
+        count = await _retention_walk_count(pool)
+        if count == expected:
+            return
+        await asyncio.sleep(0.02)
+    assert count == expected
+
+
+async def _seed_retention_walks(store: Any, pool: Any, count: int) -> None:
+    walk_id = "rplw2_retention_seed"
+    walk = replace(
+        _walk_with_record_count(walk_id, 1),
+        filters={"walk_format": 2},
+        records=(ReportingStatusWalkRecord(0, "obligation", {"input": "{}"}, 0),),
+    )
+    await store.save_status_walk(walk, ttl=timedelta(minutes=1))
+    async with pool.connection() as connection, connection.transaction():
+        await connection.execute(
+            "INSERT INTO reporting_status_walks"
+            " (walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
+            " lower_sequence, ledger_as_of, filters, header, total_count, expires_at)"
+            " SELECT 'rplw2_retention_' || n, account_id, consumer_id, snapshot_id,"
+            " source_sequence, lower_sequence, ledger_as_of, filters, header, total_count,"
+            " now() - interval '1 second'"
+            " FROM reporting_status_walks, generate_series(1, %s) n WHERE walk_id = %s",
+            (count - 1, walk_id),
+        )
+        await connection.execute(
+            "INSERT INTO reporting_status_walk_pages (walk_id, ordinal, payload)"
+            " SELECT 'rplw2_retention_' || n, p.ordinal, p.payload"
+            " FROM generate_series(1, %s) n CROSS JOIN reporting_status_walk_pages p"
+            " WHERE p.walk_id = %s",
+            (count - 1, walk_id),
+        )
+        await connection.execute(
+            "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
+            " WHERE walk_id = %s",
+            (walk_id,),
+        )
+
+
+@pytest.mark.parametrize("construction", ["direct", "factory"])
+async def test_ordinary_worker_prunes_expired_walks(construction: str) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        service = (
+            postgres_reliable_reporting_service(
+                pool=pool,
+                account_context=_account_context,
+                worker_interval=timedelta(seconds=1),
+                maintenance_seconds=0.05,
+            )
+            if construction == "factory"
+            else ReliableReportingService(
+                store=PgReportingLedgerStore(pool=pool, clock=lambda: NOW),
+                account_context=_account_context,
+                worker_interval=timedelta(seconds=1),
+                maintenance_seconds=0.05,
+            )
+        )
+        store = service.store
+        await _seed_retention_walks(store, pool, 3)
+        try:
+            await service.start()
+            await _wait_for_retention_walks(pool, 0)
+            assert "status_walk_pruning" in service.maintenance_report
+            async with pool.connection() as connection:
+                row = await (
+                    await connection.execute("SELECT count(*) FROM reporting_status_walk_pages")
+                ).fetchone()
+            assert row == (0,)
+        finally:
+            await service.close()
+
+
+async def test_ordinary_and_production_workers_prune_backlog_while_reading(tmp_path: Any) -> None:
+    async with production_harness(
+        "postgres", tmp_path / "retention.sqlite", poll_seconds=0.05, count=1
+    ) as h:
+        store = h.store
+        pool = h.pool
+        await migrate(pool)
+        await _seed_retention_walks(store, pool, 2_001)
+        ordinary = ReliableReportingService(
+            store=PgReportingLedgerStore(pool=pool),
+            account_context=_account_context,
+            worker_interval=timedelta(seconds=1),
+            maintenance_seconds=1.0,
+        )
+        h.production.maintenance_seconds = 1.0
+        h.production._next_maintenance = 0.0
+        caller = ReportingStatusCaller(h.item.config.account_id, h.item.config.consumer_id)
+        handler = ReportingStatusHandler(store, page_size=1)
+        try:
+            async with pool.connection() as reader, reader.transaction():
+                await reader.execute(
+                    "SELECT walk_id FROM reporting_status_walks"
+                    " WHERE walk_id = 'rplw2_retention_seed' FOR SHARE"
+                )
+                await ordinary.start()
+                assert h.production._task is not None and not h.production._task.done()
+                assert await _retention_walk_count(pool) > 1
+                pages_read = 0
+                while await _retention_walk_count(pool) > 1 and pages_read < 10:
+                    page = await asyncio.wait_for(
+                        handler.handle({"view": "periods"}, caller=caller), timeout=10
+                    )
+                    assert page["status"] == "completed"
+                    pages_read += 1
+                assert pages_read > 0
+                await _wait_for_retention_walks(pool, 1)
+                async with pool.connection() as connection:
+                    row = await (
+                        await connection.execute(
+                            "SELECT count(*) FROM reporting_status_walk_pages"
+                            " WHERE walk_id = 'rplw2_retention_seed'"
+                        )
+                    ).fetchone()
+                assert row == (1,)
+            await _wait_for_retention_walks(pool, 0)
+            assert "status_walk_pruning" in ordinary.maintenance_report
+            assert "status_walk_pruning" in h.production.maintenance_report
+            async with pool.connection() as connection:
+                row = await (
+                    await connection.execute(
+                        "SELECT count(*) FROM reporting_status_walk_pages"
+                        " WHERE walk_id LIKE 'rplw2_retention_%'"
+                    )
+                ).fetchone()
+            assert row == (0,)
+        finally:
+            await ordinary.close()
 
 
 async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger() -> None:

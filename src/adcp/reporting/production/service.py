@@ -176,7 +176,7 @@ class ReportingProductionSupport:
         poll_seconds: float = 0.25,
         adcp_version: str | None = None,
         source_registry: ReportingProductionSourceRegistry | None = None,
-        maintenance_seconds: float | None = 300.0,
+        maintenance_seconds: float | None = 60.0,
         definition_versions: ReportDefinitionVersions | None = None,
     ) -> None:
         from adcp.reporting.outbox.worker import ReportingNotificationWorker
