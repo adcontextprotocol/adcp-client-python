@@ -58,9 +58,10 @@ scope and normalized kind set has a one-minute cooldown measured from probe
 completion, including failed probes. The store retains at most 64 probe slots.
 It reclaims slots only after their cooldown expires. When all slots are taken,
 a bounded FIFO of 64 distinct waiting scopes gets a five-second reservation
-when a slot opens. A scope not admitted to the full waitlist can try on its
-next poll. A skipped probe returns no cached stall state, so `None` does not
-by itself prove the feed is caught up.
+when a slot opens. If that waitlist fills, each minute reserves up to 64 slots
+for the next skipped scopes in sorted UTF-8 JSON key order, wrapping at the
+end. Those overflow reservations expire after 65 seconds. A skipped probe returns
+no cached stall state, so `None` does not by itself prove the feed is caught up.
 The count examines at most 1,000 changes. `withheld_count_at_least=True` means
 the reported count is a lower bound.
 
