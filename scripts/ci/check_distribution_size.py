@@ -7,7 +7,13 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-MAX_BYTES = 90_000_000
+# Every release's wheel and sdist count against PyPI's per-project size limit
+# (10 GB), not just the 100 MB per-file limit. Schema projections ship as one
+# pack per version (``adcp.validation._projection_pack``), which keeps each
+# artifact near 20 MB; this budget catches a regression to expanded trees.
+MAX_BYTES = 30_000_000
+#: Expanded projection directories directly under a schema version directory.
+EXPANDED_PROJECTIONS = {"bundled", "mcp"}
 RETIRED_BUNDLES = {
     "2.5",
     "3.2.0-beta.6",
@@ -50,11 +56,36 @@ def check_retired_schema_bundles(wheel: Path, source: Path) -> None:
                 )
 
 
+def check_expanded_projections(wheel: Path, source: Path) -> None:
+    """Reject the expanded ``bundled/`` and ``mcp/`` schema projection trees.
+
+    Distributions ship each version's projections as one pack file. The
+    expanded trees repeat the same inlined schemas in every file and made the
+    wheel and sdist about four times larger.
+    """
+    with zipfile.ZipFile(wheel) as archive:
+        wheel_members = archive.namelist()
+    with tarfile.open(source) as archive:
+        source_members = archive.getnames()
+    for artifact, members, prefix in (
+        (wheel, wheel_members, ("adcp", "_schemas")),
+        (source, source_members, ("schemas", "cache")),
+    ):
+        for name in members:
+            parts = Path(name).parts
+            for index in range(len(parts) - 3):
+                if parts[index : index + 2] == prefix and parts[index + 3] in EXPANDED_PROJECTIONS:
+                    raise ValueError(
+                        f"{artifact.name} contains expanded schema projections: {name}"
+                    )
+
+
 if __name__ == "__main__":
     try:
         wheel, source = check_distribution_size(
             Path(sys.argv[1]) if len(sys.argv) == 2 else Path("dist")
         )
         check_retired_schema_bundles(wheel, source)
+        check_expanded_projections(wheel, source)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc

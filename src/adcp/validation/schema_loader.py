@@ -15,8 +15,11 @@ doesn't share compilation state.
 Discovery paths (first hit wins, per bundle key):
 
 * **Installed package** — ``importlib.resources.files("adcp") / "_schemas"
-  / {bundle_key}`` populated by ``scripts/bundle_schemas.py`` before wheel
-  build.
+  / {bundle_key}``, written by ``setup.py``'s ``build_py``: the modular
+  schemas as files, and the ``bundled/`` and ``mcp/`` projections as one
+  ``projections.pack`` (see :mod:`adcp.validation._projection_pack`). A tree
+  mirrored by ``scripts/bundle_schemas.py`` keeps the expanded projections;
+  both layouts read the same.
 * **Dev checkout** — ``<repo>/schemas/cache/{bundle_key}/`` (where
   ``scripts/sync_schemas.py`` writes the canonical bundle). Tried when the
   packaged copy is absent, so editable installs against a fresh clone
@@ -43,6 +46,7 @@ from pydantic import AnyUrl, TypeAdapter, ValidationError
 
 from adcp import _formats
 from adcp._deferred_adapters import deferred_adapter
+from adcp.validation._projection_pack import PACK_FILENAME, ProjectionPack, load_pack
 from adcp.validation.version import resolve_bundle_key
 
 logger = logging.getLogger(__name__)
@@ -199,15 +203,54 @@ class _ValidatorSpec:
 
 
 class _SchemaRoot:
-    """Filesystem view of the schema tree, regardless of packaged vs dev."""
+    """View of one version's schema tree, regardless of packaged vs dev.
+
+    Modular schemas are always plain files. The ``bundled/`` and ``mcp/``
+    projections are plain files in a source checkout and one
+    :data:`~adcp.validation._projection_pack.PACK_FILENAME` in an installed
+    wheel. Projection documents keep their checkout paths either way
+    (``root / "bundled" / ...``), so indexes, ``$ref`` base URIs and
+    ``is_relative_to`` checks do not depend on the layout; read them through
+    :meth:`read_json`.
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
         self.bundled = root / "bundled"
         self.core = root / "core"
+        self.pack_file = root / PACK_FILENAME
 
     def exists(self) -> bool:
-        return self.bundled.is_dir()
+        return self.bundled.is_dir() or self.pack_file.is_file()
+
+    def _pack(self) -> ProjectionPack | None:
+        """The projection pack, when this tree has no expanded projections."""
+        if self.bundled.is_dir() or not self.pack_file.is_file():
+            return None
+        return load_pack(self.pack_file)
+
+    def projection_files(self, top: Literal["bundled", "mcp"]) -> list[Path]:
+        """Sorted paths of the projection documents under ``top``."""
+        pack = self._pack()
+        if pack is None:
+            return _walk_json(self.root / top)
+        return sorted(
+            self.root.joinpath(*name.split("/"))
+            for name in pack.names()
+            if name.startswith(f"{top}/")
+        )
+
+    def read_json(self, file: Path) -> Any:
+        """Parse a schema document, from the projection pack when it holds it."""
+        pack = self._pack()
+        if pack is not None:
+            try:
+                relative = file.resolve().relative_to(self.root.resolve()).as_posix()
+            except ValueError:
+                relative = None
+            if relative is not None and relative in pack:
+                return pack.document(relative)
+        return json.loads(file.read_text())
 
 
 def _sdk_pinned_bundle_key() -> str:
@@ -234,17 +277,17 @@ def _resolve_schema_root(bundle_key: str | None = None) -> _SchemaRoot | None:
     try:
         packaged = files("adcp") / "_schemas" / key
         with as_file(packaged) as p:
-            packaged_path = Path(p)
-            if (packaged_path / "bundled").is_dir():
-                return _SchemaRoot(packaged_path)
+            packaged_root = _SchemaRoot(Path(p))
+            if packaged_root.exists():
+                return packaged_root
     except (ModuleNotFoundError, FileNotFoundError, OSError):
         pass
 
     here = Path(__file__).resolve()
     for ancestor in here.parents:
-        candidate = ancestor / "schemas" / "cache" / key
-        if (candidate / "bundled").is_dir():
-            return _SchemaRoot(candidate)
+        candidate = _SchemaRoot(ancestor / "schemas" / "cache" / key)
+        if candidate.exists():
+            return candidate
         if ancestor.parent == ancestor:
             break
     return None
@@ -321,7 +364,7 @@ def _walk_json(dir_: Path) -> list[Path]:
 def _build_index(root: _SchemaRoot) -> dict[tuple[str, Direction], Path]:
     index: dict[tuple[str, Direction], Path] = {}
 
-    for file in _walk_json(root.bundled):
+    for file in root.projection_files("bundled"):
         base = file.stem
         if base.endswith("-request"):
             tool = base[: -len("-request")].replace("-", "_")
@@ -375,8 +418,7 @@ def _build_mcp_index(root: _SchemaRoot) -> dict[tuple[str, Direction], Path]:
     """Index compact, self-contained schemas generated for MCP discovery."""
     index: dict[tuple[str, Direction], Path] = {}
     mcp_root = root.root / "mcp"
-    files = _walk_json(mcp_root)
-    for file in files:
+    for file in root.projection_files("mcp"):
         relative_parts = file.relative_to(mcp_root).parts
         if "profiles" not in relative_parts or "production" not in relative_parts:
             continue
@@ -854,7 +896,7 @@ def get_validator(
     if file is None:
         return None
     try:
-        schema = json.loads(file.read_text())
+        schema = state.root.read_json(file)
     except (OSError, json.JSONDecodeError) as exc:
         logger.warning("Failed to load schema %s for %s: %s", file, key, exc)
         return None
@@ -997,7 +1039,7 @@ def get_schema(
     if file is None:
         return None
     try:
-        schema = json.loads(file.read_text())
+        schema = state.root.read_json(file)
     except (OSError, json.JSONDecodeError) as exc:
         logger.warning(
             "Failed to load schema %s for %s::%s: %s",
@@ -1185,7 +1227,7 @@ def get_portable_schema(
     if file is None:
         return None
     try:
-        schema = json.loads(file.read_text())
+        schema = state.root.read_json(file)
         if not isinstance(schema, dict):
             raise ValueError("schema root is not an object")
         portable = _self_contained_schema(
@@ -1227,7 +1269,7 @@ def _self_contained_schema(
         if key in definitions or key in loading:
             return
         loading.add(key)
-        loaded = json.loads(target_file.read_text())
+        loaded = state.root.read_json(target_file)
         if not isinstance(loaded, dict):
             raise ValueError(f"referenced schema is not an object: {target_file}")
         definitions[key] = rewrite(loaded, target_file, key)
@@ -1373,7 +1415,7 @@ def get_mcp_schema(
                 if file is None:
                     return None
                 try:
-                    schema = json.loads(file.read_text())
+                    schema = state.root.read_json(file)
                 except (OSError, json.JSONDecodeError) as exc:
                     logger.warning(
                         "Failed to load MCP schema %s for %s::%s: %s",
