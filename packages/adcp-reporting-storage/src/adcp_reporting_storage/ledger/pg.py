@@ -89,7 +89,7 @@ from pathlib import Path
 from time import monotonic, perf_counter_ns
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 from uuid import uuid4
-from weakref import WeakValueDictionary
+from weakref import ReferenceType, WeakValueDictionary, ref
 
 
 @dataclass
@@ -98,7 +98,28 @@ class _ConsumerStatusAdmission:
     permits: asyncio.Semaphore
 
 
-_BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
+@dataclass
+class _StatusWalkRetention:
+    swept: int = 0
+    row_limited: int = 0
+    time_limited: int = 0
+
+
+@dataclass
+class _ReportingTransactionLifetime:
+    pool: object | None
+    task: asyncio.Task[Any] | None
+    connection: Any | None = None
+    active: bool = True
+
+
+@dataclass
+class _ReportingTransactionBinding:
+    lifetime: _ReportingTransactionLifetime
+    parent: _ReportingTransactionBinding | None
+
+
+_BOUND_CONNECTION: ContextVar[_ReportingTransactionBinding | None] = ContextVar(
     "reporting_bound_connection", default=None
 )
 _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
@@ -106,6 +127,11 @@ _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 _STATUS_WALK_PAGE_RECORD_LIMIT = 256
+_STATUS_WALK_PRUNE_LIMIT = 400
+_STATUS_WALK_PRUNE_BATCH = 20
+_STATUS_WALK_PRUNE_LOCK_TIMEOUT_MS = 250
+_STATUS_WALK_PRUNE_STATEMENT_TIMEOUT_MS = 3_000
+_STATUS_WALK_PRUNE_PASS_SECONDS = 15.0
 _STATUS_CHECKOUT_SECONDS = 3.0
 _BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
 _INGEST_POOL_SLOTS: WeakValueDictionary[int, _ConsumerStatusAdmission] = WeakValueDictionary()
@@ -201,6 +227,7 @@ if TYPE_CHECKING:
     from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1,
         ReportingChangesPageV1,
+        _SnapshotProbeScope,
     )
     from adcp_reporting_storage.ledger.issue_events import ReportingIssueEventLease
     from adcp_reporting_storage.ledger.orphan_collector import (
@@ -245,7 +272,7 @@ __all__ = ["PG_AVAILABLE", "PgReportingLedgerStore"]
 
 @dataclass(frozen=True)
 class _PeriodLease:
-    pool: object
+    pool: ReferenceType[Any]
     lease_key: str
     token: str
     generation_key: ReportingConfigurationGenerationKey
@@ -377,6 +404,8 @@ class PgReportingLedgerStore:
         notifications: bool = False,
         row_storage: bool | ReportingRowStorageOptionsV1 | None = None,
         change_feed: bool = False,
+        snapshot_stall_threshold_milliseconds: int = 60_000,
+        on_snapshot_stall_metric: Callable[[dict[str, str]], None] | None = None,
         orphan_collection: ReportingOrphanCollectionOptionsV1 | None = None,
         producer_lock_timeout: timedelta = timedelta(
             milliseconds=_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS
@@ -443,6 +472,18 @@ class PgReportingLedgerStore:
         self._tombstones_known = False
         # Opt-in shared host change feed (adcp_reporting_changes), PostgreSQL 13+.
         self._change_feed = change_feed is True
+        if (
+            type(snapshot_stall_threshold_milliseconds) is not int
+            or snapshot_stall_threshold_milliseconds < 0
+        ):
+            raise ValueError("snapshot_stall_threshold_milliseconds must be nonnegative")
+        self._snapshot_stall_threshold_milliseconds = snapshot_stall_threshold_milliseconds
+        self._on_snapshot_stall_metric = on_snapshot_stall_metric
+        self._last_snapshot_stall_warning = float("-inf")
+        self._last_snapshot_stall_check_warning = float("-inf")
+        self._snapshot_stall_probe_scopes: dict[
+            tuple[str | None, tuple[ReportingChangeKindV1, ...] | None], _SnapshotProbeScope
+        ] = {}
         self._staged_rows: dict[tuple[str, str, str], Any] = {}
         # Change timestamps and the snapshot boundary default to the *database* clock,
         # which is what makes two readers of one snapshot agree even across
@@ -454,11 +495,23 @@ class PgReportingLedgerStore:
         self._notifications_enabled = notifications
         self._period_close_sample: tuple[int, datetime | None, str, str, str, int] | None = None
 
-    def _bound_connection(self) -> Any | None:
+    def _transaction_binding(self, *, same_task: bool) -> _ReportingTransactionBinding | None:
         bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
-            return bound[2]
+        task = asyncio.current_task() if same_task else None
+        while bound is not None:
+            lifetime = bound.lifetime
+            if (
+                lifetime.active
+                and lifetime.pool is self._pool
+                and (not same_task or lifetime.task is task)
+            ):
+                return bound
+            bound = bound.parent
         return None
+
+    def _bound_connection(self) -> Any | None:
+        bound = self._transaction_binding(same_task=True)
+        return bound.lifetime.connection if bound is not None else None
 
     @asynccontextmanager
     async def _connection(self, *, timeout: float | None = None) -> AsyncIterator[Any]:
@@ -545,8 +598,7 @@ class PgReportingLedgerStore:
 
     def _standalone_producer_wait(self) -> bool:
         """A caller-bound transaction retains its own lock-wait policy."""
-        bound = _BOUND_CONNECTION.get()
-        return bound is None or bound[:2] != (self._pool, asyncio.current_task())
+        return self._bound_connection() is None
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[PgReportingLedgerStore]:
@@ -555,12 +607,29 @@ class PgReportingLedgerStore:
         Pool ownership remains with the adopter. Nested turns are savepoints;
         callers acquire accounts in canonical order when touching several.
         """
-        async with self._connection() as connection, connection.transaction():
-            token = _BOUND_CONNECTION.set((self._pool, asyncio.current_task(), connection))
-            try:
-                yield self
-            finally:
-                _BOUND_CONNECTION.reset(token)
+        parent = _BOUND_CONNECTION.get()
+        shared = self._transaction_binding(same_task=True)
+        lifetime = (
+            shared.lifetime
+            if shared is not None
+            else _ReportingTransactionLifetime(self._pool, asyncio.current_task())
+        )
+        try:
+            async with self._connection() as connection:
+                lifetime.connection = connection
+                binding = _ReportingTransactionBinding(lifetime, parent)
+                async with connection.transaction():
+                    token = _BOUND_CONNECTION.set(binding)
+                    try:
+                        yield self
+                    finally:
+                        _BOUND_CONNECTION.reset(token)
+        finally:
+            if shared is None:
+                lifetime.active = False
+                lifetime.pool = None
+                lifetime.connection = None
+                lifetime.task = None
 
     async def plan_consumer_statuses(
         self,
@@ -768,6 +837,7 @@ class PgReportingLedgerStore:
     def maintenance_operations(self) -> tuple[tuple[str, Callable[[], Awaitable[Any]]], ...]:
         """Retention passes for the features this store opted into, in run order."""
         operations: list[tuple[str, Callable[[], Awaitable[Any]]]] = []
+        operations.append(("status_walk_pruning", self.prune_expired_status_walks))
         if self._row_storage is not None:
             operations.append(("intent_sweep", lambda: self.sweep_row_write_intents(limit=100)))
             # Frees row bytes of periods past retention even while their records stay
@@ -787,6 +857,79 @@ class PgReportingLedgerStore:
 
         assert self._orphan_collection is not None
         return await run_orphan_collection_pass(self, self._orphan_collection, self._orphan_state)
+
+    async def prune_expired_status_walks(
+        self,
+        *,
+        limit: int = _STATUS_WALK_PRUNE_LIMIT,
+        stopping: Callable[[], bool] | None = None,
+    ) -> _StatusWalkRetention:
+        if not 1 <= limit <= _STATUS_WALK_PRUNE_LIMIT:
+            raise ValueError(
+                f"status walk prune limit must be from 1 to {_STATUS_WALK_PRUNE_LIMIT}"
+            )
+        if self._transaction_binding(same_task=False) is not None:
+            raise RuntimeError("status-walk pruning cannot run inside a reporting transaction")
+        result = _StatusWalkRetention()
+        try:
+            await asyncio.wait_for(
+                self._prune_expired_status_walks(limit=limit, stopping=stopping, result=result),
+                timeout=_STATUS_WALK_PRUNE_PASS_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            result.time_limited = 1
+        return result
+
+    async def _prune_expired_status_walks(
+        self, *, limit: int, stopping: Callable[[], bool] | None, result: _StatusWalkRetention
+    ) -> None:
+        async with self._status_connection(bulk=True) as connection:
+            async with connection.transaction():
+                await self._status_walk_prune_timeouts(connection)
+                ready = await self._status_walks_ready(connection)
+            if not ready:
+                return
+            while result.swept < limit:
+                if stopping is not None and stopping():
+                    break
+                batch = min(_STATUS_WALK_PRUNE_BATCH, limit - result.swept)
+                async with connection.transaction():
+                    await self._status_walk_prune_timeouts(connection)
+                    rows = await (
+                        await connection.execute(
+                            "WITH expired AS ("
+                            " SELECT walk_id FROM reporting_status_walks"
+                            " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
+                            " FOR UPDATE SKIP LOCKED LIMIT %s"
+                            ") DELETE FROM reporting_status_walks w USING expired e"
+                            " WHERE w.walk_id = e.walk_id RETURNING w.walk_id",
+                            (batch,),
+                        )
+                    ).fetchall()
+                result.swept += len(rows)
+                if len(rows) < batch:
+                    break
+            if result.swept == limit:
+                async with connection.transaction():
+                    await self._status_walk_prune_timeouts(connection)
+                    row = await (
+                        await connection.execute(
+                            "SELECT EXISTS(SELECT 1 FROM reporting_status_walks"
+                            " WHERE expires_at <= now())"
+                        )
+                    ).fetchone()
+                result.row_limited = int(row is not None and row[0])
+
+    @staticmethod
+    async def _status_walk_prune_timeouts(connection: Any) -> None:
+        await connection.execute(
+            "SELECT set_config('lock_timeout', %s, true),"
+            " set_config('statement_timeout', %s, true)",
+            (
+                f"{_STATUS_WALK_PRUNE_LOCK_TIMEOUT_MS}ms",
+                f"{_STATUS_WALK_PRUNE_STATEMENT_TIMEOUT_MS}ms",
+            ),
+        )
 
     @asynccontextmanager
     async def source_publication(
@@ -3871,11 +4014,11 @@ class PgReportingLedgerStore:
 
         from adcp_reporting_storage.ledger.status_snapshot import read_exact_revision_on
 
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        bound = self._bound_connection()
+        if bound is not None:
             return await read_exact_revision_on(
                 self,
-                bound[2],
+                bound,
                 caller=caller,
                 reporting_revision_id=reporting_revision_id,
                 period_close_grace=period_close_grace,
@@ -3907,11 +4050,11 @@ class PgReportingLedgerStore:
         )
 
         principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        bound = self._bound_connection()
+        if bound is not None:
             # The adopter's transaction owns the boundary, rollback and retry.
             return private_snapshot(
-                await project_snapshot_on(self, bound[2], account_id=caller.account_id), principal
+                await project_snapshot_on(self, bound, account_id=caller.account_id), principal
             )
         try:
             # A status read needs one consistent boundary, not exclusivity: read
@@ -3939,7 +4082,6 @@ class PgReportingLedgerStore:
         return private_snapshot(settled, principal)
 
     async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
-        """Persist a projected periods walk and retire one unlocked expired walk."""
         from adcp.reporting.ledger.status_snapshot import (
             _STATUS_PAGE_TIMING,
             _finish_status_page_timing,
@@ -3982,14 +4124,6 @@ class PgReportingLedgerStore:
                         "REPORTING_STATUS_UNAVAILABLE", "status walk storage is unavailable"
                     )
                 return
-            await connection.execute(
-                "WITH expired AS ("
-                " SELECT walk_id FROM reporting_status_walks"
-                " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
-                " FOR UPDATE SKIP LOCKED LIMIT 1"
-                ") DELETE FROM reporting_status_walks w USING expired e"
-                " WHERE w.walk_id = e.walk_id"
-            )
             await connection.execute(
                 "INSERT INTO reporting_status_walks"
                 " (walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
@@ -4917,7 +5051,7 @@ class PgReportingLedgerStore:
         if lease is None:
             return
         if (
-            lease.pool is not self._pool
+            lease.pool() is not self._pool
             or lease.generation_key != obligation.generation_key
             or lease.period_start != _utc(obligation.period.start)
             or lease.period_end != _utc(obligation.period.end)
@@ -4965,7 +5099,7 @@ class PgReportingLedgerStore:
             yield False
             return
         lease = _PeriodLease(
-            self._pool,
+            ref(self._pool),
             lease_key,
             token,
             configuration.generation_key,

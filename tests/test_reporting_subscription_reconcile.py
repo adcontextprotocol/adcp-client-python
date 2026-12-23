@@ -13,6 +13,8 @@ import pytest
 from adcp.reporting import PrincipalRef
 from adcp.reporting.subscriptions import diff_coverage_traces
 from adcp.reporting.subscriptions.facade import ReportingClient
+from adcp.types import GetReportingStatusRequest
+from adcp.types.core import TaskResult, TaskStatus
 from tests.reporting_inprocess import InProcessBuyer
 from tests.test_reporting_subscription_managed import (
     ACCOUNT,
@@ -414,3 +416,59 @@ async def test_a_read_that_ignores_cancellation_still_releases_the_run() -> None
     with pytest.raises(TimeoutError, match="transport"):
         await bounded.list_accounts({})
     await asyncio.wait_for(finished.wait(), 1)
+
+
+class _BuyerAcrossServerVersions(InProcessBuyer):
+    def __init__(self, platform, context) -> None:
+        super().__init__(platform, context)
+        self.mismatches = 1
+        self.cursors: list[str | None] = []
+
+    async def get_reporting_status(self, request):
+        params = request.model_dump(mode="json", exclude_none=True)
+        if params["view"] != "periods":
+            return await super().get_reporting_status(request)
+        cursor = params.get("pagination", {}).get("cursor")
+        self.cursors.append(cursor)
+        if cursor and self.mismatches:
+            self.mismatches -= 1
+            return TaskResult(
+                status=TaskStatus.FAILED,
+                success=False,
+                error="restart the walk",
+                adcp_error={"code": "CURSOR_SNAPSHOT_MISMATCH", "message": "restart the walk"},
+            )
+        params["pagination"] = {**params.get("pagination", {}), "max_results": 1}
+        return await super().get_reporting_status(GetReportingStatusRequest.model_validate(params))
+
+
+async def test_the_synchronous_cli_restarts_a_walk_that_crosses_server_versions(
+    monkeypatch, capsys
+) -> None:
+    import asyncio
+    import json
+
+    from adcp.reporting import cli
+
+    world = await _delivered_world()
+    buyer = _BuyerAcrossServerVersions(world.platform, _ctx)
+
+    class Agent:
+        def __init__(self) -> None:
+            self.reporting = ReportingClient(buyer)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return None
+
+    monkeypatch.setattr(cli, "_agent_client", lambda identifier: Agent())
+    loop = asyncio.get_running_loop()
+    code = await loop.run_in_executor(None, cli.main, ["reconcile", "--agent", "seller", "--json"])
+    assert code == 0
+    document = json.loads(capsys.readouterr().out)
+    assert buyer.mismatches == 0
+    assert "SUBSCRIPTION_LEDGER_UNAVAILABLE" not in [item["code"] for item in document["issues"]]
+    assert document["summary"]["delivered"] == 2
+    assert buyer.cursors.count(None) == 2

@@ -337,6 +337,7 @@ def built_distribution(tmp_path_factory, request):
     )
     sources.extend(p for p in (ROOT / "schemas/cache").rglob("*.json"))
     sources.extend(p for p in (ROOT / "schemas/releases").rglob("*.json"))
+    sources.append(ROOT / "schemas/beta6-shipped-files.txt")
     sources.extend(storage_sources())
     digest = hashlib.sha256()
     for item in sorted(sources):
@@ -376,6 +377,8 @@ def built_distribution(tmp_path_factory, request):
         shutil.copytree(
             ROOT / "schemas" / "cache" / version, project / "schemas" / "cache" / version
         )
+    shutil.copytree(ROOT / "schemas/cache/3.2.0-beta.6", project / "schemas/cache/3.2.0-beta.6")
+    shutil.copy2(ROOT / "schemas/beta6-shipped-files.txt", project / "schemas")
     if (ROOT / "schemas/releases").is_dir():
         shutil.copytree(ROOT / "schemas/releases", project / "schemas/releases")
     dist = path / "dist"

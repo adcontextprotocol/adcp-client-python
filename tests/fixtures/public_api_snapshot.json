@@ -9141,6 +9141,7 @@
       "ReportingRowQuarantineReason": "union[value:'BINDING_MISMATCH',value:'ROWS_NOT_PORTABLE',value:'ROW_SEQUENCE_INVALID']",
       "ReportingRowStorageOptionsV1": "adcp_reporting_storage.ledger.row_storage",
       "ReportingRowStorageV1": "adcp_reporting_storage.ledger.row_storage",
+      "ReportingSnapshotStallV1": "adcp_reporting_storage.ledger.change_feed",
       "ReportingUpgradeNotContractedError": "adcp_reporting_storage.migrations",
       "STORAGE_CONTRACT": "value:6",
       "assert_gcs_reporting_row_bucket_policy_v1": "adcp_reporting_storage.ledger.row_storage_gcs",

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import os
 import time
+import weakref
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from threading import Event
 from typing import Any
@@ -23,6 +26,7 @@ from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, Reporting
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service import ReliableReportingService
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
+from tests.conformance.reporting._production_support import production_harness
 from tests.test_reliable_reporting_service import _account_context
 from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
 
@@ -34,6 +38,8 @@ if not os.environ.get("ADCP_PG_TEST_URL"):
 from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E402
 from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_rows_on  # noqa: E402
 from adcp_reporting_storage.migrations import migrate  # noqa: E402
+from adcp_reporting_storage.service import postgres_reliable_reporting_service  # noqa: E402
+from psycopg.errors import LockNotAvailable  # noqa: E402
 
 NOW = datetime(2026, 9, 30, tzinfo=timezone.utc)
 
@@ -128,9 +134,9 @@ async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transf
                     (kind, prefix, start),
                 )
             _, raw = await read_snapshot_rows_on(connection, account_id=CALLER.account_id)
-        assert isinstance(raw["statuses"], str)
+        assert isinstance(raw["statuses"], list)
         assert isinstance(raw["changes"], str)
-        assert len(json.loads(raw["statuses"])) == 3333
+        assert len(raw["statuses"]) == 3333
         assert len(json.loads(raw["changes"])) == 9999
 
         handler = ReportingStatusHandler(postgres, consumer_status_enabled=True)
@@ -410,6 +416,7 @@ async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
                 postgres.save_status_walk(_empty_walk("walk_other"), ttl=timedelta(minutes=1)),
                 timeout=1,
             )
+            assert (await postgres.prune_expired_status_walks(limit=1)).swept == 0
             async with pool.connection() as observer:
                 assert await (
                     await observer.execute(
@@ -423,7 +430,666 @@ async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
                 await observer.execute(
                     "SELECT count(*) FROM reporting_status_walks" " WHERE walk_id = 'walk_active'"
                 )
+            ).fetchone() == (1,)
+        assert (await postgres.prune_expired_status_walks(limit=1)).swept == 1
+        async with pool.connection() as observer:
+            assert await (
+                await observer.execute(
+                    "SELECT count(*) FROM reporting_status_walks" " WHERE walk_id = 'walk_active'"
+                )
             ).fetchone() == (0,)
+
+
+async def test_expiry_pruning_is_bounded_and_resumable() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        for ordinal in range(3):
+            await postgres.save_status_walk(
+                _empty_walk(f"walk_{ordinal}"), ttl=timedelta(minutes=1)
+            )
+        async with pool.connection() as connection:
+            await connection.execute(
+                "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
+            )
+        first = await postgres.prune_expired_status_walks(limit=2)
+        second = await postgres.prune_expired_status_walks(limit=2)
+        third = await postgres.prune_expired_status_walks(limit=2)
+        assert (first.swept, first.row_limited, first.time_limited) == (2, 1, 0)
+        assert (second.swept, second.row_limited, second.time_limited) == (1, 0, 0)
+        assert (third.swept, third.row_limited, third.time_limited) == (0, 0, 0)
+
+
+async def _retention_walk_count(pool: Any) -> int:
+    async with pool.connection() as connection:
+        row = await (
+            await connection.execute(
+                "SELECT count(*) FROM reporting_status_walks"
+                " WHERE walk_id LIKE 'rplw2_retention_%'"
+            )
+        ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+async def _wait_for_retention_walks(pool: Any, expected: int) -> None:
+    deadline = asyncio.get_running_loop().time() + 30
+    while asyncio.get_running_loop().time() < deadline:
+        count = await _retention_walk_count(pool)
+        if count == expected:
+            return
+        await asyncio.sleep(0.02)
+    assert count == expected
+
+
+async def _seed_retention_walks(store: Any, pool: Any, count: int) -> None:
+    walk_id = "rplw2_retention_seed"
+    walk = replace(
+        _walk_with_record_count(walk_id, 1),
+        filters={"walk_format": 2},
+        records=(ReportingStatusWalkRecord(0, "obligation", {"input": "{}"}, 0),),
+    )
+    await store.save_status_walk(walk, ttl=timedelta(minutes=1))
+    async with pool.connection() as connection, connection.transaction():
+        await connection.execute(
+            "INSERT INTO reporting_status_walks"
+            " (walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
+            " lower_sequence, ledger_as_of, filters, header, total_count, expires_at)"
+            " SELECT 'rplw2_retention_' || n, account_id, consumer_id, snapshot_id,"
+            " source_sequence, lower_sequence, ledger_as_of, filters, header, total_count,"
+            " now() - interval '1 second'"
+            " FROM reporting_status_walks, generate_series(1, %s) n WHERE walk_id = %s",
+            (count - 1, walk_id),
+        )
+        await connection.execute(
+            "INSERT INTO reporting_status_walk_pages (walk_id, ordinal, payload)"
+            " SELECT 'rplw2_retention_' || n, p.ordinal, p.payload"
+            " FROM generate_series(1, %s) n CROSS JOIN reporting_status_walk_pages p"
+            " WHERE p.walk_id = %s",
+            (count - 1, walk_id),
+        )
+        await connection.execute(
+            "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
+            " WHERE walk_id = %s",
+            (walk_id,),
+        )
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+async def test_pruning_commits_each_batch_before_a_later_failure(autocommit: bool) -> None:
+    async with isolated_reporting_pool(autocommit=autocommit) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 21)
+        original_connection = store._status_connection
+        observed: list[int] = []
+        batches = 0
+
+        class FailingConnection:
+            def __init__(self, connection: Any) -> None:
+                self.connection = connection
+
+            def transaction(self) -> Any:
+                return self.connection.transaction()
+
+            async def execute(self, query: str, params: Any = None) -> Any:
+                nonlocal batches
+                if "WITH expired AS" in query:
+                    batches += 1
+                    if batches == 2:
+                        observed.append(await _retention_walk_count(pool))
+                        raise RuntimeError("second batch failed")
+                return await self.connection.execute(query, params)
+
+        @asynccontextmanager
+        async def failing_connection(*, bulk: bool = False) -> AsyncIterator[Any]:
+            async with original_connection(bulk=bulk) as connection:
+                yield FailingConnection(connection)
+
+        store._status_connection = failing_connection  # type: ignore[method-assign]
+        with pytest.raises(RuntimeError, match="second batch failed"):
+            await store.prune_expired_status_walks(limit=21)
+        assert observed == [1]
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_pruning_stops_between_batches() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 21)
+        checks = 0
+
+        def stopping() -> bool:
+            nonlocal checks
+            checks += 1
+            return checks > 1
+
+        result = await store.prune_expired_status_walks(limit=21, stopping=stopping)
+        assert result.swept == 20
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_pruning_does_not_commit_caller_transaction() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        async with pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT expires_at FROM reporting_status_walks WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+            ).fetchone()
+        assert row is not None
+        original_expiry = row[0]
+        with pytest.raises(RuntimeError, match="roll back caller"):
+            async with store.transaction():
+                bound = store._bound_connection()
+                assert bound is not None
+                await bound.execute(
+                    "UPDATE reporting_status_walks SET expires_at = now() + interval '1 hour'"
+                    " WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+                with pytest.raises(
+                    RuntimeError, match="status-walk pruning.*reporting transaction"
+                ):
+                    await store.prune_expired_status_walks(limit=1)
+                raise RuntimeError("roll back caller")
+        async with pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT expires_at FROM reporting_status_walks WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+            ).fetchone()
+        assert row is not None
+        assert row[0] == original_expiry
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+async def test_pruning_refuses_caller_transaction_without_changing_timeouts(
+    autocommit: bool,
+) -> None:
+    async with isolated_reporting_pool(autocommit=autocommit, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        async with store.transaction():
+            connection = store._bound_connection()
+            assert connection is not None
+            before = await (
+                await connection.execute(
+                    "SELECT current_setting('statement_timeout'), current_setting('lock_timeout')"
+                )
+            ).fetchone()
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await asyncio.wait_for(store.prune_expired_status_walks(limit=1), timeout=1)
+            after = await (
+                await connection.execute(
+                    "SELECT current_setting('statement_timeout'), current_setting('lock_timeout')"
+                )
+            ).fetchone()
+            assert after == before
+            await connection.execute("SELECT pg_sleep(3.2)")
+
+
+@pytest.mark.parametrize("ending", ["commit", "rollback", "cancel"])
+async def test_inherited_pruning_binding_ends_with_outer_transaction(ending: str) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        refused = asyncio.Event()
+        released = asyncio.Event()
+        child_task: asyncio.Task[int] | None = None
+
+        async def inherited_prune() -> int:
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            refused.set()
+            await released.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async def owner() -> None:
+            nonlocal child_task
+            async with store.transaction():
+                child_task = asyncio.create_task(inherited_prune())
+                await refused.wait()
+                if ending == "rollback":
+                    raise RuntimeError("roll back owner")
+                if ending == "cancel":
+                    await asyncio.Event().wait()
+
+        if ending == "rollback":
+            with pytest.raises(RuntimeError, match="roll back owner"):
+                await owner()
+        elif ending == "cancel":
+            owner_task = asyncio.create_task(owner())
+            await refused.wait()
+            owner_task.cancel()
+            (outcome,) = await asyncio.gather(owner_task, return_exceptions=True)
+            assert isinstance(outcome, asyncio.CancelledError)
+        else:
+            await owner()
+        assert child_task is not None
+        released.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+        assert await _retention_walk_count(pool) == 0
+
+
+async def test_nested_transaction_keeps_inherited_binding_active_until_outer_exit() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        first_refusal = asyncio.Event()
+        second_refusal = asyncio.Event()
+        inner_ended = asyncio.Event()
+        outer_ended = asyncio.Event()
+
+        async def inherited_prune() -> int:
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            first_refusal.set()
+            await inner_ended.wait()
+            with pytest.raises(RuntimeError, match="status-walk pruning.*reporting transaction"):
+                await store.prune_expired_status_walks(limit=1)
+            second_refusal.set()
+            await outer_ended.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async with store.transaction():
+            async with store.transaction():
+                child_task = asyncio.create_task(inherited_prune())
+                await first_refusal.wait()
+            inner_ended.set()
+            await second_refusal.wait()
+        outer_ended.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+
+
+@pytest.mark.parametrize("max_size", [1, 2])
+async def test_cross_pool_child_pruning_finds_active_outer_transaction(max_size: int) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=max_size) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            await migrate(outer_pool)
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+            await _seed_retention_walks(outer, outer_pool, 1)
+            inner_ended = asyncio.Event()
+            outer_ended = asyncio.Event()
+            first_result: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+
+            async def inherited_prune() -> int:
+                await inner_ended.wait()
+                try:
+                    await asyncio.wait_for(outer.prune_expired_status_walks(limit=1), timeout=0.5)
+                except RuntimeError:
+                    first_result.set_result("refused")
+                except asyncio.TimeoutError:
+                    first_result.set_result("blocked")
+                else:
+                    first_result.set_result("pruned")
+                await outer_ended.wait()
+                return (await outer.prune_expired_status_walks(limit=1)).swept
+
+            async with outer.transaction():
+                async with inner.transaction():
+                    child_task = asyncio.create_task(inherited_prune())
+                inner_ended.set()
+                first = await asyncio.wait_for(first_result, timeout=2)
+            outer_ended.set()
+            second = await asyncio.wait_for(child_task, timeout=5)
+            assert first == "refused"
+            assert second == 1
+
+
+@pytest.mark.parametrize("max_size", [1, 2])
+async def test_cross_pool_direct_pruning_finds_active_outer_transaction(max_size: int) -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=max_size) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            await migrate(outer_pool)
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+            await _seed_retention_walks(outer, outer_pool, 1)
+            async with outer.transaction():
+                async with inner.transaction():
+                    try:
+                        await asyncio.wait_for(
+                            outer.prune_expired_status_walks(limit=1), timeout=0.5
+                        )
+                    except RuntimeError:
+                        first = "refused"
+                    except asyncio.TimeoutError:
+                        first = "blocked"
+                    else:
+                        first = "pruned"
+            assert first == "refused"
+            assert await _retention_walk_count(outer_pool) == 1
+            assert (await outer.prune_expired_status_walks(limit=1)).swept == 1
+
+
+async def test_interleaved_pool_savepoint_keeps_both_transactions_bound() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as outer_pool:
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as inner_pool:
+            outer = PgReportingLedgerStore(pool=outer_pool)
+            inner = PgReportingLedgerStore(pool=inner_pool)
+
+            async def interleaved() -> None:
+                async with outer.transaction():
+                    connection = outer._bound_connection()
+                    async with inner.transaction():
+                        assert outer._bound_connection() is connection
+                        async with outer.transaction():
+                            assert outer._bound_connection() is connection
+                            with pytest.raises(
+                                RuntimeError, match="status-walk pruning.*reporting transaction"
+                            ):
+                                await inner.prune_expired_status_walks(limit=1)
+                        with pytest.raises(
+                            RuntimeError, match="status-walk pruning.*reporting transaction"
+                        ):
+                            await outer.prune_expired_status_walks(limit=1)
+
+            await asyncio.wait_for(interleaved(), timeout=2)
+
+
+async def test_inherited_binding_releases_closed_resources_while_child_is_running() -> None:
+    async def create_child() -> tuple[
+        asyncio.Task[None],
+        asyncio.Event,
+        weakref.ReferenceType[Any],
+        weakref.ReferenceType[Any],
+        weakref.ReferenceType[Any],
+    ]:
+        released = asyncio.Event()
+
+        async def child() -> None:
+            await released.wait()
+
+        async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+            store = PgReportingLedgerStore(pool=pool)
+            pool_ref = weakref.ref(pool)
+
+            async def owner() -> (
+                tuple[asyncio.Task[None], weakref.ReferenceType[Any], weakref.ReferenceType[Any]]
+            ):
+                async with store.transaction():
+                    connection = store._bound_connection()
+                    assert connection is not None
+                    task = asyncio.current_task()
+                    assert task is not None
+                    return asyncio.create_task(child()), weakref.ref(connection), weakref.ref(task)
+
+            owner_task = asyncio.create_task(owner())
+            inherited, connection_ref, owner_ref = await owner_task
+            del owner_task
+        return inherited, released, pool_ref, connection_ref, owner_ref
+
+    inherited, released, pool_ref, connection_ref, owner_ref = await create_child()
+    try:
+        gc.collect()
+        assert not inherited.done()
+        assert pool_ref() is None
+        assert connection_ref() is None
+        assert owner_ref() is None
+    finally:
+        released.set()
+        await inherited
+
+
+@pytest.mark.parametrize("ending", ["commit", "rollback"])
+async def test_inherited_pruning_binding_ends_after_exit_cancellation(
+    ending: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from psycopg import AsyncConnection
+    from psycopg.transaction import AsyncTransaction
+
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        target_connection: list[Any] = [None]
+        released = asyncio.Event()
+        owner_pid: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+        child_task: asyncio.Task[int] | None = None
+        command_name = f"_get_{ending}_commands"
+        original_commands = getattr(AsyncTransaction, command_name)
+
+        def delayed_commands(transaction: Any) -> Any:
+            if transaction._conn is target_connection[0]:
+                yield b"SELECT pg_sleep(10)"
+            yield from original_commands(transaction)
+
+        monkeypatch.setattr(AsyncTransaction, command_name, delayed_commands)
+
+        async def inherited_prune() -> int:
+            await released.wait()
+            return (await store.prune_expired_status_walks(limit=1)).swept
+
+        async def owner() -> None:
+            nonlocal child_task
+            async with store.transaction():
+                connection = store._bound_connection()
+                target_connection[0] = connection
+                row = await (await connection.execute("SELECT pg_backend_pid()")).fetchone()
+                assert row is not None
+                child_task = asyncio.create_task(inherited_prune())
+                owner_pid.set_result(int(row[0]))
+                if ending == "rollback":
+                    raise RuntimeError("roll back owner")
+
+        owner_task = asyncio.create_task(owner())
+        pid = await asyncio.wait_for(owner_pid, timeout=5)
+        async with await AsyncConnection.connect(
+            os.environ["ADCP_PG_TEST_URL"], autocommit=True
+        ) as observer:
+
+            async def wait_for_exit_sql() -> None:
+                while True:
+                    row = await (
+                        await observer.execute(
+                            "SELECT query FROM pg_stat_activity WHERE pid = %s", (pid,)
+                        )
+                    ).fetchone()
+                    if row is not None and "pg_sleep" in row[0]:
+                        return
+                    await asyncio.sleep(0.01)
+
+            await asyncio.wait_for(wait_for_exit_sql(), timeout=5)
+            owner_task.cancel()
+            (outcome,) = await asyncio.wait_for(
+                asyncio.gather(owner_task, return_exceptions=True), timeout=5
+            )
+            assert isinstance(outcome, asyncio.CancelledError)
+        target_connection[0] = None
+        assert child_task is not None
+        released.set()
+        assert await asyncio.wait_for(child_task, timeout=5) == 1
+
+
+async def test_ordinary_worker_inherits_ended_transaction_binding() -> None:
+    async with isolated_reporting_pool(autocommit=False, max_size=1) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            worker_interval=timedelta(seconds=1),
+            maintenance_seconds=0.05,
+        )
+        try:
+            async with store.transaction():
+                start_task = asyncio.create_task(service.start())
+            await asyncio.wait_for(start_task, timeout=10)
+            await asyncio.wait_for(_wait_for_retention_walks(pool, 0), timeout=5)
+            assert "status_walk_pruning" in service.maintenance_report
+        finally:
+            await service.close()
+
+
+async def test_pruning_reports_pass_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        monkeypatch.setattr(
+            "adcp_reporting_storage.ledger.pg._STATUS_WALK_PRUNE_PASS_SECONDS", 0.05
+        )
+        async with pool.connection() as holder, holder.transaction():
+            await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+            result = await store.prune_expired_status_walks(limit=1)
+            assert (result.swept, result.row_limited, result.time_limited) == (0, 0, 1)
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_pruning_ends_promptly_behind_a_table_lock() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        task: asyncio.Task[Any] | None = None
+        try:
+            async with pool.connection() as holder, holder.transaction():
+                await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+                task = asyncio.create_task(store.prune_expired_status_walks(limit=1))
+                with pytest.raises(LockNotAvailable):
+                    await asyncio.wait_for(asyncio.shield(task), timeout=2)
+                assert task.done()
+        finally:
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_production_shutdown_does_not_wait_for_blocked_pruning(tmp_path: Any) -> None:
+    async with production_harness(
+        "postgres", tmp_path / "blocked-retention.sqlite", poll_seconds=0.05, count=1
+    ) as h:
+        await migrate(h.pool)
+        await _seed_retention_walks(h.store, h.pool, 1)
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original_prune = h.store.prune_expired_status_walks
+
+        async def observed_prune(**kwargs: Any) -> Any:
+            entered.set()
+            await release.wait()
+            return await original_prune(**kwargs)
+
+        h.store.prune_expired_status_walks = observed_prune  # type: ignore[method-assign]
+        h.production.maintenance_seconds = 0.05
+        h.production._next_maintenance = 0.0
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        async with h.pool.connection() as holder, holder.transaction():
+            await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+            release.set()
+            await asyncio.wait_for(h.production.aclose(), timeout=2)
+
+
+@pytest.mark.parametrize("construction", ["direct", "factory"])
+async def test_ordinary_worker_prunes_expired_walks(construction: str) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        service = (
+            postgres_reliable_reporting_service(
+                pool=pool,
+                account_context=_account_context,
+                worker_interval=timedelta(seconds=1),
+                maintenance_seconds=0.05,
+            )
+            if construction == "factory"
+            else ReliableReportingService(
+                store=PgReportingLedgerStore(pool=pool, clock=lambda: NOW),
+                account_context=_account_context,
+                worker_interval=timedelta(seconds=1),
+                maintenance_seconds=0.05,
+            )
+        )
+        store = service.store
+        await _seed_retention_walks(store, pool, 3)
+        try:
+            await service.start()
+            await _wait_for_retention_walks(pool, 0)
+            assert "status_walk_pruning" in service.maintenance_report
+            assert "row_limited" in service.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in service.maintenance_report["status_walk_pruning"]
+            async with pool.connection() as connection:
+                row = await (
+                    await connection.execute("SELECT count(*) FROM reporting_status_walk_pages")
+                ).fetchone()
+            assert row == (0,)
+        finally:
+            await service.close()
+
+
+async def test_ordinary_and_production_workers_prune_backlog_while_reading(tmp_path: Any) -> None:
+    async with production_harness(
+        "postgres", tmp_path / "retention.sqlite", poll_seconds=0.05, count=1
+    ) as h:
+        store = h.store
+        pool = h.pool
+        await migrate(pool)
+        await _seed_retention_walks(store, pool, 2_001)
+        ordinary = ReliableReportingService(
+            store=PgReportingLedgerStore(pool=pool),
+            account_context=_account_context,
+            worker_interval=timedelta(seconds=1),
+            maintenance_seconds=1.0,
+        )
+        h.production.maintenance_seconds = 1.0
+        h.production._next_maintenance = 0.0
+        caller = ReportingStatusCaller(h.item.config.account_id, h.item.config.consumer_id)
+        handler = ReportingStatusHandler(store, page_size=1)
+        try:
+            async with pool.connection() as reader, reader.transaction():
+                await reader.execute(
+                    "SELECT walk_id FROM reporting_status_walks"
+                    " WHERE walk_id = 'rplw2_retention_seed' FOR SHARE"
+                )
+                await ordinary.start()
+                assert h.production._task is not None and not h.production._task.done()
+                assert await _retention_walk_count(pool) > 1
+                pages_read = 0
+                while await _retention_walk_count(pool) > 1 and pages_read < 10:
+                    page = await asyncio.wait_for(
+                        handler.handle({"view": "periods"}, caller=caller), timeout=10
+                    )
+                    assert page["status"] == "completed"
+                    pages_read += 1
+                assert pages_read > 0
+                await _wait_for_retention_walks(pool, 1)
+                async with pool.connection() as connection:
+                    row = await (
+                        await connection.execute(
+                            "SELECT count(*) FROM reporting_status_walk_pages"
+                            " WHERE walk_id = 'rplw2_retention_seed'"
+                        )
+                    ).fetchone()
+                assert row == (1,)
+            await _wait_for_retention_walks(pool, 0)
+            assert "status_walk_pruning" in ordinary.maintenance_report
+            assert "status_walk_pruning" in h.production.maintenance_report
+            assert "row_limited" in ordinary.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in ordinary.maintenance_report["status_walk_pruning"]
+            assert "row_limited" in h.production.maintenance_report["status_walk_pruning"]
+            assert "time_limited" in h.production.maintenance_report["status_walk_pruning"]
+            async with pool.connection() as connection:
+                row = await (
+                    await connection.execute(
+                        "SELECT count(*) FROM reporting_status_walk_pages"
+                        " WHERE walk_id LIKE 'rplw2_retention_%'"
+                    )
+                ).fetchone()
+            assert row == (0,)
+        finally:
+            await ordinary.close()
 
 
 async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger() -> None:
@@ -731,14 +1397,14 @@ async def test_status_snapshot_releases_its_connection_before_decode(
         postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
         started = Event()
         release = Event()
-        original = status_snapshot._snapshot_from_text_rows
+        original = status_snapshot._snapshot_from_rows
 
         def held_decode(*args: Any) -> Any:
             started.set()
             assert release.wait(5)
             return original(*args)
 
-        monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", held_decode)
+        monkeypatch.setattr(status_snapshot, "_snapshot_from_rows", held_decode)
         read = asyncio.create_task(postgres.read_status_snapshot(caller=CALLER))
         try:
             assert await asyncio.wait_for(asyncio.to_thread(started.wait, 2), 3)
