@@ -7,6 +7,7 @@ from pathlib import Path
 
 from setuptools import setup
 from setuptools.command.build_py import build_py as _build_py
+from setuptools.command.sdist import sdist as _sdist
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parent
 _PINNED_ADCP_VERSION = (_REPOSITORY_ROOT / "src" / "adcp" / "ADCP_VERSION").read_text().strip()
@@ -20,6 +21,12 @@ _CURRENT_SCHEMA_BUNDLE = (
 _BUNDLED_SCHEMA_VERSIONS = tuple(
     dict.fromkeys(("3.0", "3.1", "3.1.15", "3.2", _CURRENT_SCHEMA_BUNDLE))
 )
+_BETA6_BUNDLE = "3.2.0-beta.6"
+_BETA6_FILE_LIST = _REPOSITORY_ROOT / "schemas" / "beta6-shipped-files.txt"
+
+
+def _beta6_files() -> list[str]:
+    return _BETA6_FILE_LIST.read_text(encoding="utf-8").split()
 
 
 class BuildPy(_build_py):
@@ -46,6 +53,16 @@ class BuildPy(_build_py):
                 dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*.md", ".hashes.json"),
             )
+        for name in _beta6_files():
+            target = destination_root / _BETA6_BUNDLE / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source_root / _BETA6_BUNDLE / name, target)
 
 
-setup(cmdclass={"build_py": BuildPy})
+class SDist(_sdist):
+    def make_release_tree(self, base_dir: str, files: list[str]) -> None:
+        beta6 = [f"schemas/cache/{_BETA6_BUNDLE}/{name}" for name in _beta6_files()]
+        super().make_release_tree(base_dir, [*files, *beta6])
+
+
+setup(cmdclass={"build_py": BuildPy, "sdist": SDist})

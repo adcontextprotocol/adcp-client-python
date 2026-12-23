@@ -227,6 +227,15 @@ current = ListCreativesRequest32(
 )
 ```
 
+`adcp.types.v32` is pinned to 3.2-beta.6. Installed packages carry the beta.6
+schemas for these models and their versioned bases, for validating each beta.6
+task request and response, and for MCP `tools/list` on a server pinned to
+`3.2-beta.6`. They do not carry the whole beta.6 bundle. In an installed
+package, `adcp.validation.get_schema(..., version="3.2-beta.6")` returns the
+modular document, with external `$ref`s to other schema files instead of one
+flattened schema, except for `list_creative_formats` and the task get and list
+operations.
+
 These dict-shaped Pydantic models accept keyword construction, top-level
 attribute access, `model_dump()`, and `model_json_schema()`, materialize
 top-level schema defaults, and validate against the complete bundled
