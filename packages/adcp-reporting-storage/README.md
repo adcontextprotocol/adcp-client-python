@@ -53,8 +53,14 @@ when committed changes are waiting behind PostgreSQL's cluster-wide snapshot
 count and oldest change age, and the holder's transaction age and backend
 details when `pg_stat_activity` exposes them. The page's cursor stays at its
 safe position until the hold clears. A page reports `stalled_by_snapshot` only
-when its diagnostic confirms a withheld change. The diagnostic runs at most
-once per minute per store, so `None` does not by itself prove the feed is caught up.
+when its diagnostic confirms a withheld change. Each account or deployment
+scope and normalized kind set has a one-minute cooldown measured from probe
+completion, including failed probes. The store retains at most 64 probe slots.
+It reclaims slots only after their cooldown expires. When all slots are taken,
+a bounded FIFO of 64 distinct waiting scopes gets a five-second reservation
+when a slot opens. A scope not admitted to the full waitlist can try on its
+next poll. A skipped probe returns no cached stall state, so `None` does not
+by itself prove the feed is caught up.
 The count examines at most 1,000 changes. `withheld_count_at_least=True` means
 the reported count is a lower bound.
 
@@ -67,7 +73,8 @@ app role cannot see the holder's transaction start, the warning threshold uses
 the oldest withheld change age. A failed diagnostic preserves the page and
 emits the rate-limited `reporting_change_feed_snapshot_check_failed` warning.
 The whole probe has a 250 ms deadline, its statements have a 100 ms timeout,
-and an uncertain connection is discarded.
+and an uncertain connection is discarded. The diagnostic uses one read-only repeatable-read
+snapshot for xmin, existence, oldest age, and the bounded count.
 
 ## Install
 

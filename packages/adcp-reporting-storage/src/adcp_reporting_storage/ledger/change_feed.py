@@ -72,6 +72,10 @@ _CONSUMER_NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 _STALL_EVENT = "reporting_change_feed_snapshot_stalled"
 _STALL_CHECK_EVENT = "reporting_change_feed_snapshot_check_failed"
 _STALL_WARNING_INTERVAL_SECONDS = 60.0
+_STALL_PROBE_INTERVAL_SECONDS = 60.0
+_STALL_PROBE_SCOPE_LIMIT = 64
+_STALL_PROBE_WAITING_LIMIT = 64
+_STALL_PROBE_RESERVATION_SECONDS = 5.0
 _STALL_COUNT_LIMIT = 1_000
 _STALL_PROBE_DEADLINE_SECONDS = 0.25
 _STALL_PROBE_CLEANUP_SECONDS = 0.05
@@ -99,6 +103,45 @@ def _consume_probe_result(task: asyncio.Task[Any]) -> None:
 
 def _discard_probe_connection(connection: Any) -> None:
     connection.pgconn.finish()
+
+
+def _reserve_snapshot_probe(
+    store: PgReportingLedgerStore,
+    scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
+) -> bool:
+    slots = store._snapshot_stall_probe_scopes
+    waiting = store._snapshot_stall_probe_waiting
+    reservations = store._snapshot_stall_probe_reservations
+    now = time.monotonic()
+    expired = [key for key, ready_at in slots.items() if ready_at is not None and ready_at <= now]
+    for key in expired:
+        del slots[key]
+    expired_reservations = [key for key, ready_at in reservations.items() if ready_at <= now]
+    for key in expired_reservations:
+        del reservations[key]
+    while waiting and len(slots) + len(reservations) < _STALL_PROBE_SCOPE_LIMIT:
+        key = next(iter(waiting))
+        del waiting[key]
+        reservations[key] = now + _STALL_PROBE_RESERVATION_SECONDS
+    if scope in reservations:
+        del reservations[scope]
+        slots[scope] = None
+        return True
+    if scope in slots:
+        return False
+    if len(slots) + len(reservations) < _STALL_PROBE_SCOPE_LIMIT:
+        slots[scope] = None
+        return True
+    if scope not in waiting and len(waiting) < _STALL_PROBE_WAITING_LIMIT:
+        waiting[scope] = None
+    return False
+
+
+def _complete_snapshot_probe(
+    store: PgReportingLedgerStore,
+    scope: tuple[str | None, tuple[ReportingChangeKindV1, ...] | None],
+) -> None:
+    store._snapshot_stall_probe_scopes[scope] = time.monotonic() + _STALL_PROBE_INTERVAL_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -426,6 +469,7 @@ async def _probe_snapshot_stall(
     kinds: list[ReportingChangeKindV1] | None,
 ) -> ReportingSnapshotStallV1 | None:
     async with connection.transaction():
+        await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         await connection.execute("SET LOCAL statement_timeout = '100ms'")
         return await _snapshot_stall(
             connection,
@@ -566,21 +610,19 @@ async def changes_after(
             )
         page = ReportingChangesPageV1(records, next_cursor)
         stall = None
-        if (
-            len(rows) < limit
-            and time.monotonic() - store._last_snapshot_stall_probe_at
-            >= _STALL_WARNING_INTERVAL_SECONDS
-        ):
-            now = time.monotonic()
-            store._last_snapshot_stall_probe_at = now
+        probe_scope = (account_id, tuple(sorted(set(selected))) if selected else None)
+        if len(rows) < limit and _reserve_snapshot_probe(store, probe_scope):
             try:
-                stall = await _bounded_snapshot_stall(
-                    connection,
-                    account_id=account_id,
-                    position_xid=position_xid,
-                    position_seq=position_seq,
-                    kinds=selected,
-                )
+                try:
+                    stall = await _bounded_snapshot_stall(
+                        connection,
+                        account_id=account_id,
+                        position_xid=position_xid,
+                        position_seq=position_seq,
+                        kinds=selected,
+                    )
+                finally:
+                    _complete_snapshot_probe(store, probe_scope)
             except Exception:
                 now = time.monotonic()
                 if (
