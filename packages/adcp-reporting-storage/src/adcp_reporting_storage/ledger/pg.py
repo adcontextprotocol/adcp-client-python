@@ -90,6 +90,13 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 from uuid import uuid4
 from weakref import WeakValueDictionary
 
+
+@dataclass
+class _ConsumerStatusAdmission:
+    limit: int
+    permits: asyncio.Semaphore
+
+
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
 )
@@ -99,6 +106,7 @@ _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 _STATUS_CHECKOUT_SECONDS = 3.0
 _BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
+_INGEST_POOL_SLOTS: WeakValueDictionary[int, _ConsumerStatusAdmission] = WeakValueDictionary()
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -353,12 +361,32 @@ class PgReportingLedgerStore:
         producer_lock_timeout: timedelta = timedelta(
             milliseconds=_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS
         ),
+        consumer_status_ingest_limit: int | None = None,
+        consumer_status_admission_timeout: float = _STATUS_CHECKOUT_SECONDS,
     ) -> None:
         if not PG_AVAILABLE:
             raise ImportError(_INSTALL_HINT)
         # Fail at construction, naming the pair, rather than on the first read.
         require_adcp_contract()
         self._pool = pool
+        pool_size = getattr(pool, "max_size", 1)
+        ingest_limit = (
+            max(1, pool_size - 1)
+            if consumer_status_ingest_limit is None
+            else consumer_status_ingest_limit
+        )
+        if not 1 <= ingest_limit <= max(1, pool_size - 1):
+            raise ValueError("consumer_status_ingest_limit must leave a connection for reads")
+        if consumer_status_admission_timeout <= 0:
+            raise ValueError("consumer_status_admission_timeout must be positive")
+        registered = _INGEST_POOL_SLOTS.get(id(pool))
+        if registered is not None and registered.limit != ingest_limit:
+            raise ValueError("stores sharing a pool must use the same consumer_status_ingest_limit")
+        if registered is None:
+            registered = _ConsumerStatusAdmission(ingest_limit, asyncio.Semaphore(ingest_limit))
+            _INGEST_POOL_SLOTS[id(pool)] = registered
+        self._consumer_status_admission = registered
+        self._consumer_status_admission_timeout = consumer_status_admission_timeout
         if (
             not timedelta(0)
             < producer_lock_timeout
@@ -445,6 +473,32 @@ class PgReportingLedgerStore:
                 raise PoolTimeout("pool checkout budget exhausted")
             acquisition.result()
             yield remaining
+        finally:
+            if not acquisition.done():
+                acquisition.cancel()
+            elif not acquisition.cancelled() and acquisition.exception() is None:
+                slots.release()
+
+    @asynccontextmanager
+    async def consumer_status_admission(self) -> AsyncIterator[None]:
+        from psycopg_pool import PoolTimeout
+
+        slots = self._consumer_status_admission.permits
+        acquisition = asyncio.create_task(slots.acquire())
+        try:
+            try:
+                done, _ = await asyncio.wait(
+                    {acquisition}, timeout=self._consumer_status_admission_timeout
+                )
+                if not done:
+                    raise PoolTimeout("consumer status admission budget exhausted")
+                acquisition.result()
+            except PoolTimeout as error:
+                raise LedgerConflictError(
+                    "REPORTING_STATUS_UNAVAILABLE",
+                    "reporting status is temporarily unavailable; retry the request",
+                ) from error
+            yield
         finally:
             if not acquisition.done():
                 acquisition.cancel()

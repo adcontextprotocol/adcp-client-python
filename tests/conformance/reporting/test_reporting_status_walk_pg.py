@@ -641,6 +641,43 @@ async def test_bulk_status_cancellation_at_grant_returns_exactly_one_permit(
     slots.release()
 
 
+async def test_consumer_status_admission_is_shared_and_retryable() -> None:
+    pool = psycopg_pool.AsyncConnectionPool(min_size=0, max_size=2, open=False)
+    first = PgReportingLedgerStore(pool=pool, consumer_status_admission_timeout=0.05)
+    second = PgReportingLedgerStore(pool=pool, consumer_status_admission_timeout=0.05)
+    async with first.consumer_status_admission():
+        with pytest.raises(LedgerConflictError) as error:
+            async with second.consumer_status_admission():
+                pytest.fail("a second ingest entered the pool")
+        assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+    async with second.consumer_status_admission():
+        assert pool.get_stats().get("requests_num", 0) == 0
+
+
+async def test_consumer_status_admission_accepts_nonweakref_pool_double() -> None:
+    pool = object()
+    first = PgReportingLedgerStore(pool=pool)
+    second = PgReportingLedgerStore(pool=pool)
+    assert first._consumer_status_admission is second._consumer_status_admission
+    async with first.consumer_status_admission():
+        pass
+
+
+async def test_consumer_status_deadline_expires_while_waiting_for_admission() -> None:
+    from adcp.reporting.ledger import ConsumerStatusIngest
+
+    pool = psycopg_pool.AsyncConnectionPool(min_size=0, max_size=2, open=False)
+    store = PgReportingLedgerStore(pool=pool, consumer_status_admission_timeout=1)
+    async with store.consumer_status_admission():
+        result = await ConsumerStatusIngest(store, enabled=True, time_budget_seconds=0.05).handle(
+            {"statuses": [{"reporting_status_id": "queued"}]},
+            account_id="account",
+            consumer_id="buyer",
+        )
+    assert result["results"][0]["errors"][0]["code"] == "PROCESSING_DEADLINE_EXCEEDED"
+    assert pool.get_stats().get("requests_num", 0) == 0
+
+
 async def test_status_walk_save_shares_snapshot_slots_and_respects_shorter_pool_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
