@@ -377,6 +377,8 @@ class PgReportingLedgerStore:
         notifications: bool = False,
         row_storage: bool | ReportingRowStorageOptionsV1 | None = None,
         change_feed: bool = False,
+        change_feed_stall_threshold_seconds: float = 60.0,
+        change_feed_stall_metric: Callable[[str], None] | None = None,
         orphan_collection: ReportingOrphanCollectionOptionsV1 | None = None,
         producer_lock_timeout: timedelta = timedelta(
             milliseconds=_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS
@@ -443,6 +445,13 @@ class PgReportingLedgerStore:
         self._tombstones_known = False
         # Opt-in shared host change feed (adcp_reporting_changes), PostgreSQL 13+.
         self._change_feed = change_feed is True
+        if change_feed_stall_threshold_seconds < 0:
+            raise ValueError("change_feed_stall_threshold_seconds must be nonnegative")
+        self._change_feed_stall_threshold_seconds = change_feed_stall_threshold_seconds
+        self._change_feed_stall_metric = change_feed_stall_metric
+        self._last_change_feed_stall_warning = float("-inf")
+        self._change_feed_stall_xmin: str | None = None
+        self._change_feed_stall_first_seen = 0.0
         self._staged_rows: dict[tuple[str, str, str], Any] = {}
         # Change timestamps and the snapshot boundary default to the *database* clock,
         # which is what makes two readers of one snapshot agree even across

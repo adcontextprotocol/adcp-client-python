@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
 from typing import Any
 
 import pytest
@@ -302,6 +303,46 @@ def ids(page: Any) -> list[str]:
 async def committed(pool: Any, record_id: str, account: str = ACCOUNT) -> None:
     async with pool.connection() as connection:
         await connection.execute(INSERT_CHANGE, (account, record_id))
+
+
+async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_release(
+    caplog: Any,
+) -> None:
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool() as pool:
+        metrics: list[str] = []
+        store = PgReportingLedgerStore(
+            pool=pool,
+            change_feed=True,
+            change_feed_stall_threshold_seconds=0,
+            change_feed_stall_metric=metrics.append,
+        )
+        await store.create_schema()
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "a1", "acct_stall_a")
+            await committed(pool, "b1", "acct_stall_b")
+            for account in ("acct_stall_a", "acct_stall_b"):
+                page = await store.changes_after(account_id=account)
+                assert page.records == ()
+                assert page.stall is not None
+                assert page.stall.withheld_count == 1
+                assert page.stall.xmin_xid_age >= 1
+                assert page.stall.holding_transaction_age_seconds is not None
+            assert metrics == ["adcp_reporting_change_feed_snapshot_stall_total"]
+            warnings = [
+                record
+                for record in caplog.records
+                if record.message == "reporting_change_feed_snapshot_stall"
+            ]
+            assert len(warnings) == 1
+            assert warnings[0].withheld_count == 1
+        for account, expected in (("acct_stall_a", "a1"), ("acct_stall_b", "b1")):
+            page = await store.changes_after(account_id=account)
+            assert ids(page) == [expected]
+            assert page.stall is None
 
 
 async def insert_at(

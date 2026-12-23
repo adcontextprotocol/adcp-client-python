@@ -36,9 +36,11 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import logging
 import re
+import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
@@ -48,6 +50,7 @@ if TYPE_CHECKING:
 __all__ = [
     "REPORTING_CHANGES_DDL_PATH",
     "ReportingChangeCursorExpiredError",
+    "ReportingChangeFeedStall",
     "ReportingChangeKindV1",
     "ReportingChangeRecordV1",
     "ReportingChangesPageV1",
@@ -65,6 +68,9 @@ REPORTING_CHANGES_DDL_PATH = Path(__file__).with_name("reporting_changes.sql")
 ReportingChangeKindV1 = Literal["obligation", "revision", "adjustment", "retirement"]
 _KINDS = ("obligation", "revision", "adjustment", "retirement")
 _CONSUMER_NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+_STALL_METRIC = "adcp_reporting_change_feed_snapshot_stall_total"
+_STALL_WARNING_INTERVAL_SECONDS = 60.0
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +88,21 @@ class ReportingChangesPageV1:
     records: tuple[ReportingChangeRecordV1, ...]
     #: Pass back to resume. Always present; equal to the input when nothing new committed.
     cursor: str
+    stall: ReportingChangeFeedStall | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ReportingChangeFeedStall:
+    withheld_count: int
+    oldest_withheld_age_seconds: float
+    observed_stall_age_seconds: float
+    snapshot_xmin: str
+    current_xid: str
+    xmin_xid_age: int
+    holding_backend_xid: str | None
+    holding_backend_xmin: str | None
+    holding_transaction_started_at: str | None
+    holding_transaction_age_seconds: float | None
 
 
 class ReportingChangeCursorExpiredError(RuntimeError):
@@ -288,6 +309,70 @@ async def _legacy_account_cursor_xid(connection: Any, account_id: str, seq: str)
     return str(row[0])
 
 
+async def _snapshot_stall(
+    connection: Any,
+    *,
+    account_id: str | None,
+    position_xid: str,
+    position_seq: str,
+    kinds: list[ReportingChangeKindV1] | None,
+) -> ReportingChangeFeedStall | None:
+    from psycopg import sql
+
+    scope = sql.SQL("change.account_id = %s AND ") if account_id is not None else sql.SQL("")
+    params: tuple[Any, ...] = (account_id,) if account_id is not None else ()
+    row = await (
+        await connection.execute(
+            sql.SQL(
+                "SELECT count(*),"
+                " COALESCE(EXTRACT(EPOCH FROM clock_timestamp() - min(change.recorded_at)), 0),"
+                " pg_snapshot_xmin(pg_current_snapshot())::text, pg_current_xact_id()::text"
+                " FROM adcp_reporting_changes change"
+                " WHERE {}(change.xid, change.seq) > (%s::text::xid8, %s::bigint)"
+                " AND change.xid >= pg_snapshot_xmin(pg_current_snapshot())"
+                " AND (%s::text[] IS NULL OR change.record_kind = ANY(%s::text[]))"
+            ).format(scope),
+            (*params, position_xid, position_seq, kinds, kinds),
+        )
+    ).fetchone()
+    if row is None or row[0] == 0:
+        return None
+    xmin = str(row[2])
+    xmin_low = str(int(xmin) % 2**32)
+    from psycopg.errors import InsufficientPrivilege
+
+    try:
+        async with connection.transaction():
+            holder = await (
+                await connection.execute(
+                    "SELECT backend_xid::text, backend_xmin::text, xact_start,"
+                    " EXTRACT(EPOCH FROM clock_timestamp() - xact_start)"
+                    " FROM pg_stat_activity"
+                    " WHERE backend_xid::text = %s OR backend_xmin::text = %s"
+                    " ORDER BY xact_start NULLS LAST LIMIT 1",
+                    (xmin_low, xmin_low),
+                )
+            ).fetchone()
+    except InsufficientPrivilege:
+        holder = None
+    return ReportingChangeFeedStall(
+        withheld_count=int(row[0]),
+        oldest_withheld_age_seconds=max(0.0, float(row[1])),
+        observed_stall_age_seconds=0.0,
+        snapshot_xmin=xmin,
+        current_xid=str(row[3]),
+        xmin_xid_age=max(0, int(row[3]) - int(xmin)),
+        holding_backend_xid=str(holder[0]) if holder and holder[0] is not None else None,
+        holding_backend_xmin=str(holder[1]) if holder and holder[1] is not None else None,
+        holding_transaction_started_at=(
+            holder[2].isoformat() if holder and holder[2] is not None else None
+        ),
+        holding_transaction_age_seconds=(
+            float(holder[3]) if holder and holder[3] is not None else None
+        ),
+    )
+
+
 async def changes_after(
     store: PgReportingLedgerStore,
     *,
@@ -356,6 +441,52 @@ async def changes_after(
         _assert_retained(
             checked or (position_xid, position_seq), await _read_horizon(connection, account_id)
         )
+        stall = (
+            await _snapshot_stall(
+                connection,
+                account_id=account_id,
+                position_xid=position_xid,
+                position_seq=position_seq,
+                kinds=selected,
+            )
+            if len(rows) < limit
+            else None
+        )
+    if stall is not None:
+        now = time.monotonic()
+        if store._change_feed_stall_xmin != stall.snapshot_xmin:
+            store._change_feed_stall_xmin = stall.snapshot_xmin
+            store._change_feed_stall_first_seen = now
+        stall = replace(stall, observed_stall_age_seconds=now - store._change_feed_stall_first_seen)
+        hold_age = (
+            stall.holding_transaction_age_seconds
+            if stall.holding_transaction_age_seconds is not None
+            else stall.observed_stall_age_seconds
+        )
+        if (
+            hold_age >= store._change_feed_stall_threshold_seconds
+            and now - store._last_change_feed_stall_warning >= _STALL_WARNING_INTERVAL_SECONDS
+        ):
+            store._last_change_feed_stall_warning = now
+            _LOGGER.warning(
+                "reporting_change_feed_snapshot_stall",
+                extra={
+                    "withheld_count": stall.withheld_count,
+                    "oldest_withheld_age_seconds": stall.oldest_withheld_age_seconds,
+                    "observed_stall_age_seconds": stall.observed_stall_age_seconds,
+                    "snapshot_xmin": stall.snapshot_xmin,
+                    "current_xid": stall.current_xid,
+                    "xmin_xid_age": stall.xmin_xid_age,
+                    "holding_backend_xid": stall.holding_backend_xid,
+                    "holding_backend_xmin": stall.holding_backend_xmin,
+                    "holding_transaction_started_at": stall.holding_transaction_started_at,
+                    "holding_transaction_age_seconds": stall.holding_transaction_age_seconds,
+                },
+            )
+            if store._change_feed_stall_metric is not None:
+                store._change_feed_stall_metric(_STALL_METRIC)
+    else:
+        store._change_feed_stall_xmin = None
     records = tuple(ReportingChangeRecordV1(row[3], row[4], row[5], row[2], row[6]) for row in rows)
     if rows:
         last = rows[-1]
@@ -370,7 +501,7 @@ async def changes_after(
         next_cursor = encode_reporting_change_cursor_v1(
             account=account_id, seq=position_seq, xid=position_xid
         )
-    return ReportingChangesPageV1(records, next_cursor)
+    return ReportingChangesPageV1(records, next_cursor, stall)
 
 
 async def save_feed_consumer_cursor(

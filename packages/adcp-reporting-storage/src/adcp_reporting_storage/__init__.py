@@ -50,6 +50,9 @@ if TYPE_CHECKING:
         ReportingChangeCursorExpiredError as ReportingChangeCursorExpiredError,
     )
     from adcp_reporting_storage.ledger.change_feed import (
+        ReportingChangeFeedStall as ReportingChangeFeedStall,
+    )
+    from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1 as ReportingChangeKindV1,
     )
     from adcp_reporting_storage.ledger.change_feed import (
@@ -293,6 +296,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
         "ledger.change_feed",
         "ReportingChangeCursorExpiredError",
     ),
+    "ReportingChangeFeedStall": ("ledger.change_feed", "ReportingChangeFeedStall"),
     "ReportingChangeKindV1": ("ledger.change_feed", "ReportingChangeKindV1"),
     "ReportingChangeRecordV1": ("ledger.change_feed", "ReportingChangeRecordV1"),
     "ReportingChangesPageV1": ("ledger.change_feed", "ReportingChangesPageV1"),
