@@ -2519,7 +2519,7 @@ class ReliableReportingService:
         while not self._lifecycle.stopping:
             started = asyncio.get_running_loop().time()
             try:
-                result = await prune()
+                result = await prune(stopping=lambda: self._lifecycle.stopping)
             except asyncio.CancelledError:
                 raise
             except Exception as error:

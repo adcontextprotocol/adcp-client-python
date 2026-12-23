@@ -14,6 +14,7 @@ from threading import Event
 from typing import Any
 
 import pytest
+from psycopg.errors import LockNotAvailable
 
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
@@ -507,6 +508,142 @@ async def _seed_retention_walks(store: Any, pool: Any, count: int) -> None:
             " WHERE walk_id = %s",
             (walk_id,),
         )
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+async def test_pruning_commits_each_batch_before_a_later_failure(autocommit: bool) -> None:
+    async with isolated_reporting_pool(autocommit=autocommit) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 21)
+        original_connection = store._status_connection
+        observed: list[int] = []
+        batches = 0
+
+        class FailingConnection:
+            def __init__(self, connection: Any) -> None:
+                self.connection = connection
+
+            def transaction(self) -> Any:
+                return self.connection.transaction()
+
+            async def execute(self, query: str, params: Any = None) -> Any:
+                nonlocal batches
+                if "WITH expired AS" in query:
+                    batches += 1
+                    if batches == 2:
+                        observed.append(await _retention_walk_count(pool))
+                        raise RuntimeError("second batch failed")
+                return await self.connection.execute(query, params)
+
+        @asynccontextmanager
+        async def failing_connection(*, bulk: bool = False) -> AsyncIterator[Any]:
+            async with original_connection(bulk=bulk) as connection:
+                yield FailingConnection(connection)
+
+        store._status_connection = failing_connection  # type: ignore[method-assign]
+        with pytest.raises(RuntimeError, match="second batch failed"):
+            await store.prune_expired_status_walks(limit=21)
+        assert observed == [1]
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_pruning_stops_between_batches() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 21)
+        checks = 0
+
+        def stopping() -> bool:
+            nonlocal checks
+            checks += 1
+            return checks > 1
+
+        result = await store.prune_expired_status_walks(limit=21, stopping=stopping)
+        assert result.swept == 20
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_pruning_does_not_commit_caller_transaction() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        async with pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT expires_at FROM reporting_status_walks WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+            ).fetchone()
+        assert row is not None
+        original_expiry = row[0]
+        with pytest.raises(RuntimeError, match="roll back caller"):
+            async with store.transaction():
+                bound = store._bound_connection()
+                assert bound is not None
+                await bound.execute(
+                    "UPDATE reporting_status_walks SET expires_at = now() + interval '1 hour'"
+                    " WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+                assert (await store.prune_expired_status_walks(limit=1)).swept == 0
+                raise RuntimeError("roll back caller")
+        async with pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT expires_at FROM reporting_status_walks WHERE walk_id = %s",
+                    ("rplw2_retention_seed",),
+                )
+            ).fetchone()
+        assert row is not None
+        assert row[0] == original_expiry
+
+
+async def test_pruning_ends_promptly_behind_a_table_lock() -> None:
+    async with isolated_reporting_pool(autocommit=False) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool)
+        await _seed_retention_walks(store, pool, 1)
+        task: asyncio.Task[Any] | None = None
+        try:
+            async with pool.connection() as holder, holder.transaction():
+                await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+                task = asyncio.create_task(store.prune_expired_status_walks(limit=1))
+                with pytest.raises(LockNotAvailable):
+                    await asyncio.wait_for(asyncio.shield(task), timeout=2)
+                assert task.done()
+        finally:
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        assert await _retention_walk_count(pool) == 1
+
+
+async def test_production_shutdown_does_not_wait_for_blocked_pruning(tmp_path: Any) -> None:
+    async with production_harness(
+        "postgres", tmp_path / "blocked-retention.sqlite", poll_seconds=0.05, count=1
+    ) as h:
+        await migrate(h.pool)
+        await _seed_retention_walks(h.store, h.pool, 1)
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original_prune = h.store.prune_expired_status_walks
+
+        async def observed_prune(**kwargs: Any) -> Any:
+            entered.set()
+            await release.wait()
+            return await original_prune(**kwargs)
+
+        h.store.prune_expired_status_walks = observed_prune  # type: ignore[method-assign]
+        h.production.maintenance_seconds = 0.05
+        h.production._next_maintenance = 0.0
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        async with h.pool.connection() as holder, holder.transaction():
+            await holder.execute("LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE")
+            release.set()
+            await asyncio.wait_for(h.production.aclose(), timeout=2)
 
 
 @pytest.mark.parametrize("construction", ["direct", "factory"])

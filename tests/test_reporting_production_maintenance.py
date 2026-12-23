@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -57,6 +58,7 @@ def service(store: Any, seconds: float | None = 300.0) -> ReportingProductionSup
     instance.maintenance_seconds = seconds
     instance._next_maintenance = 0.0
     instance.maintenance_report = {}
+    instance._stop = asyncio.Event()
     return instance
 
 

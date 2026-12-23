@@ -818,8 +818,15 @@ class ReportingProductionSupport:
         )
 
         for name, run in self.store.maintenance_operations():
+            if self._stop.is_set():
+                break
             try:
-                result = await run()
+                prune = getattr(self.store, "prune_expired_status_walks", None)
+                result = (
+                    await prune(stopping=self._stop.is_set)
+                    if name == "status_walk_pruning" and callable(prune)
+                    else await run()
+                )
             except asyncio.CancelledError:
                 raise
             except Exception:

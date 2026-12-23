@@ -683,8 +683,7 @@ Tombstones live in `adcp_reporting_period_tombstones`, created with row storage 
 
 ## Scheduling
 
-`ReportingProductionSupport` runs the maintenance for the features your store opted into, every
-`maintenance_seconds` (default 60; `None` disables it), on the same worker loop as the producer and materializer. An ordinary `ReliableReportingService` with `worker_interval` also runs status-walk pruning on an independent 60-second maintenance loop:
+`ReportingProductionSupport` checks maintenance for the features your store opted into after each producer and materializer turn. Its `maintenance_seconds` setting (default 60; `None` disables it) is a minimum interval between checks, not an independent schedule. An ordinary `ReliableReportingService` with `worker_interval` runs status-walk pruning on an independent 60-second maintenance loop:
 
 | Store option | Operation | Bound |
 | --- | --- | --- |
@@ -695,7 +694,7 @@ Tombstones live in `adcp_reporting_period_tombstones`, created with row storage 
 | `change_feed` | `prune_changes` | 10,000 rows |
 | `orphan_collection` | `collect_orphaned_row_objects` | `limit` objects per binding per pass (default 1000), full listings spaced by `interval_seconds` |
 
-At the default 60-second interval, 400 walks per pass budgets 24,000 deletions per hour when each pass finishes within the interval. A buyer polling every five minutes creates 12 walks per hour per account; 1,000 such accounts create 12,000 per hour, leaving capacity to clear a 10,000-walk backlog in about 50 minutes. Without new walks, that backlog takes about 25 minutes. Actual throughput depends on the size of each saved walk and database I/O. A service without a scheduled worker, or with `maintenance_seconds=None`, must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds in an external worker. Expired walks remain inaccessible on reads but occupy storage until pruned.
+The theoretical ceiling at one 400-walk pass per minute is 24,000 deletions per hour. A buyer polling every five minutes creates 12 walks per hour per account; 1,000 such accounts create 12,000 per hour. At the ceiling, that leaves capacity to clear a 10,000-walk backlog in about 50 minutes, or about 25 minutes without new walks. Production worker turns, lock and statement timeouts, saved-walk size, and database I/O can lower the actual rate. Each batch has a 250 ms lock wait limit and a three-second statement limit, and each pass has a 15-second total limit. A failed batch leaves earlier committed batches intact; the next pass resumes. A service without a scheduled worker, or with `maintenance_seconds=None`, must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds in an external worker. Expired walks remain inaccessible on reads but occupy storage until pruned.
 
 Each operation is bounded and resumable. A failing operation never stops the worker: the next interval retries it.
 Only the closed operation name and integer counters are logged, never an exception, provider message or identifier:

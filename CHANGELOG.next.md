@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* **reporting:** Ordinary and production PostgreSQL workers prune up to 400 expired status walks every 60 seconds. A service with no scheduled worker or `maintenance_seconds=None` must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds; expired cursors remain unreadable while their rows await deletion.
+* **reporting:** Ordinary PostgreSQL workers schedule bounded status-walk pruning every 60 seconds. Production support checks pruning after its producer and materializer turn, no more often than its maintenance interval, so its actual cadence may be slower. Each pass commits batches of at most 20 walks with bounded lock, statement and total wait times. A service with no scheduled worker or `maintenance_seconds=None` must schedule `PgReportingLedgerStore.prune_expired_status_walks()` every 60 seconds; expired cursors remain unreadable while their rows await deletion.
 * **reporting:** Let services configure how long status walks remain available for cursor continuations.
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
