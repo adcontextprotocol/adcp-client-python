@@ -121,20 +121,27 @@ so that merges in either direction never change the other line's release flow:
   contract, and the new storage's floor is that unpublished `adcp`. The storage
   gate covers this. While the storage floor is newer than every `adcp` on
   PyPI, it smokes the storage wheel with the `adcp` wheel built from the same
-  release commit, and refuses unless that wheel's version is the floor. Release
-  in this order:
+  release commit. That wheel is normally the floor. It may also be a later
+  `adcp` the storage requirement accepts, when a later `adcp` release PR merged
+  before any storage of the new contract published (10.6.1 before a contract 6
+  storage): the gate then reads the floor's release tag and refuses unless the
+  floor declares the storage contract the storage wheel implements, so the
+  floor is still proven to be of that contract. Release in this order:
   1. Raise the storage floor to the first `adcp` version that declares the new
      contract, normally in the PR that bumps the contract. Raising it after
-     the `adcp` release PR merges also works, as long as no later `adcp`
-     release merges first.
+     the `adcp` release PR merges also works.
   2. Merge the `adcp` release PR. Its publish fails at the companion gate (no
      published storage implements the new contract); leave that run.
-  3. Merge the storage release PR before any later `adcp` release PR, so the
-     storage release commit still carries the floor's `adcp` version. Its
-     publish smokes the storage wheel with that commit's `adcp` wheel and
-     publishes the storage release.
-  4. Re-run the failed `adcp` publish (`gh run rerun <run-id> --failed`). The
-     gate now finds the published storage of its contract and smokes the pair.
+  3. Merge the storage release PR. Its publish smokes the storage wheel with
+     that commit's `adcp` wheel and publishes the storage release.
+  4. Re-run the failed `adcp` publish (`gh run rerun <run-id> --failed`), or
+     let the next `adcp` release publish. The gate now finds the published
+     storage of its contract and smokes the pair.
+
+  Every publish, of either package, also waits for green branch CI at its
+  release commit. When CI failed there, re-run the failed CI jobs; a publish
+  still waiting picks the green run up, and one that already gave up is re-run
+  with `gh run rerun <run-id> --failed`.
 
 One-time setup: add `next` to the `release-publish` environment's deployment
 branches (GitHub Settings → Environments). The PyPI Trusted Publisher needs no
