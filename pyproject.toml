@@ -400,6 +400,14 @@ ignore_errors = true
 # psycopg is an optional dep behind the [pg] extra; type stubs aren't
 # guaranteed to be present when the base SDK is installed.
 [[tool.mypy.overrides]]
+# rpds-py (via jsonschema -> referencing) ships a stub with PEP 695 syntax since
+# 2026.12.2, which mypy rejects while python_version is 3.10. We never import it
+# directly, so don't follow it. Remove once python_version is 3.12 or later.
+module = "rpds"
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[[tool.mypy.overrides]]
 module = ["psycopg", "psycopg.*", "psycopg_pool", "psycopg_pool.*"]
 ignore_missing_imports = true
 
