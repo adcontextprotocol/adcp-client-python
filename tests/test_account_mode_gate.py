@@ -36,6 +36,8 @@ from adcp.server.test_controller import (
     TestControllerStore,
     _handle_test_controller,
 )
+from adcp.types import ComplyTestControllerResponse
+from adcp.validation.schema_validator import validate_response
 
 # ---------------------------------------------------------------------------
 # Test fixtures
@@ -223,7 +225,7 @@ async def test_unresolved_account_without_context_sandbox_denied() -> None:
         account_resolver=resolve,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
@@ -379,7 +381,7 @@ async def test_resolver_raise_denies_even_with_context_sandbox() -> None:
         account_resolver=resolve,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
@@ -397,7 +399,38 @@ async def test_no_resolver_no_env_denies_by_default() -> None:
         account_resolver=None,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
+
+
+def _raising_resolver(_ref: dict[str, Any] | None, *, auth_info: Any = None) -> Account:
+    raise RuntimeError("lookup failed")
+
+
+def _empty_resolver(_ref: dict[str, Any] | None, *, auth_info: Any = None) -> None:
+    return None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "account_resolver",
+    [None, _raising_resolver, _empty_resolver],
+    ids=["no-resolver", "resolver-raised", "no-account-no-signal"],
+)
+async def test_gate_refusal_conforms_to_controller_response_schema(
+    account_resolver: Any,
+) -> None:
+    """Every gate refusal must use a code from the controller's error enum."""
+    result = await _handle_test_controller(
+        _store(),
+        _force_status_params(),
+        account_resolver=account_resolver,
+    )
+
+    assert result["success"] is False
+    assert result["error"] == "FORBIDDEN"
+    outcome = validate_response("comply_test_controller", result)
+    assert outcome.valid, outcome.issues
+    ComplyTestControllerResponse.model_validate(result)
 
 
 @pytest.mark.asyncio
