@@ -31,6 +31,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import hashlib
+import json
 import logging
 import time
 import warnings
@@ -66,6 +67,10 @@ _FROZEN_FEED_DISPATCH: ContextVar[bool] = ContextVar("frozen_feed_dispatch", def
 _CREATIVE_BATCH_HASH_SOURCE: ContextVar[dict[str, Any] | None] = ContextVar(
     "creative_batch_hash_source", default=None
 )
+# The key the server-wide layer (``run_tool``) is already protecting for this
+# call. ``wrap`` steps aside for it, so a method that is still decorated isn't
+# locked, hashed and cached a second time under a different scope.
+_SERVER_WIDE_KEY: ContextVar[str | None] = ContextVar("server_wide_idempotency_key", default=None)
 
 # Registry of functions returned by IdempotencyStore.wrap. Read by
 # adcp.decisioning.validate_idempotency.is_wrapped() to reconcile the
@@ -137,6 +142,55 @@ def _is_handoff(response: Any) -> bool:
     from adcp.decisioning.types import is_task_handoff, is_workflow_handoff
 
     return is_task_handoff(response) or is_workflow_handoff(response)
+
+
+# Task statuses that report an unfinished or failed call. Resource statuses that
+# share the field (``rejected`` rights, a ``canceled`` media buy) are results.
+_UNSUCCESSFUL_STATUSES = frozenset({"failed", "working", "input-required", "auth-required"})
+
+# What a response can carry beside ``errors`` and still be only a failure.
+_ERROR_RESPONSE_FIELDS = frozenset(
+    {
+        "adcp_major_version",
+        "adcp_version",
+        "conflicting_standards_id",
+        "context",
+        "context_id",
+        "errors",
+        "ext",
+        "message",
+        "status",
+        "success",
+        "timestamp",
+    }
+)
+
+
+def _is_successful_response(response: Any) -> bool:
+    """Whether a tool response may be stored. Only success holds a key (rule 3).
+
+    ``errors`` alone doesn't mean failure: a finished build, a usage report and
+    any submitted task may carry advisory entries. Running those again on a
+    retry would repeat the write, so they count as success when the response
+    carries a result too.
+    """
+    from adcp.server.base import NotImplementedResponse
+
+    if _is_handoff(response) or isinstance(response, NotImplementedResponse):
+        return False
+    body = _to_dict(response)
+    if (
+        body.get("adcp_error")
+        or body.get("success") is False
+        or body.get("status") in _UNSUCCESSFUL_STATUSES
+        or "failed" in (body.get("action"), body.get("outcome"))
+    ):
+        return False
+    if not body.get("errors") or body.get("status") == "submitted":
+        return True
+    return any(
+        value is not None and name not in _ERROR_RESPONSE_FIELDS for name, value in body.items()
+    )
 
 
 class IdempotencyStore:
@@ -332,6 +386,12 @@ class IdempotencyStore:
                 # It also adds replayed=True, changing the immutable response.
                 return await handler(*args, **kwargs)
             handler_self, hash_source, context = _resolve_call_args(args, kwargs)
+            server_wide_key = _SERVER_WIDE_KEY.get()
+            if (
+                server_wide_key is not None
+                and _to_dict(hash_source).get("idempotency_key") == server_wide_key
+            ):
+                return await handler(*args, **kwargs)
 
             operation = getattr(handler, "__name__", "handler")
             scope_key, idempotency_key, params_dict = self._prepare(hash_source, context, operation)
@@ -360,121 +420,15 @@ class IdempotencyStore:
             ):
                 params_dict = creative_source
                 _CREATIVE_BATCH_HASH_SOURCE.set(None)
-            payload_hash = self._hash_fn(params_dict)
-
-            def _replay_cached(cached: CachedResponse) -> Any:
-                if cached.payload_hash == payload_hash:
-                    logger.debug(
-                        "idempotency replay: scope=%s key_prefix=%s",
-                        _scope_log_id(scope_key),
-                        idempotency_key[:8],
-                    )
-                    replay = _clone_response(cached.response)
-                    replay["replayed"] = True
-                    return replay
-                raise IdempotencyConflictError(
-                    operation=operation,
-                    errors=[
-                        {
-                            "code": "IDEMPOTENCY_CONFLICT",
-                            "message": (
-                                "idempotency_key reused with a different payload "
-                                "(canonical hash mismatch)"
-                            ),
-                            # Detected on lookup: this request wrote nothing.
-                            "mutation_outcome": "not_applied",
-                        }
-                    ],
-                )
-
-            # A pure replay does not need an execution lock. Read once before
-            # acquiring the backend hold, then re-check inside the hold on a
-            # miss to preserve first-writer-wins under concurrent requests.
-            cached = await self.backend.get(scope_key, idempotency_key)
-            if cached is not None:
-                return _replay_cached(cached)
-
-            async def _execute_locked() -> Any:
-                # The backend lock spans lookup, handler execution, and commit.
-                # This is the critical invariant: a concurrent request for the
-                # same scoped key waits, then observes the winner's cached result.
-                async with self._hold(scope_key, idempotency_key):
-                    cached = await self.backend.get(scope_key, idempotency_key)
-                    if cached is not None:
-                        return _replay_cached(cached)
-
-                    response = await handler(*args, **kwargs)
-                    if _is_handoff(response) or (
-                        cache_response is not None and not cache_response(response)
-                    ):
-                        logger.debug(
-                            "idempotency: %s result not cached: scope=%s key_prefix=%s",
-                            operation,
-                            _scope_log_id(scope_key),
-                            idempotency_key[:8],
-                        )
-                        return response
-                    # Deep-copy when caching so post-return mutation of the caller's
-                    # copy can't poison future replays. `_clone_response` also deep-
-                    # copies on the hit path, giving independent objects per replay.
-                    response_dict = copy.deepcopy(_to_dict(response))
-                    entry = CachedResponse(
-                        payload_hash=payload_hash,
-                        response=response_dict,
-                        expires_at_epoch=self._clock() + self.ttl_seconds,
-                    )
-                    # Commit while the execution lock is still held. This does not
-                    # make unrelated business writes transactional with the cache,
-                    # but it prevents a concurrent duplicate handler execution.
-                    try:
-                        await self.backend.put(scope_key, idempotency_key, entry)
-                    except Exception as exc:
-                        logger.warning(
-                            "Idempotency cache put failed for scope=%s key_prefix=%s — "
-                            "handler completed but a subsequent retry with this key will "
-                            "re-execute rather than replay. This indicates an operational "
-                            "issue with the idempotency backend.",
-                            _scope_log_id(scope_key),
-                            idempotency_key[:8],
-                            exc_info=True,
-                        )
-                        if self.raise_on_persist_error:
-                            # Local import avoids making the server middleware
-                            # module depend on the decisioning package at import
-                            # time. The exception is translated consistently by
-                            # both MCP and A2A server boundaries.
-                            from adcp.decisioning.types import AdcpError
-
-                            raise AdcpError(
-                                "SERVICE_UNAVAILABLE",
-                                message=(
-                                    "Idempotency persistence failed after handler completion; "
-                                    "the outcome may be unknown. Retry with the same key only "
-                                    "when downstream effects are independently deduplicated."
-                                ),
-                                recovery="transient",
-                            ) from exc
-                    return response
-
-            execution_task = asyncio.create_task(_execute_locked())
-            _SUPERVISED_OPERATIONS.add(execution_task)
-            execution_task.add_done_callback(_finish_supervised_operation)
-            try:
-                return await asyncio.shield(execution_task)
-            except asyncio.CancelledError:
-
-                def _log_late_failure(task: asyncio.Task[Any]) -> None:
-                    if task.cancelled():
-                        return
-                    exc = task.exception()
-                    if exc is not None:
-                        logger.error(
-                            "Idempotency operation failed after its request was cancelled",
-                            exc_info=(type(exc), exc, exc.__traceback__),
-                        )
-
-                execution_task.add_done_callback(_log_late_failure)
-                raise
+            return await self._run_once(
+                scope_key,
+                idempotency_key,
+                self._hash_fn(params_dict),
+                lambda: handler(*args, **kwargs),
+                operation=operation,
+                cacheable=lambda response: not _is_handoff(response)
+                and (cache_response is None or cache_response(response)),
+            )
 
         # Register the wrapper for the boot-time validator at
         # adcp.decisioning.validate_idempotency. WeakSet membership —
@@ -488,6 +442,169 @@ class IdempotencyStore:
         # which is not registered, and miss this closure under outer decorators.
         _WRAPPED_FUNCTIONS.add(_wrapped)
         return _wrapped
+
+    async def _run_once(
+        self,
+        scope_key: str,
+        idempotency_key: str,
+        payload_hash: str,
+        call: Callable[[], Awaitable[Any]],
+        *,
+        operation: str,
+        cacheable: CacheResponsePredicate,
+    ) -> Any:
+        """Replay the stored response for this scoped key, or run ``call`` once."""
+
+        def _replay_cached(cached: CachedResponse) -> Any:
+            if cached.payload_hash == payload_hash:
+                logger.debug(
+                    "idempotency replay: scope=%s key_prefix=%s",
+                    _scope_log_id(scope_key),
+                    idempotency_key[:8],
+                )
+                replay = _clone_response(cached.response)
+                replay["replayed"] = True
+                return replay
+            raise IdempotencyConflictError(
+                operation=operation,
+                errors=[
+                    {
+                        "code": "IDEMPOTENCY_CONFLICT",
+                        "message": (
+                            "idempotency_key reused with a different payload "
+                            "(canonical hash mismatch)"
+                        ),
+                        # Detected on lookup: this request wrote nothing.
+                        "mutation_outcome": "not_applied",
+                    }
+                ],
+            )
+
+        # A pure replay does not need an execution lock. Read once before
+        # acquiring the backend hold, then re-check inside the hold on a
+        # miss to preserve first-writer-wins under concurrent requests.
+        cached = await self.backend.get(scope_key, idempotency_key)
+        if cached is not None:
+            return _replay_cached(cached)
+
+        async def _execute_locked() -> Any:
+            # The backend lock spans lookup, handler execution, and commit.
+            # This is the critical invariant: a concurrent request for the
+            # same scoped key waits, then observes the winner's cached result.
+            async with self._hold(scope_key, idempotency_key):
+                cached = await self.backend.get(scope_key, idempotency_key)
+                if cached is not None:
+                    return _replay_cached(cached)
+
+                response = await call()
+                if not cacheable(response):
+                    logger.debug(
+                        "idempotency: %s result not cached: scope=%s key_prefix=%s",
+                        operation,
+                        _scope_log_id(scope_key),
+                        idempotency_key[:8],
+                    )
+                    return response
+                # Deep-copy when caching so post-return mutation of the caller's
+                # copy can't poison future replays. `_clone_response` also deep-
+                # copies on the hit path, giving independent objects per replay.
+                response_dict = copy.deepcopy(_to_dict(response))
+                entry = CachedResponse(
+                    payload_hash=payload_hash,
+                    response=response_dict,
+                    expires_at_epoch=self._clock() + self.ttl_seconds,
+                )
+                # Commit while the execution lock is still held. This does not
+                # make unrelated business writes transactional with the cache,
+                # but it prevents a concurrent duplicate handler execution.
+                try:
+                    await self.backend.put(scope_key, idempotency_key, entry)
+                except Exception as exc:
+                    logger.warning(
+                        "Idempotency cache put failed for scope=%s key_prefix=%s — "
+                        "handler completed but a subsequent retry with this key will "
+                        "re-execute rather than replay. This indicates an operational "
+                        "issue with the idempotency backend.",
+                        _scope_log_id(scope_key),
+                        idempotency_key[:8],
+                        exc_info=True,
+                    )
+                    if self.raise_on_persist_error:
+                        # Local import avoids making the server middleware
+                        # module depend on the decisioning package at import
+                        # time. The exception is translated consistently by
+                        # both MCP and A2A server boundaries.
+                        from adcp.decisioning.types import AdcpError
+
+                        raise AdcpError(
+                            "SERVICE_UNAVAILABLE",
+                            message=(
+                                "Idempotency persistence failed after handler completion; "
+                                "the outcome may be unknown. Retry with the same key only "
+                                "when downstream effects are independently deduplicated."
+                            ),
+                            recovery="transient",
+                        ) from exc
+                return response
+
+        execution_task = asyncio.create_task(_execute_locked())
+        _SUPERVISED_OPERATIONS.add(execution_task)
+        execution_task.add_done_callback(_finish_supervised_operation)
+        try:
+            return await asyncio.shield(execution_task)
+        except asyncio.CancelledError:
+
+            def _log_late_failure(task: asyncio.Task[Any]) -> None:
+                if task.cancelled():
+                    return
+                exc = task.exception()
+                if exc is not None:
+                    logger.error(
+                        "Idempotency operation failed after its request was cancelled",
+                        exc_info=(type(exc), exc, exc.__traceback__),
+                    )
+
+            execution_task.add_done_callback(_log_late_failure)
+            raise
+
+    async def run_tool(
+        self,
+        tool_name: str,
+        request: dict[str, Any],
+        call: Callable[[], Awaitable[Any]],
+        *,
+        idempotency_key: str,
+        principal: str,
+        tenant_id: str | None = None,
+        account_id: str | None = None,
+    ) -> Any:
+        """Run one AdCP tool call at most once: the server-wide form of :meth:`wrap`.
+
+        The SDK's tool dispatcher calls this for every tool that takes an
+        ``idempotency_key`` when the handler has an ``idempotency_store``.
+        Keys are scoped to the tenant, authenticated principal and account;
+        reusing a key on another tool is a conflict; and only a successful
+        response is stored. ``request`` is the request as the buyer sent it.
+        """
+        # JSON keeps the parts apart whatever characters the ids contain.
+        scope: list[str | None] = ["tool", tenant_id, principal, account_id]
+        if tool_name == "si_send_message":
+            session_id = request.get("session_id")
+            scope.append(session_id if isinstance(session_id, str) else None)
+
+        async def _call() -> Any:
+            # Runs in its own task, so the variable ends with the operation.
+            _SERVER_WIDE_KEY.set(idempotency_key)
+            return await call()
+
+        return await self._run_once(
+            json.dumps(scope, separators=(",", ":")),
+            idempotency_key,
+            self._hash_fn({**request, "$tool": tool_name}),
+            _call,
+            operation=tool_name,
+            cacheable=_is_successful_response,
+        )
 
     def _prepare(
         self, params: Any, context: Any, operation: str

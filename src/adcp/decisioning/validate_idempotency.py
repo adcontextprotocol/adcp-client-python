@@ -14,6 +14,9 @@ coverage requires the spec to expose a canonical mutating-tool enum,
 which AdCP #2315 doesn't yet. The loose check still catches the
 dominant failure mode (capability declared, decorator never applied).
 
+**Server-wide store.** ``serve(idempotency=store)`` protects every keyed tool
+in the dispatcher, so this check is skipped.
+
 **Escape hatch.** Adopters who terminate idempotency upstream of the
 SDK — gateway-tier dedup (Kong, Envoy, ASGI middleware), or a
 bring-your-own decorator that doesn't go through
@@ -70,7 +73,9 @@ def _candidate_method_names(platform: Any) -> list[str]:
             continue
         try:
             attr = getattr(platform, name)
-        except Exception:  # noqa: BLE001 — descriptor side effects are out of our control
+        except (
+            Exception
+        ):  # nosec B112  # noqa: BLE001 — descriptor side effects are out of our control
             continue
         if callable(attr):
             out.append(name)
@@ -89,7 +94,7 @@ def _platform_has_wrapped_method(platform: Any) -> bool:
             continue
         try:
             attr = getattr(platform, name)
-        except Exception:  # noqa: BLE001
+        except Exception:  # nosec B112  # noqa: BLE001
             continue
         if not callable(attr):
             continue
@@ -132,6 +137,7 @@ def validate_idempotency_wiring_for_capabilities(platform: Any, capabilities: An
             "activate_signal — with the decorator:\n\n"
             "    from adcp.server.idempotency import IdempotencyStore, MemoryBackend\n"
             "    idempotency = IdempotencyStore(backend=MemoryBackend(), ttl_seconds=86400)\n\n"
+            "Or protect every keyed tool at once with serve(..., idempotency=idempotency).\n\n"
             "    class MySeller(DecisioningPlatform):\n"
             "        @idempotency.wrap\n"
             "        async def create_media_buy(self, params, context=None):\n"

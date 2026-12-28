@@ -1235,6 +1235,11 @@ class MySeller(ADCPHandler):
 serve(MySeller(), name="my-seller")
 ```
 
+To protect every tool that takes a key without decorating each method, give the
+server the store: `adcp.decisioning.serve(platform, idempotency=idempotency)`, or
+`idempotency_store = idempotency` on an `ADCPHandler`. See
+[Protecting the whole server](docs/handler-authoring.md#protecting-the-whole-server).
+
 The advertised capability applies globally, not just to the decorated example
 method. Declare it only after every mutating operation the seller supports is
 covered. Production integrations also need operation-aware handling for both

@@ -698,9 +698,67 @@ skipped (with a `UserWarning`). A2A populates it automatically from
 
 Don't rebuild idempotency in your handler. Import the middleware.
 
-### Wiring `@store.wrap` (production pattern)
+### Protecting the whole server
 
-Decorate the mutating handler methods — `create_media_buy`,
+Give the server a store and every tool that takes an `idempotency_key` is
+protected, on MCP and A2A, with no decorator on any method:
+
+```python
+from adcp.decisioning import serve
+from adcp.server.idempotency import IdempotencyStore, PgBackend
+
+idempotency = IdempotencyStore(
+    backend=PgBackend(pool=pg_pool, lock_pool=idempotency_lock_pool),
+    ttl_seconds=86_400,
+)
+serve(MyPlatform(), idempotency=idempotency)
+```
+
+On an `ADCPHandler`, set the attribute instead:
+
+```python
+class MySeller(ADCPHandler):
+    idempotency_store = idempotency
+```
+
+What the SDK then does for each keyed tool:
+
+- A repeat of the same request returns the first response with
+  `replayed: true`. Your method doesn't run, so completion webhooks aren't sent
+  again. A repeat of an async request returns the same `task_id`.
+- The same key with a different payload, or on a different tool, is
+  `IDEMPOTENCY_CONFLICT`.
+- A write without a key is refused with `INVALID_REQUEST`. AdCP 2.5 buyers are
+  exempt because that release has no key; their calls run without dedup.
+- `get_products` is protected when the buyer sends a key.
+- Only successful responses are stored. A failure leaves the key free to retry.
+- `get_adcp_capabilities` declares the store and its replay window.
+
+Keys are scoped to the tenant, the authenticated agent and the account, and to
+the session for `si_send_message`. A caller with no identity is refused.
+
+**Account checks.** A replay returns before your method runs. On a
+`DecisioningPlatform` the SDK resolves and authorizes the account first, so an
+agent that has lost access gets the error rather than the old response. Your
+`AccountStore` is therefore called twice for a new write. On an `ADCPHandler`,
+override `resolve_idempotency_account(tool_name, params, context)`: check the
+caller's access, raise if it's gone, and return your account id.
+
+**What is still yours.** The store can't tell whether your ad server accepted an
+order if the process dies before the response is stored; deduplicate that call
+on the buyer's key. Use a durable backend in production, and limit how fast one
+agent can create new keys. An expired key runs as a new request.
+
+Methods that still have `@store.wrap` keep working; the server-wide store
+handles the call and the decorator steps aside. Responses the decorator stored
+earlier are not found under the server-wide scope, so a retry that spans the
+upgrade can run again. Don't use `IdempotencyStore.reserve` inside a server
+that has a server-wide store. `sync_reporting_receipts` keeps the reporting
+service's own replay.
+
+### Wiring `@store.wrap` on single methods
+
+To protect only some methods, decorate the mutating handler methods — `create_media_buy`,
 `update_media_buy`, and any other operation your agent implements that
 has side effects — with `@idempotency.wrap`:
 

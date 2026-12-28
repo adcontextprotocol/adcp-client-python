@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     from adcp.reporting.outbox.activity import ReportingActivityProjector
     from adcp.reporting.outbox.status_support import ReportingStatusSupport
     from adcp.reporting.outbox.support import ReportingActivitySupport
+    from adcp.server.idempotency import IdempotencyStore
     from adcp.signing.brand_authz import BrandAuthorizationResolver
     from adcp.signing.replay import ReplayStore
     from adcp.signing.signer_keys import SignerKeyResolver
@@ -112,6 +113,7 @@ def create_adcp_server_from_platform(
     account_activity: ReportingActivityProjector | None = None,
     reporting_activity: ReportingActivitySupport | None = None,
     reporting_status: ReportingStatusSupport | None = None,
+    idempotency: IdempotencyStore | None = None,
 ) -> tuple[PlatformHandler, ThreadPoolExecutor, TaskRegistry]:
     """Build the :class:`PlatformHandler` + supporting wiring from a
     :class:`DecisioningPlatform`.
@@ -437,6 +439,7 @@ def create_adcp_server_from_platform(
         account_activity=account_activity,
         reporting_activity=reporting_activity,
         reporting_status=reporting_status,
+        idempotency=idempotency,
     )
     if reporting_status is not None:
         reporting_status._bind_handler(handler)
@@ -505,7 +508,8 @@ def create_adcp_server_from_platform(
         validate_idempotency_wiring,
     )
 
-    validate_idempotency_wiring(platform)
+    if idempotency is None:
+        validate_idempotency_wiring(platform)
 
     return handler, executor, registry
 
@@ -543,6 +547,7 @@ def serve(
     account_activity: ReportingActivityProjector | None = None,
     reporting_activity: ReportingActivitySupport | None = None,
     reporting_status: ReportingStatusSupport | None = None,
+    idempotency: IdempotencyStore | None = None,
     signer_keys: SignerKeyResolver | None = None,
     signature_replay_store: ReplayStore | None = None,
     signature_bearer_fallback: bool = False,
@@ -641,6 +646,10 @@ def serve(
         is safe. Context echo always reflects the original wire input.
         The ``"*"`` key runs its hooks for every tool, before that tool's
         own.
+    :param idempotency: An :class:`~adcp.server.idempotency.IdempotencyStore`
+        that protects every tool taking an ``idempotency_key``, with no
+        ``@wrap`` on each method, and is declared in
+        ``get_adcp_capabilities``.
     :param version_aliases: Extra wire versions to serve as one of this
         server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. See
         :func:`adcp.server.serve`.
@@ -704,6 +713,7 @@ def serve(
         account_activity=account_activity,
         reporting_activity=reporting_activity,
         reporting_status=reporting_status,
+        idempotency=idempotency,
     )
 
     # Phase 1 sandbox-authority — wire the comply controller's account

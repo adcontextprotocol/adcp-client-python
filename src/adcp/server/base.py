@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from abc import ABC
 from dataclasses import dataclass, field
-from typing import Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 from pydantic import BaseModel
 
@@ -115,6 +115,9 @@ from adcp.types.legacy import (
 from adcp.types.legacy import (
     LegacyListCreativeFormatsRequest as ListCreativeFormatsRequest,
 )
+
+if TYPE_CHECKING:
+    from adcp.server.idempotency import IdempotencyStore
 
 
 @dataclass
@@ -330,6 +333,26 @@ class ADCPHandler(ABC, Generic[TContext]):
     """
 
     _agent_type: str = "this agent"
+
+    idempotency_store: IdempotencyStore | None = None
+    """Set this to protect every tool that takes an ``idempotency_key``.
+
+    The SDK then replays, refuses conflicts and requires the key on MCP and
+    A2A alike, without a decorator on each method, and declares the store in
+    ``get_adcp_capabilities``. ``None`` leaves idempotency to the handler.
+    """
+
+    async def resolve_idempotency_account(
+        self, tool_name: str, params: Any, context: ToolContext
+    ) -> str | None:
+        """Return your own id for the account this request acts on.
+
+        Used with :attr:`idempotency_store`. A replay returns before your
+        handler runs, so check here that the caller may still use the account
+        and raise if not. With the default ``None``, keys are scoped to the
+        caller, and one key used on two accounts is a conflict.
+        """
+        return None
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Auto-register subclass-declared tool advertisement.
