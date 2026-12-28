@@ -45,6 +45,7 @@ from itertools import islice
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, runtime_checkable
 from uuid import uuid4
 
+from adcp.exceptions import ADCPTaskError
 from adcp.reporting._settlement import settle_task
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import (
@@ -152,6 +153,21 @@ class LedgerConflictError(RuntimeError):
         self.details: dict[str, str | int | float | bool | None] | None = (
             dict(details) if details is not None else None
         )
+
+
+class ReportingRestartRequiredError(ADCPTaskError):
+    def __init__(self, task: str, message: str, *, field: str | None = None) -> None:
+        from adcp.types import Error
+
+        refusal = Error.model_validate(
+            {
+                "code": "INVALID_CHECKPOINT",
+                "message": message,
+                "recovery": "correctable",
+                "field": field,
+            }
+        )
+        super().__init__(task, [refusal])
 
 
 @dataclass(frozen=True)
@@ -376,17 +392,8 @@ def revision_row_offset(cursor: str | None, revision_id: str, limit: int) -> int
         raise LedgerConflictError("INVALID_CURSOR", "the cursor does not bind this revision")
     payload = decode_cursor(cursor)
     if payload.get("ownership") != 2:
-        from adcp.exceptions import ADCPTaskError
-
-        raise ADCPTaskError(
-            "get_media_buy_delivery",
-            [
-                {
-                    "code": "INVALID_CHECKPOINT",
-                    "message": "Restart revision pagination without the legacy cursor.",
-                    "recovery": "correctable",
-                }
-            ],
+        raise ReportingRestartRequiredError(
+            "get_media_buy_delivery", "Restart revision pagination without the legacy cursor."
         )
     offset = payload.get("offset")
     if (

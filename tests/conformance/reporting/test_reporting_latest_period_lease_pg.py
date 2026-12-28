@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import gc
+import weakref
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import pytest
 
@@ -34,6 +37,38 @@ def _subday_source() -> FailingSource:
     payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(payload)
     source.capabilities = ReportingSourceCapabilitiesV1.model_validate(payload)
     return source
+
+
+async def test_inherited_period_lease_releases_pool_after_exit() -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    async def create_child() -> (
+        tuple[asyncio.Task[None], asyncio.Event, weakref.ReferenceType[Any]]
+    ):
+        released = asyncio.Event()
+
+        async def child() -> None:
+            await released.wait()
+
+        async with isolated_reporting_pool(max_size=1) as pool:
+            store = PgReportingLedgerStore(pool=pool)
+            await store.create_schema()
+            pool_ref = weakref.ref(pool)
+            config = configuration()
+            period = obligation_for(config).period
+            async with store.lease_reporting_period(config, period) as acquired:
+                assert acquired
+                inherited = asyncio.create_task(child())
+        return inherited, released, pool_ref
+
+    inherited, released, pool_ref = await create_child()
+    try:
+        gc.collect()
+        assert not inherited.done()
+        assert pool_ref() is None
+    finally:
+        released.set()
+        await inherited
 
 
 async def test_period_claim_is_exclusive_and_released_after_cancellation() -> None:

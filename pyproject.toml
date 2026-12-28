@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "adcp"
-version = "10.6.0"
+version = "10.6.1"
 description = "Official Python client for the Ad Context Protocol (AdCP)"
 authors = [
     {name = "AdCP Community", email = "maintainers@adcontextprotocol.org"}
@@ -227,7 +227,7 @@ pg = [
     # future PgIdempotencyBackend. psycopg3 ships both sync + async pool
     # interfaces so the single dep serves all three use cases. The reporting
     # stores are ``adcp-reporting-storage[pg]``.
-    "psycopg[binary]>=3.1.0",
+    "psycopg[binary]>=3.3.7",
     "psycopg-pool>=3.2.0",
 ]
 # The reporting row-storage providers (``reporting-gcs``, ``reporting-s3``,
@@ -399,6 +399,14 @@ ignore_errors = true
 
 # psycopg is an optional dep behind the [pg] extra; type stubs aren't
 # guaranteed to be present when the base SDK is installed.
+[[tool.mypy.overrides]]
+# rpds-py (via jsonschema -> referencing) ships a stub with PEP 695 syntax since
+# 2026.12.2, which mypy rejects while python_version is 3.10. We never import it
+# directly, so don't follow it. Remove once python_version is 3.12 or later.
+module = "rpds"
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
 [[tool.mypy.overrides]]
 module = ["psycopg", "psycopg.*", "psycopg_pool", "psycopg_pool.*"]
 ignore_missing_imports = true

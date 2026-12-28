@@ -280,7 +280,7 @@ def historical_schema_fixtures(root):
     """
     assert not root.resolve().is_relative_to(ROOT.resolve())
     references = []
-    for version in ("3.2.0-beta.6", "3.2.0-rc.3", "3.2.0-rc.6"):
+    for version in ("3.2.0-rc.3", "3.2.0-rc.6"):
         source = ROOT / "schemas/cache" / version
         destination = root / "schemas/cache" / version
         expected = {

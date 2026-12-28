@@ -176,7 +176,7 @@ class ReportingProductionSupport:
         poll_seconds: float = 0.25,
         adcp_version: str | None = None,
         source_registry: ReportingProductionSourceRegistry | None = None,
-        maintenance_seconds: float | None = 300.0,
+        maintenance_seconds: float | None = 60.0,
         definition_versions: ReportDefinitionVersions | None = None,
     ) -> None:
         from adcp.reporting.outbox.worker import ReportingNotificationWorker
@@ -818,8 +818,15 @@ class ReportingProductionSupport:
         )
 
         for name, run in self.store.maintenance_operations():
+            if self._stop.is_set():
+                break
             try:
-                result = await run()
+                prune = getattr(self.store, "prune_expired_status_walks", None)
+                result = (
+                    await prune(stopping=self._stop.is_set)
+                    if name == "status_walk_pruning" and callable(prune)
+                    else await run()
+                )
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -836,7 +843,14 @@ class ReportingProductionSupport:
             # is visible instead of looking like a healthy idle worker.
             pending = {
                 key: counts[key]
-                for key in ("protected", "held", "deferred", "skipped_unconfigured", "unsupported")
+                for key in (
+                    "protected",
+                    "held",
+                    "deferred",
+                    "skipped_unconfigured",
+                    "unsupported",
+                    "row_limited",
+                )
                 if counts.get(key)
             }
             if pending:
@@ -845,7 +859,9 @@ class ReportingProductionSupport:
             # keep failing (five or more attempts), or orphan collection refused by another
             # database's claim on its namespace. The same signals the JavaScript SDK reports.
             stalled = {
-                key: counts[key] for key in ("overdue", "stuck", "fenced") if counts.get(key)
+                key: counts[key]
+                for key in ("overdue", "stuck", "fenced", "time_limited")
+                if counts.get(key)
             }
             if stalled:
                 _maintenance_stalled(operation=name, counts=stalled)
@@ -964,6 +980,8 @@ def _counts(result: Any) -> dict[str, int]:
         "overdue",
         "unsupported",
         "fenced",
+        "row_limited",
+        "time_limited",
     ):
         value = getattr(result, name, None)
         if isinstance(value, (tuple, list)):

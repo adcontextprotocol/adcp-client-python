@@ -83,7 +83,7 @@
           "pydantic": "2.13.5",
           "mcp": "2.2.0",
           "lock": "scripts/ci/reporting_interop/python/requirements-py310-pydantic2135-mcp220.txt",
-          "lock_sha256": "9dee0bf386a831a4fd30717bf0dd4de54894db3c7e935cbf031c6108d88e002b"
+          "lock_sha256": "8e4d877da0e6a07bbebd9be433edacd7e0ff2748f9deb1f8c948ba906fee7eeb"
         }
       ],
       "protocol": "3.2.0-rc.7",

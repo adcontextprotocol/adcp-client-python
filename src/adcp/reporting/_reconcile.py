@@ -492,6 +492,11 @@ async def load_reporting_ledger(
                     or _enum(response.view) != "periods"
                     or _enum(response.status) != "completed"
                 ):
+                    refusal = result.adcp_error or {}
+                    if cursor and refusal.get("code") == "CURSOR_SNAPSHOT_MISMATCH":
+                        raise ReportingReconciliationError(
+                            "SNAPSHOT_CHANGED", "seller rejected the snapshot cursor"
+                        )
                     raise ReportingReconciliationError(
                         "STATUS_READ_FAILED",
                         "get_reporting_status did not return a completed periods view",
@@ -2076,9 +2081,19 @@ async def reconcile_reporting(
             raise ReportingReconciliationError(
                 "RECEIPT_WRITE_FAILED", f"{len(failed)} reporting receipt(s) failed"
             )
-        ledger = await load_reporting_ledger(
-            client, request, max_snapshot_restarts=max_snapshot_restarts
-        )
+        read_failure = None
+        try:
+            ledger = await load_reporting_ledger(
+                client, request, max_snapshot_restarts=max_snapshot_restarts
+            )
+        except ReportingReconciliationError as error:
+            read_failure = error.code
+        if read_failure is not None:
+            raise ReportingReconciliationError(
+                "RECEIPT_READBACK_FAILED",
+                "reporting receipts were recorded but reading the ledger back failed "
+                f"({read_failure}); retry the read, not the submit",
+            )
 
     result = evaluate_reporting_ledger(ledger, expected_periods=expected_periods, now=now)
     result.submitted_receipts = submitted

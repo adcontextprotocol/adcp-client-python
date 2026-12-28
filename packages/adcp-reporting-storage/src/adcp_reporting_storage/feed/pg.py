@@ -28,7 +28,6 @@ from adcp.reporting.materializer.capture import decode_materializer_boundary
 from adcp.reporting.receipts.capture import decode_receipt_boundary
 from adcp.server.helpers import inject_context
 from adcp_reporting_storage.feed.schema import validate_feed_schema
-from adcp_reporting_storage.ledger.pg import _BOUND_CONNECTION
 from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_on
 from adcp_reporting_storage.materializer.pg import _now
 from adcp_reporting_storage.receipts.pg import PgReportingReceiptStore
@@ -193,8 +192,7 @@ class PgReportingFeedStore(PgReportingReceiptStore):
         reauthorize: Callable[[], Awaitable[None]] | None = None,
     ) -> dict[str, Any]:
         parsed = FeedRequest.parse(request)
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        if self._bound_connection() is not None:
             # A savepoint cannot release the outer transaction's account lock
             # or establish that its uncommitted history is a public boundary.
             raise ReportingFeedError("REPORTING_FEED_TRANSACTION_UNAVAILABLE")

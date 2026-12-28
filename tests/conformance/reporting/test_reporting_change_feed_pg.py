@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
+import secrets
 from typing import Any
 
 import pytest
@@ -302,6 +304,1084 @@ def ids(page: Any) -> list[str]:
 async def committed(pool: Any, record_id: str, account: str = ACCOUNT) -> None:
     async with pool.connection() as connection:
         await connection.execute(INSERT_CHANGE, (account, record_id))
+
+
+async def test_unrelated_transaction_surfaces_snapshot_stall_and_drains_after_release(
+    caplog: Any,
+) -> None:
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool() as pool:
+        metrics: list[dict[str, str]] = []
+        store = PgReportingLedgerStore(
+            pool=pool,
+            change_feed=True,
+            snapshot_stall_threshold_milliseconds=0,
+            on_snapshot_stall_metric=metrics.append,
+        )
+        await store.create_schema()
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "a1", "acct_stall_a")
+            await committed(pool, "b1", "acct_stall_b")
+            for account in ("acct_stall_a", "acct_stall_b"):
+                page = await store.changes_after(account_id=account)
+                assert page.records == ()
+                assert page.stalled_by_snapshot is not None
+                assert page.stalled_by_snapshot.withheld_count == 1
+                assert page.stalled_by_snapshot.withheld_count_at_least is False
+                assert page.stalled_by_snapshot.xmin_age >= 1
+                assert page.stalled_by_snapshot.holding_transaction_age_seconds is not None
+            assert metrics == [{"name": "reporting_change_feed_snapshot_stalled"}]
+            warnings = [
+                record
+                for record in caplog.records
+                if record.message == "reporting_change_feed_snapshot_stalled"
+            ]
+            assert len(warnings) == 1
+            assert warnings[0].withheld_count == 1
+        for account, expected in (("acct_stall_a", "a1"), ("acct_stall_b", "b1")):
+            page = await store.changes_after(account_id=account)
+            assert ids(page) == [expected]
+            assert page.stalled_by_snapshot is None
+
+
+async def test_snapshot_probe_does_not_starve_later_accounts(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "a1", "acct_slot_a")
+            await committed(pool, "b1", "acct_slot_b")
+            for round_index in range(3):
+                now[0] = float(round_index * 61)
+                first = await store.changes_after(account_id="acct_slot_a")
+                now[0] += 1.0
+                second = await store.changes_after(account_id="acct_slot_b")
+                assert first.stalled_by_snapshot is not None
+                assert second.stalled_by_snapshot is not None
+
+
+async def test_snapshot_probe_does_not_starve_kinds() -> None:
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "revision", "acct_slot_kinds")
+            async with pool.connection() as connection:
+                await connection.execute(
+                    "INSERT INTO adcp_reporting_changes"
+                    " (account_id, record_kind, record_id, obligation_id)"
+                    " VALUES ('acct_slot_kinds', 'obligation', 'obligation', 'robl_hol_feed')"
+                )
+            revision = await store.changes_after(account_id="acct_slot_kinds", kinds=["revision"])
+            obligation = await store.changes_after(
+                account_id="acct_slot_kinds", kinds=["obligation"]
+            )
+            assert revision.stalled_by_snapshot is not None
+            assert obligation.stalled_by_snapshot is not None
+
+
+async def test_snapshot_probe_normalizes_scope_kinds(monkeypatch: Any) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    calls = 0
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        nonlocal calls
+        calls += 1
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_kind_scope", kinds=["revision", "obligation"])
+        await store.changes_after(
+            account_id="acct_kind_scope", kinds=["obligation", "revision", "revision"]
+        )
+        assert calls == 1
+        await store.changes_after(account_id="acct_kind_scope", kinds=["revision"])
+        await store.changes_after(account_id=None, kinds=["revision"])
+        assert calls == 3
+
+
+async def test_snapshot_probe_waits_for_cooling_slots(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 3, raising=False)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    calls: dict[str, int] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> Any:
+        account = kwargs["account_id"]
+        calls[account] = calls.get(account, 0) + 1
+        if account == "acct_full_0":
+            entered.set()
+            await release.wait()
+        return change_feed.ReportingSnapshotStallV1(
+            xmin="1", xmin_age=1, withheld_count=1, oldest_withheld_age_seconds=0.0
+        )
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool(max_size=4) as pool:
+        store = await feed_store(pool)
+        first_task = asyncio.create_task(store.changes_after(account_id="acct_full_0"))
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=2)
+            for index in range(1, 3):
+                page = await store.changes_after(account_id=f"acct_full_{index}")
+                assert page.stalled_by_snapshot is not None
+            waiting = await store.changes_after(account_id="acct_full_3")
+            assert waiting.stalled_by_snapshot is None
+            assert len(store._snapshot_stall_probe_scopes) == 4
+            assert ("acct_full_0", None) in store._snapshot_stall_probe_scopes
+            assert ("acct_full_1", None) in store._snapshot_stall_probe_scopes
+            assert ("acct_full_2", None) in store._snapshot_stall_probe_scopes
+            assert ("acct_full_3", None) in store._snapshot_stall_probe_scopes
+            assert "acct_full_3" not in calls
+            active = await store.changes_after(account_id="acct_full_0")
+            assert active.stalled_by_snapshot is None
+            assert calls["acct_full_0"] == 1
+        finally:
+            release.set()
+            first = await first_task
+        assert first.stalled_by_snapshot is not None
+        now[0] = 61.0
+        await store.changes_after(account_id="acct_full_1")
+        admitted = await store.changes_after(account_id="acct_full_3")
+        assert admitted.stalled_by_snapshot is not None
+        assert calls["acct_full_3"] == 1
+
+
+@pytest.mark.parametrize("outcome", ["success", "failure", "timeout"])
+async def test_snapshot_probe_65_fixed_order_scopes_keep_their_cooldown(
+    monkeypatch: Any, outcome: str
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: list[str] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.append(kwargs["account_id"])
+        if outcome == "failure":
+            raise RuntimeError("diagnostic failed")
+        if outcome == "timeout":
+            raise TimeoutError("diagnostic timed out")
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_queue_{index}" for index in range(65)]
+        for instant in (0.0, 10.0, 20.0):
+            now[0] = instant
+            for scope in scopes:
+                await store.changes_after(account_id=scope)
+        assert len(calls) == 64
+        assert len(set(calls)) == 64
+        assert scopes[-1] not in calls
+        now[0] = 61.0
+        for scope in scopes[:-1]:
+            await store.changes_after(account_id=scope)
+        now[0] = 62.0
+        await store.changes_after(account_id=scopes[-1])
+        assert len(calls) == 128
+        assert calls.count(scopes[-1]) == 0
+        now[0] = 122.0
+        await store.changes_after(account_id=scopes[-1])
+        assert calls.count(scopes[-1]) == 1
+
+
+@pytest.mark.parametrize("period", [600.001, 600.0])
+async def test_snapshot_probe_sparse_fixed_order_expiry(monkeypatch: Any, period: float) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    probes: dict[str, list[float]] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        probes.setdefault(kwargs["account_id"], []).append(now[0])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_sparse_{index:02d}" for index in range(65)]
+        for pass_index in range(3):
+            now[0] = pass_index * period
+            for scope in scopes:
+                await store.changes_after(account_id=scope)
+        if period > 600:
+            assert {scope for scope in probes if len(probes[scope]) == 3} == set(scopes[:64])
+            assert scopes[-1] not in probes
+        else:
+            assert probes[scopes[-1]] == [1_200.0]
+
+
+async def test_snapshot_probe_scope_expires_only_after_ten_minutes(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 1)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_expiring_slot")
+        await store.changes_after(account_id="acct_expiring_waiter")
+        now[0] = 600.0
+        await store.changes_after(account_id="acct_at_boundary")
+        assert ("acct_expiring_slot", None) in store._snapshot_stall_probe_scopes
+        assert ("acct_expiring_waiter", None) in store._snapshot_stall_probe_scopes
+        now[0] = 600.001
+        await store.changes_after(account_id="acct_after_boundary")
+        assert ("acct_expiring_slot", None) not in store._snapshot_stall_probe_scopes
+        assert ("acct_expiring_waiter", None) not in store._snapshot_stall_probe_scopes
+
+
+async def test_snapshot_probe_small_slot_limit_fixed_order(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 2)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: set[str] = set()
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.add(kwargs["account_id"])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_full_waitlist_{index}" for index in range(5)]
+        for round_index in range(18):
+            now[0] = float(round_index * 61)
+            for scope in scopes:
+                await store.changes_after(account_id=scope)
+            if len(calls) == len(scopes):
+                break
+        assert calls == set(scopes)
+
+
+@pytest.mark.parametrize("scope_count", [129, 300])
+@pytest.mark.parametrize("outcome", ["success", "failure", "timeout"])
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_snapshot_probe_many_scopes_fixed_order_repeat(
+    monkeypatch: Any, scope_count: int, outcome: str, reverse: bool
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: dict[str, int] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        account = kwargs["account_id"]
+        calls[account] = calls.get(account, 0) + 1
+        if outcome == "failure":
+            raise RuntimeError("diagnostic failed")
+        if outcome == "timeout":
+            raise TimeoutError("diagnostic timed out")
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_round_{index}" for index in range(scope_count)]
+        if reverse:
+            scopes.reverse()
+        for round_index in range(16):
+            now[0] = float(round_index * 61)
+            for scope in scopes:
+                await store.changes_after(account_id=scope)
+            if len(calls) == len(scopes) and min(calls.values()) >= 2:
+                break
+        assert set(calls) == set(scopes)
+        assert min(calls.values()) >= 2
+
+
+@pytest.mark.parametrize(
+    "scope_count,period,offsets",
+    [(129, 70, (0, 10, 61)), (128, 60, (0, 10))],
+)
+async def test_snapshot_probe_staggered_scopes_repeat(
+    monkeypatch: Any, scope_count: int, period: int, offsets: tuple[int, ...]
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    probes: dict[str, list[float]] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        account = kwargs["account_id"]
+        probes.setdefault(account, []).append(now[0])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        scopes = [f"acct_stagger_{index:03d}" for index in range(scope_count)]
+        groups = [scopes[:64], scopes[64:128]]
+        if scope_count == 129:
+            groups.append(scopes[128:])
+        for round_index in range(30):
+            for offset, group in zip(offsets, groups, strict=True):
+                now[0] = float(round_index * period + offset)
+                for scope in group:
+                    await store.changes_after(account_id=scope)
+        assert set(probes) == set(scopes)
+        assert min(len(instants) for instants in probes.values()) >= 3
+        if scope_count == 129:
+            assert probes[scopes[-1]][0] == 271.0
+        else:
+            assert {probes[scope][0] for scope in scopes[64:]} == {130.0}
+
+
+async def test_snapshot_probe_steady_scope_survives_new_scopes(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    probes: dict[str, int] = {}
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        account = kwargs["account_id"]
+        probes[account] = probes.get(account, 0) + 1
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        for round_index in range(30):
+            now[0] = float(round_index * 70)
+            for index in range(64):
+                await store.changes_after(account_id=f"acct_arrival_{round_index:03d}_{index:02d}")
+            now[0] += 10
+            await store.changes_after(account_id="acct_steady")
+        assert probes.get("acct_steady", 0) >= 3
+        assert len(store._snapshot_stall_probe_scopes) <= 1_024
+
+
+async def test_snapshot_probe_full_page_leaves_scope_order_unchanged(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: list[str] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.append(kwargs["account_id"])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_short_page")
+        await store.changes_after(account_id="acct_other_short_page")
+        before = tuple(
+            (scope, entry.last_polled_at, entry.active, entry.ready_at)
+            for scope, entry in store._snapshot_stall_probe_scopes.items()
+        )
+        now[0] = 20.0
+        await seed(store, "acct_full_page")
+        await seed(store, "acct_short_page")
+        page = await store.changes_after(account_id="acct_full_page", limit=1)
+        tracked_page = await store.changes_after(account_id="acct_short_page", limit=1)
+        assert len(page.records) == 1
+        assert len(tracked_page.records) == 1
+        assert calls == ["acct_short_page", "acct_other_short_page"]
+        assert (
+            tuple(
+                (scope, entry.last_polled_at, entry.active, entry.ready_at)
+                for scope, entry in store._snapshot_stall_probe_scopes.items()
+            )
+            == before
+        )
+
+
+async def test_snapshot_probe_refusal_refreshes_last_poll_without_reordering(
+    monkeypatch: Any,
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 1)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: list[str] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.append(kwargs["account_id"])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_slot")
+        now[0] = 1.0
+        await store.changes_after(account_id="acct_refused")
+        order = tuple(store._snapshot_stall_probe_scopes)
+        now[0] = 20.0
+        await store.changes_after(account_id="acct_refused")
+        assert tuple(store._snapshot_stall_probe_scopes) == order
+        assert store._snapshot_stall_probe_scopes[("acct_refused", None)].last_polled_at == 20.0
+        assert calls == ["acct_slot"]
+
+
+async def test_snapshot_probe_forgets_inactive_scopes_after_ten_minutes(
+    monkeypatch: Any,
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 1)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: list[str] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.append(kwargs["account_id"])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_holder")
+        now[0] = 1.0
+        await store.changes_after(account_id="acct_stopped")
+        now[0] = 2.0
+        await store.changes_after(account_id="acct_delayed")
+        now[0] = 61.0
+        await store.changes_after(account_id="acct_holder")
+        now[0] = 122.0
+        await store.changes_after(account_id="acct_delayed")
+        assert "acct_delayed" not in calls
+        now[0] = 602.0
+        await store.changes_after(account_id="acct_delayed")
+        assert ("acct_stopped", None) not in store._snapshot_stall_probe_scopes
+        assert calls.count("acct_delayed") == 1
+
+
+async def test_snapshot_probe_tracks_at_most_1024_scopes(monkeypatch: Any) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    calls: list[str] = []
+    metrics: list[dict[str, str]] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        calls.append(kwargs["account_id"])
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool() as pool:
+        store = PgReportingLedgerStore(
+            pool=pool, change_feed=True, on_snapshot_stall_metric=metrics.append
+        )
+        await store.create_schema()
+        for index in range(1_024):
+            await store.changes_after(account_id=f"acct_cap_{index:04d}")
+        await store.changes_after(account_id="acct_cap_overflow")
+        assert len(store._snapshot_stall_probe_scopes) == 1_024
+        assert ("acct_cap_overflow", None) not in store._snapshot_stall_probe_scopes
+        assert "acct_cap_overflow" not in calls
+        assert metrics == [{"name": "reporting_change_feed_snapshot_scope_untracked"}]
+
+
+@pytest.mark.parametrize("outcome", ["failure", "timeout"])
+async def test_snapshot_probe_failed_scope_moves_behind_waiter(
+    monkeypatch: Any, outcome: str
+) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 1)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    calls: list[str] = []
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        account = kwargs["account_id"]
+        calls.append(account)
+        if account == "acct_failed":
+            entered.set()
+            await release.wait()
+        if outcome == "failure":
+            raise RuntimeError("diagnostic failed")
+        raise TimeoutError("diagnostic timed out")
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool(max_size=3) as pool:
+        store = await feed_store(pool)
+        task = asyncio.create_task(store.changes_after(account_id="acct_failed"))
+        await asyncio.wait_for(entered.wait(), 2)
+        now[0] = 1.0
+        await store.changes_after(account_id="acct_waiter")
+        release.set()
+        await task
+        now[0] = 61.0
+        await store.changes_after(account_id="acct_failed")
+        await store.changes_after(account_id="acct_waiter")
+        assert calls == ["acct_failed", "acct_waiter"]
+
+
+async def test_snapshot_probe_cancelled_scope_moves_behind_waiter(monkeypatch: Any) -> None:
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_SCOPE_LIMIT", 1)
+    now = [0.0]
+    monkeypatch.setattr(change_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    entered = asyncio.Event()
+    blocked = asyncio.Event()
+    calls: list[str] = []
+
+    async def probe(connection: Any, **kwargs: Any) -> None:
+        account = kwargs["account_id"]
+        calls.append(account)
+        if account == "acct_cancelled":
+            entered.set()
+            await blocked.wait()
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", probe)
+    async with isolated_reporting_pool(max_size=3) as pool:
+        store = await feed_store(pool)
+        task = asyncio.create_task(store.changes_after(account_id="acct_cancelled"))
+        await asyncio.wait_for(entered.wait(), 2)
+        now[0] = 1.0
+        await store.changes_after(account_id="acct_waiter")
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        now[0] = 61.0
+        await store.changes_after(account_id="acct_cancelled")
+        await store.changes_after(account_id="acct_waiter")
+        assert calls == ["acct_cancelled", "acct_waiter"]
+
+
+async def test_snapshot_probe_cooldown_starts_after_completion(monkeypatch: Any) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    monkeypatch.setattr(change_feed, "_STALL_PROBE_INTERVAL_SECONDS", 0.1, raising=False)
+    monkeypatch.setattr(change_feed, "_STALL_WARNING_INTERVAL_SECONDS", 0.1)
+    calls = 0
+
+    async def slow_probe(connection: Any, **kwargs: Any) -> None:
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0.12)
+
+    monkeypatch.setattr(change_feed, "_bounded_snapshot_stall", slow_probe)
+    async with isolated_reporting_pool() as pool:
+        store = await feed_store(pool)
+        await store.changes_after(account_id="acct_completion")
+        await store.changes_after(account_id="acct_completion")
+        assert calls == 1
+        await asyncio.sleep(0.11)
+        await store.changes_after(account_id="acct_completion")
+        assert calls == 2
+
+
+async def test_snapshot_probe_uses_one_snapshot_when_writer_commits(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool(max_size=3) as pool:
+        store = PgReportingLedgerStore(
+            pool=pool, change_feed=True, snapshot_stall_threshold_milliseconds=0
+        )
+        await store.create_schema()
+        async with pool.connection() as writer:
+            await writer.execute(INSERT_CHANGE, ("acct_interleave", "late"))
+            original_execute = AsyncConnection.execute
+            committed_during_probe = False
+
+            async def commit_after_snapshot(
+                connection: Any, query: Any, *args: Any, **kwargs: Any
+            ) -> Any:
+                nonlocal committed_during_probe
+                result = await original_execute(connection, query, *args, **kwargs)
+                if (
+                    not committed_during_probe
+                    and "SELECT pg_snapshot_xmin(pg_current_snapshot())::text," in str(query)
+                ):
+                    await writer.commit()
+                    committed_during_probe = True
+                return result
+
+            monkeypatch.setattr(AsyncConnection, "execute", commit_after_snapshot)
+            page = await store.changes_after(account_id="acct_interleave")
+            assert committed_during_probe
+            assert page.records == ()
+            assert page.stalled_by_snapshot is None
+            assert not any(
+                record.message == "reporting_change_feed_snapshot_stalled"
+                for record in caplog.records
+            )
+            delivered = await store.changes_after(account_id="acct_interleave")
+            assert ids(delivered) == ["late"]
+
+
+async def test_snapshot_diagnostic_reuses_page_connection_when_pool_is_saturated() -> None:
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        await committed(pool, "visible", "acct_saturated")
+        async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as holder:
+            await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+            await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+            await committed(pool, "withheld", "acct_saturated")
+            started = asyncio.get_running_loop().time()
+            page = await asyncio.wait_for(
+                store.changes_after(account_id="acct_saturated", limit=3), timeout=2
+            )
+            elapsed = asyncio.get_running_loop().time() - started
+            assert elapsed < 2
+            assert ids(page) == ["visible"]
+            assert page.stalled_by_snapshot is not None
+        drained = await store.changes_after(
+            account_id="acct_saturated", cursor=page.cursor, limit=3
+        )
+        assert ids(drained) == ["withheld"]
+        assert drained.stalled_by_snapshot is None
+
+
+async def test_snapshot_probe_error_preserves_records_and_cursor(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
+    from psycopg.pq import TransactionStatus
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        await committed(pool, "visible", "acct_probe_error")
+        transaction_states: list[TransactionStatus] = []
+
+        async def fail_probe(connection: Any, **kwargs: Any) -> None:
+            transaction_states.append(connection.info.transaction_status)
+            async with connection.transaction():
+                await connection.execute("SELECT 1 / 0")
+
+        monkeypatch.setattr(change_feed, "_probe_snapshot_stall", fail_probe)
+        page = await store.changes_after(account_id="acct_probe_error", limit=2)
+        assert transaction_states == [TransactionStatus.IDLE]
+        assert ids(page) == ["visible"]
+        assert page.stalled_by_snapshot is None
+        assert decode_reporting_change_cursor_v1(page.cursor, "acct_probe_error")["seq"] != "0"
+        assert (
+            sum(
+                record.message == "reporting_change_feed_snapshot_check_failed"
+                for record in caplog.records
+            )
+            == 1
+        )
+        await committed(pool, "later", "acct_probe_error")
+        later = await store.changes_after(
+            account_id="acct_probe_error", cursor=page.cursor, limit=2
+        )
+        assert ids(later) == ["later"]
+
+
+async def test_snapshot_probe_total_deadline_covers_slow_statements(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        await committed(pool, "visible", "acct_probe_deadline")
+        completed = 0
+
+        async def slow_probe(connection: Any, **kwargs: Any) -> None:
+            nonlocal completed
+            for _ in range(10):
+                await connection.execute("SELECT pg_sleep(0.03)")
+                completed += 1
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", slow_probe)
+        started = asyncio.get_running_loop().time()
+        page = await store.changes_after(account_id="acct_probe_deadline", limit=2)
+        elapsed = asyncio.get_running_loop().time() - started
+        assert elapsed < 0.75
+        assert 0 < completed < 10
+        assert ids(page) == ["visible"]
+        assert page.stalled_by_snapshot is None
+        assert (
+            sum(
+                record.message == "reporting_change_feed_snapshot_check_failed"
+                for record in caplog.records
+            )
+            == 1
+        )
+
+
+async def test_snapshot_probe_cooldown_skips_all_statements(
+    monkeypatch: Any,
+) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    pytest.importorskip("psycopg")
+    from psycopg import AsyncConnection
+
+    active: set[int] = set()
+    statements: list[str] = []
+    probes = 0
+    original_probe = change_feed._probe_snapshot_stall
+    original_execute = AsyncConnection.execute
+    original_command = AsyncConnection._exec_command
+
+    async def trace_probe(connection: Any, **kwargs: Any) -> Any:
+        nonlocal probes
+        probes += 1
+        active.add(id(connection))
+        try:
+            return await original_probe(connection, **kwargs)
+        finally:
+            active.discard(id(connection))
+
+    async def trace_execute(connection: Any, query: Any, *args: Any, **kwargs: Any) -> Any:
+        if id(connection) in active:
+            statements.append(str(query))
+        return await original_execute(connection, query, *args, **kwargs)
+
+    def trace_command(connection: Any, command: Any, *args: Any, **kwargs: Any) -> Any:
+        if id(connection) in active:
+            statements.append(str(command))
+        return original_command(connection, command, *args, **kwargs)
+
+    monkeypatch.setattr(change_feed, "_probe_snapshot_stall", trace_probe)
+    monkeypatch.setattr(AsyncConnection, "execute", trace_execute)
+    monkeypatch.setattr(AsyncConnection, "_exec_command", trace_command)
+
+    async with isolated_reporting_pool(max_size=4) as pool:
+        store = await feed_store(pool)
+        first = await store.changes_after(account_id="acct_probe_repeat", limit=2)
+        baseline_count = len(statements)
+        assert probes == 1
+        assert any("BEGIN" in statement for statement in statements)
+        assert any("SET LOCAL statement_timeout" in statement for statement in statements)
+        assert any("pg_snapshot_xmin" in statement for statement in statements)
+        assert any("COMMIT" in statement for statement in statements)
+        for _ in range(5):
+            page = await store.changes_after(
+                account_id="acct_probe_repeat", cursor=first.cursor, limit=2
+            )
+            assert page.stalled_by_snapshot is None
+        assert probes == 1
+        assert len(statements) == baseline_count
+
+        parallel_store = PgReportingLedgerStore(pool=pool, change_feed=True)
+        original_snapshot = change_feed._snapshot_stall
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def wait_snapshot(connection: Any, **kwargs: Any) -> Any:
+            entered.set()
+            await release.wait()
+            return await original_snapshot(connection, **kwargs)
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", wait_snapshot)
+        first_parallel = asyncio.create_task(
+            parallel_store.changes_after(account_id="acct_probe_parallel")
+        )
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        later_parallel = [
+            asyncio.create_task(parallel_store.changes_after(account_id="acct_probe_parallel"))
+            for _ in range(7)
+        ]
+        await asyncio.sleep(0.01)
+        probes_during_hold = probes
+        release.set()
+        parallel = await asyncio.gather(first_parallel, *later_parallel)
+        assert all(page.stalled_by_snapshot is None for page in parallel)
+        assert probes_during_hold == 2
+        assert probes == 2
+        assert len(statements) - baseline_count == baseline_count
+
+        async def slow_snapshot(connection: Any, **kwargs: Any) -> None:
+            for _ in range(10):
+                await connection.execute("SELECT pg_sleep(0.03)")
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", slow_snapshot)
+        timeout_store = PgReportingLedgerStore(pool=pool, change_feed=True)
+        await timeout_store.changes_after(account_id="acct_probe_timeout")
+        timeout_count = len(statements)
+        assert probes == 3
+        assert timeout_count > baseline_count * 2
+        for _ in range(5):
+            page = await timeout_store.changes_after(account_id="acct_probe_timeout")
+            assert page.stalled_by_snapshot is None
+        assert probes == 3
+        assert len(statements) == timeout_count
+
+
+async def test_snapshot_probe_restores_custom_statement_timeout() -> None:
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        async with pool.connection() as connection:
+            await connection.execute("SET statement_timeout = '2s'")
+            original = await (
+                await connection.execute("SELECT current_setting('statement_timeout')")
+            ).fetchone()
+        await store.changes_after(account_id="acct_probe_timeout", limit=2)
+        async with pool.connection() as connection:
+            restored = await (
+                await connection.execute("SELECT current_setting('statement_timeout')")
+            ).fetchone()
+        assert restored == original
+
+
+async def test_snapshot_probe_discards_dirty_connection(monkeypatch: Any) -> None:
+    from adcp_reporting_storage.ledger import change_feed
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = await feed_store(pool)
+        await committed(pool, "visible", "acct_probe_discard")
+        used_pids: list[int] = []
+
+        async def fail_probe(connection: Any, **kwargs: Any) -> None:
+            pid = await (await connection.execute("SELECT pg_backend_pid()")).fetchone()
+            used_pids.append(pid[0])
+            await connection.execute("SELECT 1 / 0")
+
+        monkeypatch.setattr(change_feed, "_snapshot_stall", fail_probe)
+        page = await store.changes_after(account_id="acct_probe_discard", limit=2)
+        assert ids(page) == ["visible"]
+        await pool.wait(timeout=5)
+        async with pool.connection() as connection:
+            replacement = await (await connection.execute("SELECT pg_backend_pid()")).fetchone()
+        assert used_pids
+        assert replacement[0] != used_pids[0]
+
+
+async def test_snapshot_stall_without_activity_visibility_uses_xmin_age() -> None:
+    pytest.importorskip("psycopg")
+    pytest.importorskip("psycopg_pool")
+    from psycopg import AsyncConnection, errors, sql
+    from psycopg.conninfo import make_conninfo
+    from psycopg_pool import AsyncConnectionPool
+
+    async with isolated_reporting_pool() as pool:
+        await feed_store(pool)
+        async with pool.connection() as connection:
+            schema = (await (await connection.execute("SELECT current_schema()")).fetchone())[0]
+        role = f"adcp_snapshot_reader_{secrets.token_hex(6)}"
+        password = secrets.token_urlsafe(24)
+        url = os.environ["ADCP_PG_TEST_URL"]
+        async with await AsyncConnection.connect(url, autocommit=True) as admin:
+            try:
+                await admin.execute(
+                    sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                        sql.Identifier(role), sql.Literal(password)
+                    )
+                )
+            except errors.InsufficientPrivilege:
+                pytest.skip("creating a restricted Postgres role requires CREATEROLE")
+            try:
+                await admin.execute(
+                    sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(
+                    sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                async with AsyncConnectionPool(
+                    make_conninfo(url, user=role, password=password),
+                    kwargs={"options": f"-csearch_path={schema}"},
+                    min_size=2,
+                    max_size=3,
+                    open=False,
+                ) as reader_pool:
+                    reader = PgReportingLedgerStore(
+                        pool=reader_pool,
+                        change_feed=True,
+                        snapshot_stall_threshold_milliseconds=0,
+                    )
+                    async with await AsyncConnection.connect(url) as holder:
+                        await holder.execute("CREATE TEMP TABLE unrelated_hold (value integer)")
+                        await holder.execute("INSERT INTO unrelated_hold VALUES (1)")
+                        holder_pid = (
+                            await (await holder.execute("SELECT pg_backend_pid()")).fetchone()
+                        )[0]
+                        async with reader_pool.connection() as reader_connection:
+                            activity = await (
+                                await reader_connection.execute(
+                                    "SELECT backend_xid, xact_start FROM pg_stat_activity"
+                                    " WHERE pid = %s",
+                                    (holder_pid,),
+                                )
+                            ).fetchone()
+                            assert activity is not None
+                            assert activity[1] is None
+                        await committed(pool, "held", "acct_masked")
+                        page = await reader.changes_after(account_id="acct_masked")
+                        assert page.records == ()
+                        assert page.stalled_by_snapshot is not None
+                        assert page.stalled_by_snapshot.xmin_age >= 1
+                        assert page.stalled_by_snapshot.holding_transaction_age_seconds is None
+                    page = await reader.changes_after(account_id="acct_masked")
+                    assert ids(page) == ["held"]
+            finally:
+                await admin.execute(
+                    sql.SQL("REVOKE SELECT ON ALL TABLES IN SCHEMA {} FROM {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(
+                    sql.SQL("REVOKE USAGE ON SCHEMA {} FROM {}").format(
+                        sql.Identifier(schema), sql.Identifier(role)
+                    )
+                )
+                await admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
+
+
+async def test_snapshot_diagnostic_failure_preserves_records_and_limits_warnings(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from adcp_reporting_storage.ledger import change_feed
+
+    class Connection:
+        def __init__(self) -> None:
+            self.closed = False
+            self.pgconn = SimpleNamespace(finish=self.finish)
+
+        async def execute(self, *args: Any) -> Connection:
+            return self
+
+        async def fetchall(self) -> list[tuple[str, ...]]:
+            return [("1", "2", "acct", "revision", "record", "obligation", "2026-01-01T00:00:00Z")]
+
+        async def commit(self) -> None:
+            return None
+
+        def finish(self) -> None:
+            self.closed = True
+
+        @asynccontextmanager
+        async def transaction(self) -> Any:
+            yield self
+
+    class Pool:
+        @asynccontextmanager
+        async def connection(self) -> Any:
+            yield Connection()
+
+    async def read_horizon(*args: Any) -> Any:
+        return change_feed._Horizon("0", "0", "0")
+
+    probe_calls = 0
+
+    async def fail_diagnostic(*args: Any, **kwargs: Any) -> None:
+        nonlocal probe_calls
+        probe_calls += 1
+        raise RuntimeError("diagnostic failed")
+
+    monkeypatch.setattr(change_feed, "_read_horizon", read_horizon)
+    monkeypatch.setattr(change_feed, "_snapshot_stall", fail_diagnostic)
+    store = SimpleNamespace(
+        _change_feed=True,
+        _pool=Pool(),
+        _last_snapshot_stall_check_warning=float("-inf"),
+        _snapshot_stall_probe_scopes={},
+    )
+    for _ in range(2):
+        page = await change_feed.changes_after(store, account_id="acct", limit=2)
+        assert ids(page) == ["record"]
+        assert decode_reporting_change_cursor_v1(page.cursor, "acct") == {
+            "v": 1,
+            "account": "acct",
+            "seq": "1",
+            "xid": "2",
+        }
+        assert page.stalled_by_snapshot is None
+    warnings = [
+        record
+        for record in caplog.records
+        if record.message == "reporting_change_feed_snapshot_check_failed"
+    ]
+    assert probe_calls == 1
+    assert len(warnings) == 1
+
+    async def stalled(*args: Any, **kwargs: Any) -> Any:
+        return change_feed.ReportingSnapshotStallV1(
+            xmin="1",
+            xmin_age=2,
+            withheld_count=1,
+            oldest_withheld_age_seconds=120.0,
+        )
+
+    def fail_warning(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("logging failed")
+
+    metrics: list[dict[str, str]] = []
+
+    def fail_metric(event: dict[str, str]) -> None:
+        metrics.append(event)
+        raise RuntimeError("metric failed")
+
+    monkeypatch.setattr(change_feed, "_snapshot_stall", stalled)
+    monkeypatch.setattr(change_feed._LOGGER, "warning", fail_warning)
+    store._snapshot_stall_threshold_milliseconds = 0
+    store._snapshot_stall_probe_scopes.clear()
+    store._last_snapshot_stall_warning = float("-inf")
+    store._on_snapshot_stall_metric = fail_metric
+    page = await change_feed.changes_after(store, account_id="acct", limit=2)
+    assert ids(page) == ["record"]
+    assert decode_reporting_change_cursor_v1(page.cursor, "acct")["seq"] == "1"
+    assert page.stalled_by_snapshot is not None
+    assert metrics == [{"name": "reporting_change_feed_snapshot_stalled"}]
 
 
 async def insert_at(

@@ -136,6 +136,7 @@ class ReportingProductionOptions:
         consumer_status_enabled: bool,
         authorize_subscription_delivery: SubscriptionDeliveryAuthority | None = None,
         definition_versions: ReportDefinitionVersions | None = None,
+        maintenance_seconds: float | None = 60.0,
     ) -> ReportingProductionSupport:
         if set(sources.names) != {item.adapter for item in self.offerings}:
             raise ValueError("every registered production adapter must have an offering")
@@ -207,5 +208,6 @@ class ReportingProductionOptions:
             status_retention_days=self.status_retention_days,
             notification_workers=workers,
             poll_seconds=self.poll_seconds,
+            maintenance_seconds=maintenance_seconds,
             definition_versions=definition_versions,
         )

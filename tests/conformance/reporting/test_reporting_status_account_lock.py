@@ -206,7 +206,7 @@ async def test_owed_lifecycle_behind_a_busy_writer_is_read_without_account_lock(
     h = pg_status
     await _seed_mismatch(h.ledger, h.clock)
     snapshot = await h.ledger.read_status_snapshot(caller=_CALLER)
-    decode = status_snapshot._snapshot_from_text_rows
+    decode = status_snapshot._snapshot_from_rows
     called = False
 
     def owed(*args, **kwargs):
@@ -215,7 +215,7 @@ async def test_owed_lifecycle_behind_a_busy_writer_is_read_without_account_lock(
         captured = decode(*args, **kwargs)
         return replace(captured, lifecycles=())
 
-    monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", owed)
+    monkeypatch.setattr(status_snapshot, "_snapshot_from_rows", owed)
     async with _external(_ACCOUNT_LOCK):
         projected = await _quick(h.ledger.read_status_snapshot(caller=_CALLER))
     assert called
@@ -231,7 +231,7 @@ async def test_status_read_keeps_persisted_retirement_time_until_settlement(pg_s
     await _seed_mismatch(h.ledger, h.clock)
     persisted = await h.ledger.read_status_snapshot(caller=_CALLER)
     assert len(persisted.lifecycles) == 1 and persisted.lifecycles[0].retired_at is None
-    decode = status_snapshot._snapshot_from_text_rows
+    decode = status_snapshot._snapshot_from_rows
     called = False
 
     def owed(*args, **kwargs):
@@ -243,7 +243,7 @@ async def test_status_read_keeps_persisted_retirement_time_until_settlement(pg_s
             revisions=tuple(replace(revision, readable=False) for revision in captured.revisions),
         )
 
-    monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", owed)
+    monkeypatch.setattr(status_snapshot, "_snapshot_from_rows", owed)
     async with _external(_ACCOUNT_LOCK):
         projected = await _quick(h.ledger.read_status_snapshot(caller=_CALLER))
     assert called

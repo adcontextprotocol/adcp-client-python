@@ -47,6 +47,44 @@ Stores sharing a pool must use the same ingest limit. The default admission
 timeout is 3 seconds; the request processing deadline still applies while a
 chunk waits. A size one pool cannot reserve a read connection.
 
+The host change feed exposes a snapshot hold on `ReportingChangesPageV1.stalled_by_snapshot`
+when committed changes are waiting behind PostgreSQL's cluster-wide snapshot
+`xmin`. The state includes `xmin`, `xmin_age` in transaction IDs, the withheld
+count and oldest change age, and the holder's transaction age and backend
+details when `pg_stat_activity` exposes them. The page's cursor stays at its
+safe position until the hold clears. A page reports `stalled_by_snapshot` only
+when its diagnostic confirms a withheld change. Each account or deployment
+scope and normalized kind set has a one-minute cooldown measured from probe
+completion, including failed probes. The store tracks at most 1,024 scopes in
+the order they last completed a probe. A short page refreshes its scope's last
+poll time, even when it cannot probe. A scope without a slot probes only when
+fewer eligible scopes precede it than there are free slots among the 64. A
+probe takes its slot before awaiting and moves the scope to the end when it
+completes. Scopes without a slot expire after more than ten minutes without a
+short-page poll. A new scope beyond the tracking limit returns immediately and
+emits `reporting_change_feed_snapshot_scope_untracked` through the metric hook.
+A skipped probe returns no cached stall state, so `None` does not by itself
+prove the feed is caught up. For N scopes, admission is best effort, about
+`ceil(N/64) × (60.25 s + P)` for a scope that stays continuously tracked and
+keeps returning short pages. P bounds the wait to the next short page or expiry
+among competing scopes. Expiry loses queue position. With more than 64 scopes
+polled in the same quick order more than 10 minutes apart, later scopes may
+never be probed.
+The count examines at most 1,000 changes. `withheld_count_at_least=True` means
+the reported count is a lower bound.
+
+`PgReportingLedgerStore(snapshot_stall_threshold_milliseconds=60_000)` emits
+the `reporting_change_feed_snapshot_stalled` warning after the hold reaches
+the threshold. Pass `on_snapshot_stall_metric=record_metric` to receive an
+event with the same name. Signals are rate limited once per store per minute
+or threshold interval, whichever is longer, without an account label. If the
+app role cannot see the holder's transaction start, the warning threshold uses
+the oldest withheld change age. A failed diagnostic preserves the page and
+emits the rate-limited `reporting_change_feed_snapshot_check_failed` warning.
+The whole probe has a 250 ms deadline, its statements have a 100 ms timeout,
+and an uncertain connection is discarded. The diagnostic uses one read-only repeatable-read
+snapshot for xmin, existence, oldest age, and the bounded count.
+
 ## Install
 
 ```bash

@@ -33,6 +33,7 @@ recursive-include schemas/cache/3.2 *.json
 recursive-include schemas/cache/3.3 *.json
 prune schemas/cache/2.5
 prune schemas/cache/3.2.0-beta.6
+include schemas/beta6-shipped-files.txt
 prune schemas/cache/3.2.0-rc.3
 prune schemas/cache/3.2.0-rc.6
 prune schemas/cache/3.2.0-rc.7

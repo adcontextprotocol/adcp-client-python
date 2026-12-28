@@ -41,7 +41,12 @@ from adcp.reporting.ledger.models import (
     ledger_asdict,
 )
 from adcp.reporting.ledger.producer import revision_content_sha256
-from adcp.reporting.ledger.store import LedgerConflictError, ReportingRowPage, revision_row_offset
+from adcp.reporting.ledger.store import (
+    LedgerConflictError,
+    ReportingRestartRequiredError,
+    ReportingRowPage,
+    revision_row_offset,
+)
 from adcp.reporting.materializer._json import (
     ReportingVerificationLimits,
     parse_reporting_json,
@@ -451,7 +456,7 @@ class ReportingRevisionVerifierRegistry(_ClosedValue):
                     cursor_invalid = revision_row_offset(
                         page.cursor, revision.reporting_revision_id, 500
                     ) != len(rows) + len(page.rows)
-                except (ValueError, LedgerConflictError):
+                except (ValueError, LedgerConflictError, ReportingRestartRequiredError):
                     cursor_invalid = True
                 if cursor_invalid:
                     raise failure("SOURCE_INVALID")

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from adcp.decisioning.capabilities import Account as AccountCapabilities
+from adcp.reporting._errors import AccountCheckUnavailableError
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.delivery_models import (
@@ -206,6 +207,7 @@ class ReportingProductionConfigurationTask:
             if who != value.binding.principal:
                 raise LedgerConflictError("UNAUTHORIZED", "configuration authority is unavailable")
             matched = False
+            unchecked = False
             for entry in request["accounts"]:
                 if "reporting_delivery_configs" not in entry or "account" not in entry:
                     continue
@@ -213,6 +215,9 @@ class ReportingProductionConfigurationTask:
                     requested_caller = await support.handler._authorize(
                         {"account": entry["account"]}, context
                     )
+                except AccountCheckUnavailableError:
+                    unchecked = True
+                    continue
                 # An unresolved account cannot authorize this admission.
                 except Exception:  # nosec B112
                     continue
@@ -233,6 +238,8 @@ class ReportingProductionConfigurationTask:
                 if matched:
                     break
             if not matched:
+                if unchecked:
+                    raise AccountCheckUnavailableError
                 raise LedgerConflictError(
                     "INVALID_REQUEST", "configuration differs from requested account state"
                 )
