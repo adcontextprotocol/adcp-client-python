@@ -20,8 +20,10 @@ before trusting the body's contents.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
+from adcp.signing.canonical import _lookup
 from adcp.signing.errors import SignatureVerificationError, signature_challenge
 from adcp.signing.verifier import (
     VerifiedSigner,
@@ -64,6 +66,24 @@ def _wsgi_raw_headers(request: Any) -> list[tuple[bytes, bytes]] | None:
         return None
 
 
+def _captured_body(
+    body: bytes, *, headers: Mapping[str, str], http_version: object
+) -> bytes | None:
+    """``None`` instead of an empty body that may have been consumed earlier.
+
+    HTTP/1 always announces a body in a header, so there an empty one is empty.
+    HTTP/2 and later need not. A parser or middleware that read the stream first
+    then leaves the same ``b""`` as a request without a body.
+    """
+    if (
+        body
+        or str(http_version).startswith(("0", "1"))
+        or _lookup(headers, "content-length") is not None
+    ):
+        return body
+    return None
+
+
 def verify_flask_request(request: Any, *, options: VerifyOptions) -> VerifiedSigner:
     """Verify a Flask `request` object against the AdCP profile.
 
@@ -72,11 +92,16 @@ def verify_flask_request(request: Any, *, options: VerifyOptions) -> VerifiedSig
     `request.get_json()`, which resolves duplicate keys last-wins. The body
     is signed only when `body_authenticated` is true.
     """
+    environ = getattr(request, "environ", None) or {}
     return verify_request_signature(
         method=request.method,
         url=request.url,
         headers=dict(request.headers),
-        body=request.get_data(),
+        body=_captured_body(
+            request.get_data(),
+            headers=dict(request.headers),
+            http_version=str(environ.get("SERVER_PROTOCOL", "HTTP/1.1")).removeprefix("HTTP/"),
+        ),
         options=options,
         raw_headers=_wsgi_raw_headers(request),
     )
@@ -113,7 +138,11 @@ async def verify_starlette_request(request: Any, *, options: VerifyOptions) -> V
         failed checklist step. Frameworks typically map this to a 401
         with :func:`unauthorized_response_headers`.
     """
-    body = await request.body()
+    body = _captured_body(
+        await request.body(),
+        headers=dict(request.headers),
+        http_version=(getattr(request, "scope", None) or {}).get("http_version", "1.1"),
+    )
     signer = verify_request_signature(
         method=request.method,
         url=str(request.url),
