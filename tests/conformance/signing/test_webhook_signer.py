@@ -20,6 +20,7 @@ from adcp.signing import (
     sign_request,
 )
 from adcp.signing.errors import (
+    WEBHOOK_SIGNATURE_COMPONENTS_INCOMPLETE,
     WEBHOOK_SIGNATURE_HEADER_MALFORMED,
     WEBHOOK_SIGNATURE_KEY_PURPOSE_INVALID,
     WEBHOOK_SIGNATURE_REPLAYED,
@@ -242,3 +243,54 @@ def test_sender_identity_shape() -> None:
         options=_webhook_verify_options([WEBHOOK_ED25519]),
     )
     assert result.as_sender_identity() == "test-webhook-ed25519-2026"
+
+
+def _webhook_without_digest(body: bytes) -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    signed = sign_request(
+        method="POST",
+        url="https://buyer.example.com/webhooks/adcp",
+        headers=headers,
+        body=body,
+        private_key=private_key_from_jwk(WEBHOOK_ED25519, d_field="_private_d_for_test_only"),
+        key_id=WEBHOOK_ED25519["kid"],
+        alg="ed25519",
+        tag="adcp/webhook-signing/v1",
+        cover_content_digest=False,
+        signing_profile_version="3.1",
+    )
+    assert "content-digest" not in signed.signature_input
+    return {**headers, **signed.as_dict()}
+
+
+@pytest.mark.parametrize("body", [b"", b" ", b"{}"])
+@pytest.mark.parametrize("decoy_label", [False, True])
+def test_webhook_always_needs_digest_on_the_verified_label(body: bytes, decoy_label: bool) -> None:
+    """A webhook needs content-digest without a body too, and only on the label we verify."""
+    headers = _webhook_without_digest(body)
+    if decoy_label:
+        name = next(k for k in headers if k.lower() == "signature-input")
+        decoy = headers[name].replace("sig1=", "decoy=", 1).replace(")", ' "content-digest")', 1)
+        headers[name] = f"{decoy}, {headers[name]}"
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        verify_webhook_signature(
+            method="POST",
+            url="https://buyer.example.com/webhooks/adcp",
+            headers=headers,
+            body=body,
+            options=_webhook_verify_options([WEBHOOK_ED25519]),
+        )
+    assert exc_info.value.code == WEBHOOK_SIGNATURE_COMPONENTS_INCOMPLETE
+    assert exc_info.value.step == 6
+
+
+def test_bodyless_webhook_with_digest_verifies() -> None:
+    headers = _sign_and_headers(b"")
+    result = verify_webhook_signature(
+        method="POST",
+        url="https://buyer.example.com/webhooks/adcp",
+        headers=headers,
+        body=b"",
+        options=_webhook_verify_options([WEBHOOK_ED25519]),
+    )
+    assert result.key_id == "test-webhook-ed25519-2026"
