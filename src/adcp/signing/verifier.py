@@ -254,7 +254,7 @@ def verify_request_signature(
     method: str,
     url: str,
     headers: Mapping[str, str],
-    body: bytes,
+    body: bytes | None,
     options: VerifyOptions,
     raw_headers: Sequence[tuple[bytes, bytes]] | None = None,
 ) -> VerifiedSigner:
@@ -274,7 +274,10 @@ def verify_request_signature(
 
     ``body`` should be ``bytes``. ``bytearray`` / ``memoryview`` are copied
     to ``bytes``; a ``str`` is encoded as UTF-8 (lone surrogates pass through
-    as ill-formed bytes and are rejected at step 14). ``None`` means no body.
+    as ill-formed bytes and are rejected at step 14). ``None`` means you have no
+    body to hand over: on any method but GET, HEAD and OPTIONS a policy of
+    ``"required"`` then still needs ``content-digest``, because there may have
+    been one. Pass ``b""`` only for a request you know has no body.
 
     `raw_headers` is the as-received header list, wire order preserved, e.g.
     Starlette's `request.headers.raw`. Supply it when you can: `headers` is a
@@ -285,6 +288,7 @@ def verify_request_signature(
     repeated-line rule cannot fire. See `_header_precheck` for why WSGI cannot
     supply a meaningful raw list at all.
     """
+    body_unseen = body is None and method.upper() not in _BODYLESS_METHODS
     body = _coerce_body(body)
     from adcp.signing.wba import WbaVerificationError, uses_web_bot_auth
 
@@ -376,7 +380,7 @@ def verify_request_signature(
     _check_components(
         parsed.components,
         headers=headers,
-        body=body,
+        has_body=body_unseen or bool(body),
         policy=options.capability.covers_content_digest,
     )
 
@@ -743,11 +747,23 @@ def _check_window(params: Mapping[str, Any], *, now: float, max_skew: int, max_w
         )
 
 
+#: Methods whose requests normally have no body, so ``body=None`` is no surprise.
+_BODYLESS_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def _declares_body(headers: Mapping[str, str]) -> bool:
+    """Whether a non-zero or unreadable Content-Length, or any Transfer-Encoding, is present."""
+    if _lookup(headers, "transfer-encoding") is not None:
+        return True
+    length = _lookup(headers, "content-length")
+    return length is not None and str(length).strip().strip("0") != ""
+
+
 def _check_components(
     components: tuple[str, ...],
     *,
     headers: Mapping[str, str],
-    body: bytes,
+    has_body: bool,
     policy: CoversDigestPolicy,
 ) -> None:
     if len(components) != len(set(components)):
@@ -771,7 +787,10 @@ def _check_components(
             message="content-type header present but not covered",
         )
     digest_covered = "content-digest" in component_set
-    if policy == "required" and not digest_covered:
+    # Only a request without a body may leave content-digest out. Whitespace is a
+    # body (its bytes can change), and so is one the headers announce but the
+    # caller passed as empty, e.g. because a form parser had consumed the stream.
+    if policy == "required" and not digest_covered and (has_body or _declares_body(headers)):
         raise SignatureVerificationError(
             REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE,
             step=6,

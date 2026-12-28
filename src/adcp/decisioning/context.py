@@ -206,24 +206,14 @@ class AuthInfo:
 
         ::
 
-            from adcp.signing import (
-                VerifyOptions, verify_request_signature,
-            )
+            from adcp.signing import VerifyOptions, verify_flask_request
             from adcp.decisioning import AuthInfo
 
-            signer = verify_request_signature(
-                method=request.method,
-                url=request.url,
-                headers=dict(request.headers),
-                body=request.get_data(),
-                options=VerifyOptions(...),
-                # Pass the as-received header list when your framework has one
-                # (ASGI: ``request.headers.raw``). ``dict(request.headers)``
-                # resolves a repeated header name to a single value, so the
-                # step-1 rejection of a proxy-inserted second line cannot fire
-                # without it.
-                raw_headers=getattr(request.headers, "raw", None),
-            )
+            # Starlette / FastAPI: ``await verify_starlette_request(...)``.
+            # Prefer these helpers to ``verify_request_signature``: they pass on
+            # the headers as received, and don't take a body that something else
+            # read first for a request without one.
+            signer = verify_flask_request(request, options=VerifyOptions(...))
             ctx.metadata["adcp.auth_info"] = AuthInfo.from_verified_signer(
                 signer, max_verified_age_s=300.0,
             )
