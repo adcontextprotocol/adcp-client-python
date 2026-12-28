@@ -44,7 +44,12 @@ from typing import TYPE_CHECKING, Any, overload
 
 from pydantic import BaseModel
 
-from adcp.exceptions import IdempotencyConflictError, IdempotencyScopeError
+from adcp._idempotency import OPTIONAL_KEY_REPLAY_TASKS
+from adcp.exceptions import (
+    IdempotencyConflictError,
+    IdempotencyExpiredError,
+    IdempotencyScopeError,
+)
 from adcp.server.idempotency.backends import (
     CachedResponse,
     IdempotencyBackend,
@@ -52,6 +57,7 @@ from adcp.server.idempotency.backends import (
     _legacy_backend_lock_state,
 )
 from adcp.server.idempotency.canonicalize import canonical_json_sha256
+from adcp.server.idempotency.limits import IdempotencyInsertLimit, InsertBudget
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection
@@ -129,6 +135,8 @@ def is_wrapped(fn: Any) -> bool:
 # Spec bounds from capabilities.idempotency.replay_ttl_seconds (1h-7d).
 _MIN_TTL_SECONDS = 3600
 _MAX_TTL_SECONDS = 604800
+# A retry just past the window still replays (the spec's clock-skew allowance).
+_EXPIRY_SKEW_SECONDS = 60
 
 HandlerFn = Callable[..., Awaitable[Any]]
 #: Predicate deciding whether a completed handler result is cached for replay.
@@ -193,6 +201,37 @@ def _is_successful_response(response: Any) -> bool:
     )
 
 
+def _expired_error(operation: str) -> IdempotencyExpiredError:
+    # No ``mutation_outcome``: the first request with this key did succeed, so
+    # "not_applied" would invite the duplicate this error exists to prevent.
+    return IdempotencyExpiredError(
+        operation=operation,
+        errors=[
+            {
+                "code": "IDEMPOTENCY_EXPIRED",
+                "message": (
+                    "idempotency_key was already used and its replay window has passed. "
+                    "Check whether the original request succeeded before sending it again "
+                    "with a new key."
+                ),
+            }
+        ],
+    )
+
+
+def _insert_limit_error(operation: str, retry_after: int) -> Exception:
+    # Local import: see ``_is_handoff``.
+    from adcp.decisioning.errors import RateLimitedError
+
+    error = RateLimitedError(
+        message="Too many new idempotency keys. Retry with the same key.",
+        retry_after=retry_after,
+    )
+    if operation not in OPTIONAL_KEY_REPLAY_TASKS:  # Reads make no such claim.
+        error.mutation_outcome = "not_applied"
+    return error
+
+
 class IdempotencyStore:
     """Coordinator that binds canonical hashing to a storage backend.
 
@@ -209,6 +248,19 @@ class IdempotencyStore:
         instead of returning an unrecorded success. Production handlers using
         this mode must independently deduplicate their business side effects,
         because the handler may already have crossed that boundary.
+
+    The remaining parameters apply only to server-wide protection
+    (:meth:`run_tool`), not to :meth:`wrap`:
+
+    :param expired_key_retention_seconds: How long a key is remembered after its
+        replay window, so that reusing it is ``IDEMPOTENCY_EXPIRED`` instead of a
+        second write. Defaults to ``ttl_seconds``. The stored response is kept
+        for as long, so this adds to storage.
+    :param insert_limit: How fast one agent may store new keys on one account
+        before it gets ``RATE_LIMITED``. Counted in each server process. ``None``
+        turns it off; the spec requires sellers to have such a limit.
+    :param read_insert_limit: The same for keyed reads (``get_products``), kept
+        apart so polling can't use up the budget for writes.
     """
 
     def __init__(
@@ -219,6 +271,9 @@ class IdempotencyStore:
         *,
         clock: Callable[[], float] = time.time,
         raise_on_persist_error: bool = False,
+        expired_key_retention_seconds: int | None = None,
+        insert_limit: IdempotencyInsertLimit | None = IdempotencyInsertLimit(),
+        read_insert_limit: IdempotencyInsertLimit | None = IdempotencyInsertLimit(),
     ) -> None:
         if not _MIN_TTL_SECONDS <= ttl_seconds <= _MAX_TTL_SECONDS:
             raise ValueError(
@@ -226,8 +281,18 @@ class IdempotencyStore:
                 f"per AdCP spec (capabilities.idempotency.replay_ttl_seconds), "
                 f"got {ttl_seconds}"
             )
+        if expired_key_retention_seconds is None:
+            expired_key_retention_seconds = ttl_seconds
+        if expired_key_retention_seconds < 0:
+            raise ValueError(
+                "expired_key_retention_seconds must not be negative, "
+                f"got {expired_key_retention_seconds}"
+            )
         self.backend = backend
         self.ttl_seconds = ttl_seconds
+        self._expired_key_retention_seconds = expired_key_retention_seconds
+        self._write_budget = InsertBudget(insert_limit) if insert_limit else None
+        self._read_budget = InsertBudget(read_insert_limit) if read_insert_limit else None
         self._hash_fn = hash_fn
         self._clock = clock
         self.raise_on_persist_error = raise_on_persist_error
@@ -452,17 +517,30 @@ class IdempotencyStore:
         *,
         operation: str,
         cacheable: CacheResponsePredicate,
+        remember_expired: bool = False,
+        budget: InsertBudget | None = None,
+        budget_scope: str = "",
     ) -> Any:
-        """Replay the stored response for this scoped key, or run ``call`` once."""
+        """Replay the stored response for this scoped key, or run ``call`` once.
+
+        ``remember_expired`` keeps the entry past its replay window and refuses
+        the key then. The window's end is stored with the response, because the
+        backend's own expiry is when it forgets the key.
+        """
 
         def _replay_cached(cached: CachedResponse) -> Any:
+            stored = cached.response
+            if remember_expired:
+                if self._clock() > stored["replay_until"] + _EXPIRY_SKEW_SECONDS:
+                    raise _expired_error(operation)
+                stored = stored["response"]
             if cached.payload_hash == payload_hash:
                 logger.debug(
                     "idempotency replay: scope=%s key_prefix=%s",
                     _scope_log_id(scope_key),
                     idempotency_key[:8],
                 )
-                replay = _clone_response(cached.response)
+                replay = _clone_response(stored)
                 replay["replayed"] = True
                 return replay
             raise IdempotencyConflictError(
@@ -487,14 +565,31 @@ class IdempotencyStore:
         if cached is not None:
             return _replay_cached(cached)
 
+        # Only a new key spends the budget, so an agent at its limit can still
+        # retry. Checked before the lock: a refusal must not hold a connection.
+        if budget is not None:
+            retry_after = budget.take(budget_scope, self._clock())
+            if retry_after is not None:
+                raise _insert_limit_error(operation, retry_after)
+
         async def _execute_locked() -> Any:
+            stored = False
+            try:
+                response, stored = await _execute_and_store()
+                return response
+            finally:
+                if budget is not None and not stored:
+                    budget.refund(budget_scope)
+
+        async def _execute_and_store() -> tuple[Any, bool]:
+            """Return the response and whether it was stored under a new key."""
             # The backend lock spans lookup, handler execution, and commit.
             # This is the critical invariant: a concurrent request for the
             # same scoped key waits, then observes the winner's cached result.
             async with self._hold(scope_key, idempotency_key):
                 cached = await self.backend.get(scope_key, idempotency_key)
                 if cached is not None:
-                    return _replay_cached(cached)
+                    return _replay_cached(cached), False
 
                 response = await call()
                 if not cacheable(response):
@@ -504,15 +599,19 @@ class IdempotencyStore:
                         _scope_log_id(scope_key),
                         idempotency_key[:8],
                     )
-                    return response
+                    return response, False
                 # Deep-copy when caching so post-return mutation of the caller's
                 # copy can't poison future replays. `_clone_response` also deep-
                 # copies on the hit path, giving independent objects per replay.
                 response_dict = copy.deepcopy(_to_dict(response))
+                expires_at = self._clock() + self.ttl_seconds
+                if remember_expired:
+                    response_dict = {"replay_until": expires_at, "response": response_dict}
+                    expires_at += _EXPIRY_SKEW_SECONDS + self._expired_key_retention_seconds
                 entry = CachedResponse(
                     payload_hash=payload_hash,
                     response=response_dict,
-                    expires_at_epoch=self._clock() + self.ttl_seconds,
+                    expires_at_epoch=expires_at,
                 )
                 # Commit while the execution lock is still held. This does not
                 # make unrelated business writes transactional with the cache,
@@ -545,7 +644,8 @@ class IdempotencyStore:
                             ),
                             recovery="transient",
                         ) from exc
-                return response
+                    return response, False
+                return response, True
 
         execution_task = asyncio.create_task(_execute_locked())
         _SUPERVISED_OPERATIONS.add(execution_task)
@@ -584,10 +684,14 @@ class IdempotencyStore:
         ``idempotency_key`` when the handler has an ``idempotency_store``.
         Keys are scoped to the tenant, authenticated principal and account;
         reusing a key on another tool is a conflict; and only a successful
-        response is stored. ``request`` is the request as the buyer sent it.
+        response is stored. A key past its replay window is refused, and so is a
+        new key from an agent over its insert limit. ``request`` is the request
+        as the buyer sent it.
         """
+        is_read = tool_name in OPTIONAL_KEY_REPLAY_TASKS
         # JSON keeps the parts apart whatever characters the ids contain.
         scope: list[str | None] = ["tool", tenant_id, principal, account_id]
+        budget_scope = json.dumps(scope, separators=(",", ":"))
         if tool_name == "si_send_message":
             session_id = request.get("session_id")
             scope.append(session_id if isinstance(session_id, str) else None)
@@ -604,6 +708,9 @@ class IdempotencyStore:
             _call,
             operation=tool_name,
             cacheable=_is_successful_response,
+            remember_expired=True,
+            budget=self._read_budget if is_read else self._write_budget,
+            budget_scope=budget_scope,
         )
 
     def _prepare(

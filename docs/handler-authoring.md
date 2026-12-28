@@ -732,6 +732,10 @@ What the SDK then does for each keyed tool:
   exempt because that release has no key; their calls run without dedup.
 - `get_products` is protected when the buyer sends a key.
 - Only successful responses are stored. A failure leaves the key free to retry.
+- A key whose replay window has passed is refused with `IDEMPOTENCY_EXPIRED`, so
+  a late retry can't repeat the write.
+- An agent that creates new keys too fast gets `RATE_LIMITED` with `retry_after`.
+  Retries of keys it already used still replay.
 - `get_adcp_capabilities` declares the store and its replay window.
 
 Keys are scoped to the tenant, the authenticated agent and the account, and to
@@ -744,10 +748,33 @@ agent that has lost access gets the error rather than the old response. Your
 override `resolve_idempotency_account(tool_name, params, context)`: check the
 caller's access, raise if it's gone, and return your account id.
 
+**Limit on new keys.** Each agent may store 60 new keys a second on each account,
+and up to 300 a second over any 10 seconds. That is the spec's recommendation.
+Raise it if your buyers send larger bursts:
+
+```python
+from adcp.server.idempotency import IdempotencyInsertLimit
+
+idempotency = IdempotencyStore(
+    backend=backend,
+    insert_limit=IdempotencyInsertLimit(per_second=120, burst=5_000),
+)
+```
+
+The count is kept in each server process, so with four workers an agent can reach
+four times the limit; divide it if that matters. Failed requests don't count.
+Keyed `get_products` calls have their own budget, `read_insert_limit`, with the
+same defaults. AdCP requires you to document that one for your buyers.
+
+**Expired keys.** A key is remembered for one more `ttl_seconds` after its replay
+window, then forgotten; after that it runs as a new request. Change this with
+`expired_key_retention_seconds`. Stored responses are kept for as long, so the
+default doubles the storage a key needs. A retry up to 60 seconds late still
+replays.
+
 **What is still yours.** The store can't tell whether your ad server accepted an
 order if the process dies before the response is stored; deduplicate that call
-on the buyer's key. Use a durable backend in production, and limit how fast one
-agent can create new keys. An expired key runs as a new request.
+on the buyer's key. Use a durable backend in production.
 
 Methods that still have `@store.wrap` keep working; the server-wide store
 handles the call and the decorator steps aside. Responses the decorator stored

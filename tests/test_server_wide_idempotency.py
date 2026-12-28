@@ -27,9 +27,16 @@ from adcp.decisioning import (
 from adcp.decisioning.handler import PlatformHandler
 from adcp.decisioning.task_registry import InMemoryTaskRegistry
 from adcp.decisioning.types import Account
-from adcp.exceptions import ADCPTaskError, IdempotencyConflictError, IdempotencyScopeError
+from adcp.exceptions import (
+    ADCPTaskError,
+    IdempotencyConflictError,
+    IdempotencyExpiredError,
+    IdempotencyScopeError,
+)
 from adcp.server import ADCPHandler, IdempotencyStore, MemoryBackend, ToolContext
 from adcp.server.auth import BearerTokenAuth, Principal
+from adcp.server.idempotency import IdempotencyInsertLimit
+from adcp.server.idempotency.limits import InsertBudget
 from adcp.server.mcp_tools import _resolve_params_pydantic_model, create_tool_caller
 from adcp.testing import build_test_client
 from adcp.types import CreateMediaBuySuccessResponse, Package
@@ -275,6 +282,138 @@ async def test_a_2_5_buyer_has_no_key_to_send() -> None:
     assert handler.calls == 1
 
 
+class _Clock:
+    now = 1_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _timed_store(clock: _Clock, **options: Any) -> IdempotencyStore:
+    return IdempotencyStore(
+        backend=MemoryBackend(clock=clock), ttl_seconds=3600, clock=clock, **options
+    )
+
+
+async def test_a_key_past_its_replay_window_is_refused_then_forgotten() -> None:
+    clock = _Clock()
+    handler = _ServerWideIdempotencyRecorder()
+    handler.idempotency_store = _timed_store(clock, expired_key_retention_seconds=600)
+    call = handler.serve_tool("create_media_buy")
+    request = {"idempotency_key": _key(), "ext": {"n": 1}}
+    first = await call(request, _agent())
+
+    clock.now += 3600 + 60  # The spec's allowance for clock skew.
+    assert await call(request, _agent()) == {**first, "replayed": True}
+
+    clock.now += 1
+    for late in (request, {**request, "ext": {"n": 2}}):
+        with pytest.raises(IdempotencyExpiredError) as expired:
+            await call(late, _agent())
+        # The original write succeeded, so nothing may suggest otherwise.
+        assert "mutation_outcome" not in expired.value.errors[0]
+    assert handler.calls == 1
+
+    clock.now += 600
+    assert "replayed" not in await call(request, _agent())
+    assert handler.calls == 2
+
+
+async def test_new_keys_are_limited_for_each_agent_and_account() -> None:
+    clock = _Clock()
+    handler = _ServerWideIdempotencyRecorder()
+    handler.idempotency_store = _timed_store(
+        clock, insert_limit=IdempotencyInsertLimit(per_second=0.5, burst=2)
+    )
+    call = handler.serve_tool("create_media_buy")
+    used = {"idempotency_key": _key()}
+    await call(used, _agent())
+    await call({"idempotency_key": _key()}, _agent())
+
+    refused = {"idempotency_key": _key()}
+    with pytest.raises(AdcpError) as limited:
+        await call(refused, _agent())
+    assert limited.value.code == "RATE_LIMITED"
+    assert limited.value.recovery == "transient"
+    assert limited.value.retry_after == 2
+    assert limited.value.mutation_outcome == "not_applied"
+    assert handler.calls == 2
+
+    # Only new keys count, and other agents and accounts have their own budget.
+    assert (await call(used, _agent()))["replayed"] is True
+    await call({"idempotency_key": _key()}, _agent("agent-b"))
+    handler.account_id = "acct_2"
+    await call({"idempotency_key": _key()}, _agent())
+    handler.account_id = None
+
+    # The refusal isn't stored: the same key works once the wait is over.
+    clock.now += limited.value.retry_after
+    assert "replayed" not in await call(refused, _agent())
+
+
+async def test_a_request_that_stores_nothing_does_not_spend_the_limit() -> None:
+    clock = _Clock()
+    handler = _ServerWideIdempotencyRecorder({"errors": [ERROR]})
+    handler.idempotency_store = _timed_store(
+        clock, insert_limit=IdempotencyInsertLimit(per_second=0.5, burst=1)
+    )
+    call = handler.serve_tool("create_media_buy")
+    for _ in range(3):
+        await call({"idempotency_key": _key()}, _agent())
+    handler.result = RuntimeError("upstream down")
+    for _ in range(3):
+        with pytest.raises(RuntimeError):
+            await call({"idempotency_key": _key()}, _agent())
+    handler.result = {"media_buy_id": "mb_1"}
+    await call({"idempotency_key": _key()}, _agent())
+    with pytest.raises(AdcpError):
+        await call({"idempotency_key": _key()}, _agent())
+
+
+async def test_keyed_reads_do_not_use_up_the_limit_for_writes() -> None:
+    clock = _Clock()
+    one = IdempotencyInsertLimit(per_second=0.5, burst=1)
+    handler = _ServerWideIdempotencyRecorder({"products": []})
+    handler.idempotency_store = _timed_store(clock, insert_limit=one, read_insert_limit=one)
+    read = handler.serve_tool("get_products")
+    await read({"brief": "x", "idempotency_key": _key()}, _agent())
+    with pytest.raises(AdcpError) as limited:
+        await read({"brief": "x", "idempotency_key": _key()}, _agent())
+    assert limited.value.code == "RATE_LIMITED"
+    assert limited.value.mutation_outcome is None
+
+    handler.result = {"media_buy_id": "mb_1"}
+    await handler.serve_tool("create_media_buy")({"idempotency_key": _key()}, _agent())
+
+
+def test_the_default_limit_is_the_recommended_ceiling() -> None:
+    budget = InsertBudget(IdempotencyInsertLimit())
+
+    def accepted(second: int) -> int:
+        return sum(budget.take("agent", 1000.0 + second) is None for _ in range(500))
+
+    # 300 a second over 10 seconds, then 60 a second.
+    assert sum(accepted(second) for second in range(10)) == pytest.approx(3000, abs=60)
+    assert accepted(10) == 60
+
+
+def test_idle_agents_are_not_kept_in_memory() -> None:
+    budget = InsertBudget(IdempotencyInsertLimit(per_second=1, burst=10))
+    for n in range(100):
+        budget.take(f"agent-{n}", 1000.0)
+    budget.take("agent-new", 1011.0)
+    assert list(budget._buckets) == ["agent-new"]
+
+
+async def test_the_limit_can_be_turned_off_but_not_misconfigured() -> None:
+    assert _timed_store(_Clock(), insert_limit=None)._write_budget is None
+    for bad in ({"per_second": 0}, {"per_second": float("nan")}, {"burst": 0}):
+        with pytest.raises(ValueError):
+            IdempotencyInsertLimit(**bad)
+    with pytest.raises(ValueError):
+        _timed_store(_Clock(), expired_key_retention_seconds=-1)
+
+
 class _ResolvedError(Exception):
     pass
 
@@ -383,12 +522,12 @@ def _create(key: str | None, budget: int = 5000) -> dict[str, Any]:
     return request if key is None else {**request, "idempotency_key": key}
 
 
-def _client(seller: _Seller, transport: str) -> Any:
+def _client(seller: _Seller, transport: str, store: IdempotencyStore | None = None) -> Any:
     return build_test_client(
         seller,
         transport=transport,  # type: ignore[arg-type]
         stateless_http=True,
-        idempotency=_store(),
+        idempotency=store or _store(),
         auth=BearerTokenAuth(
             validate_token=lambda token: (
                 Principal(caller_identity=token) if token.startswith("agent-") else None
@@ -491,3 +630,27 @@ async def test_a_retried_async_create_returns_the_same_task(transport: str) -> N
         assert retry["task_id"] == first["task_id"]
         await asyncio.sleep(0.05)
         assert seller.created == 1
+
+
+@pytest.mark.parametrize("transport", ["mcp", "a2a"])
+async def test_expired_and_limited_keys_over_the_wire(transport: str) -> None:
+    clock = _Clock()
+    store = _timed_store(clock, insert_limit=IdempotencyInsertLimit(per_second=0.5, burst=1))
+    seller = _Seller()
+    async with _client(seller, transport, store) as client:
+        used, refused = _key(), _key()
+        await _send(client, transport, _create(used))
+        limited = (await _send(client, transport, _create(refused)))["adcp_error"]
+        assert limited["code"] == "RATE_LIMITED"
+        assert limited["recovery"] == "transient"
+        assert limited["retry_after"] == 2
+
+        clock.now += 2
+        assert (await _send(client, transport, _create(refused)))["media_buy_id"] == "mb_2"
+
+        clock.now += 3661
+        expired = (await _send(client, transport, _create(used)))["adcp_error"]
+        assert expired["code"] == "IDEMPOTENCY_EXPIRED"
+        assert expired["recovery"] == "correctable"
+        assert "mutation_outcome" not in expired
+        assert seller.created == 2

@@ -70,6 +70,7 @@ from adcp.server.idempotency.lazy import (
     LazyBackendFactory,
     create_lazy_backend,
 )
+from adcp.server.idempotency.limits import IdempotencyInsertLimit
 from adcp.server.idempotency.reservation import IdempotencyReservationError, PgReservation
 from adcp.server.idempotency.store import IdempotencyStore, is_wrapped
 from adcp.server.idempotency.webhook_dedup import (
@@ -83,6 +84,7 @@ __all__ = [
     "CachedResponse",
     "EXCLUDED_FIELDS",
     "IdempotencyBackend",
+    "IdempotencyInsertLimit",
     "IdempotencyStore",
     "IdempotencyReservationError",
     "LazyBackend",
