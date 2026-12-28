@@ -8,8 +8,10 @@ response and an unchanged ``context`` echo.
 
 from __future__ import annotations
 
+import ast
 import copy
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -230,3 +232,26 @@ async def test_context_reaches_store_and_async_resolver() -> None:
 
     assert response["success"] is True
     assert seen == {"context": tool_context, "ref": {"sandbox": True}, "auth_info": auth}
+
+
+def test_controller_errors_use_codes_from_the_controller_enum() -> None:
+    """The controller has its own error enum; task codes like PERMISSION_DENIED aren't in it."""
+    root = Path(__file__).parents[1]
+    raised = {
+        (str(path.relative_to(root)), node.args[0].value)
+        for folder in ("src/adcp/server", "src/adcp/testing", "examples")
+        for path in (root / folder).rglob("*.py")
+        if "TestControllerError(" in (source := path.read_text(encoding="utf-8"))
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) == "TestControllerError"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    }
+
+    assert raised
+    assert {
+        (path, code)
+        for path, code in raised
+        if not validate_response("comply_test_controller", {"success": False, "error": code}).valid
+    } == set()

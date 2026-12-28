@@ -60,15 +60,13 @@ class ReferenceFixtureController(TestControllerStore):
         tenant = current_tenant()
         auth_info = context.metadata.get("adcp.auth_info") if context is not None else None
         if tenant is None or not isinstance(auth_info, AuthInfo) or not auth_info.principal:
-            raise TestControllerError("PERMISSION_DENIED", "An authenticated tenant is required")
+            raise TestControllerError("FORBIDDEN", "An authenticated tenant is required")
         resolved = await self.platform.accounts.resolve(account, auth_info=auth_info)
         if (
             resolved.mode != "mock"
             or resolved.metadata.get("mock_upstream_url") != self.mock_upstream_url
         ):
-            raise TestControllerError(
-                "PERMISSION_DENIED", "Only the configured mock is controllable"
-            )
+            raise TestControllerError("FORBIDDEN", "Only the configured mock is controllable")
         now = monotonic()
         self._rejections = {key: value for key, value in self._rejections.items() if value[0] > now}
         key = (tenant.id, str(resolved.id), auth_info.principal)
@@ -105,13 +103,13 @@ class ReferenceFixtureController(TestControllerStore):
         tenant = current_tenant()
         auth_info = context.metadata.get("adcp.auth_info") if context is not None else None
         if tenant is None or not isinstance(auth_info, AuthInfo) or not auth_info.principal:
-            raise TestControllerError("PERMISSION_DENIED", "An authenticated tenant is required")
+            raise TestControllerError("FORBIDDEN", "An authenticated tenant is required")
         template = await self.platform.accounts.resolve(None, auth_info=auth_info)
         if (
             template.mode != "mock"
             or template.metadata.get("mock_upstream_url") != self.mock_upstream_url
         ):
-            raise TestControllerError("PERMISSION_DENIED", "Only the configured mock is seedable")
+            raise TestControllerError("FORBIDDEN", "Only the configured mock is seedable")
         fixture = fixture or {}
         status = fixture.get("status", "active")
         if status not in {"active", "pending_approval", "suspended", "closed"}:
