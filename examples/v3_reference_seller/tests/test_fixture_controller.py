@@ -108,11 +108,19 @@ async def test_seed_requires_authenticated_context_and_owned_account(monkeypatch
         await controller.seed_account("foreign", _FIXTURE, context=context)
     session.add.assert_not_called()
     assert foreign.ext is None
-    with pytest.raises(ControllerError):
+    with pytest.raises(ControllerError) as unauthenticated:
         await controller.seed_account("fixture", _FIXTURE, context=ToolContext())
+    assert unauthenticated.value.code == "FORBIDDEN"
+    with pytest.raises(ControllerError) as unauthenticated_arm:
+        await controller.force_get_products_arm("rejected", reason="x", context=ToolContext())
+    assert unauthenticated_arm.value.code == "FORBIDDEN"
     controller.platform.accounts.resolve.return_value.mode = "live"
-    with pytest.raises(ControllerError):
+    with pytest.raises(ControllerError) as live_seed:
         await controller.seed_account("fixture", _FIXTURE, context=context)
+    assert live_seed.value.code == "FORBIDDEN"
+    with pytest.raises(ControllerError) as live_arm:
+        await controller.force_get_products_arm("rejected", reason="x", context=context)
+    assert live_arm.value.code == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
