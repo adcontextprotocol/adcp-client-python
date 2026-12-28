@@ -441,11 +441,11 @@ async def test_baseline_checkpoint_decode_and_projection_run_off_event_loop(
     async def lock_scopes(_connection: Any, _snapshot: ReportingStatusSnapshot) -> None:
         return None
 
-    async def write_checkpoint(_connection: Any, _checkpoint: Any) -> None:
-        return None
+    async def write_fanout(*_args: Any, **_kwargs: Any) -> int:
+        return 0
 
     monkeypatch.setattr(status, "_lock_scopes_on", lock_scopes)
-    monkeypatch.setattr(status, "_write_on", write_checkpoint)
+    monkeypatch.setattr(status, "_write_fanout_on", write_fanout)
 
     loop_thread = threading.get_ident()
     decode_threads: list[int] = []

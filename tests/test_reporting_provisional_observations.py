@@ -11,7 +11,7 @@ import pytest
 from adcp_reporting_storage import PgReportingLedgerStore
 from pydantic import ValidationError
 
-from adcp.reporting.fixtures import OFFICIAL_OFFERING_ID
+from adcp.reporting.fixtures import OFFICIAL_OFFERING_ID, SNAPSHOT_OFFERING_ID
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
     ReportingProducer,
@@ -20,7 +20,7 @@ from adcp.reporting.ledger import (
     revision_content_sha256,
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
-from adcp.reporting.ledger.provisional import ProvisionalAcquisition
+from adcp.reporting.ledger.provisional import ProvisionalAcquisition, ProvisionalObservation
 from adcp.reporting.ledger.store import LedgerConflictError
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -596,6 +596,114 @@ async def test_concurrent_same_acquisition_commits_once(make_harness):
         account_id=ACCOUNT, reporting_obligation_id=obligation.reporting_obligation_id
     )
     assert checkpoint.next_observation == 2
+
+
+async def _commit_unchanged_read(producer, store, clock, configuration, obligation, predecessor):
+    owner = {
+        "account_id": ACCOUNT,
+        "reporting_obligation_id": obligation.reporting_obligation_id,
+    }
+    checkpoint = await store.get_restatement_checkpoint(**owner)
+    assert checkpoint is not None and checkpoint.provisional_until is not None
+    request = producer._build_slice(
+        configuration,
+        obligation,
+        SNAPSHOT_OFFERING_ID,
+        finality="snapshot",
+        now=clock[0],
+        observation=checkpoint.next_observation,
+    )
+    acquisition = await store.reserve_provisional_acquisition(
+        ProvisionalAcquisition(
+            request.model_dump_json(),
+            checkpoint.next_observation,
+            (await store.get_provisional_observation(**owner)).acquisition.policy,
+            predecessor.reporting_revision_id,
+            checkpoint.provisional_until,
+        )
+    )
+    manifest = producer._verified_manifest(
+        await producer._source.execute(request, cancel=asyncio.Event())
+    )
+    rows = await store.read_revision_rows(
+        account_id=ACCOUNT, reporting_revision_id=predecessor.reporting_revision_id
+    )
+    await store.commit_provisional_observation(
+        ProvisionalObservation.from_manifest(
+            acquisition, predecessor.reporting_revision_id, clock[0], manifest
+        ),
+        None,
+        rows.rows,
+    )
+
+
+async def _observation_state(store, obligation):
+    owner = {
+        "account_id": ACCOUNT,
+        "reporting_obligation_id": obligation.reporting_obligation_id,
+    }
+    return (
+        await store.get_restatement_checkpoint(**owner),
+        await store.list_provisional_observations(**owner, limit=10),
+        await store.list_revisions(**owner),
+    )
+
+
+async def test_unchanged_observation_rejects_superseded_predecessor(make_harness):
+    producer, store, fetch, clock = await make_harness(
+        _capabilities(restatement_window="P3D", restatement_cadence="PT1H")
+    )
+    await producer.run_worker()
+    superseded = (await _revisions(store))[0]
+    original_impressions = fetch.impressions
+    fetch.impressions = 25
+    clock[0] += timedelta(hours=1)
+    await producer.run_worker()
+    assert (await _revisions(store))[1].supersedes_reporting_revision_id == (
+        superseded.reporting_revision_id
+    )
+    fetch.impressions = original_impressions
+    obligation = await _only_obligation(store)
+    configuration = (
+        await store.list_configurations(caller=OwnershipCaller(ACCOUNT, "buyer-settling"))
+    )[0]
+    before = await _observation_state(store, obligation)
+
+    with pytest.raises(LedgerConflictError, match="predecessor is no longer current") as refused:
+        await _commit_unchanged_read(producer, store, clock, configuration, obligation, superseded)
+
+    assert refused.value.code == "OBSERVATION_CONFLICT"
+    assert await _observation_state(store, obligation) == before
+
+
+async def test_unchanged_observation_rejects_another_obligation_snapshot(make_harness):
+    producer, store, _, clock = await make_harness(
+        _capabilities(restatement_window="P3D", restatement_cadence="PT1H")
+    )
+    await producer.run_worker()
+    obligation = await _only_obligation(store)
+    configuration = (
+        await store.list_configurations(caller=OwnershipCaller(ACCOUNT, "buyer-settling"))
+    )[0]
+    other_configuration = replace(configuration, delivery_config_id="another-settling-config")
+    await store.put_configuration(other_configuration)
+    other_obligation = (await producer.close_elapsed_periods(other_configuration, now=clock[0]))[0]
+    await producer.acquire_obligation(
+        other_configuration, other_obligation, now=clock[0], track_settling=True
+    )
+    (other_revision,) = await store.list_revisions(
+        account_id=ACCOUNT,
+        reporting_obligation_id=other_obligation.reporting_obligation_id,
+    )
+    before = await _observation_state(store, obligation)
+
+    with pytest.raises(LedgerConflictError, match="snapshot predecessor is missing") as refused:
+        await _commit_unchanged_read(
+            producer, store, clock, configuration, obligation, other_revision
+        )
+
+    assert refused.value.code == "HISTORY_UNAVAILABLE"
+    assert await _observation_state(store, obligation) == before
 
 
 async def test_account_cannot_read_or_publish_another_observation(make_harness):

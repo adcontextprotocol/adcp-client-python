@@ -465,7 +465,6 @@ _CHECKPOINT_BATCH_SIZE = 256
 def _checkpoint_batches(
     checkpoints: tuple[StatusCheckpoint, ...],
 ) -> tuple[tuple[str, int], ...]:
-    """Serialize bounded batches before the account transaction begins."""
     batches = []
     for start in range(0, len(checkpoints), _CHECKPOINT_BATCH_SIZE):
         rows = []
@@ -974,6 +973,40 @@ class PgStatusNotificationStore:
             ),
         )
 
+    async def _write_fanout_on(
+        self,
+        connection: Any,
+        checkpoint_batches: tuple[tuple[str, int], ...],
+        events: tuple[ReportingDomainEvent | None, ...],
+        *,
+        enqueue: bool,
+    ) -> int:
+        for batch, expected in checkpoint_batches:
+            updated = await connection.execute(
+                "UPDATE reporting_status_scope_checkpoints AS c SET"
+                " scope=b.scope, fingerprint=b.fingerprint, generation=b.generation,"
+                " snapshot=b.snapshot, next_due_at=b.next_due_at,"
+                " source_sequence=b.source_sequence,"
+                " baseline=b.baseline, publishable=b.publishable, initialized=TRUE,"
+                " selector_semantics_version=b.selector_semantics_version,"
+                " selector_writer_floor=b.selector_writer_floor"
+                " FROM jsonb_populate_recordset(NULL::reporting_status_scope_checkpoints,"
+                " %s::jsonb) AS b WHERE c.account_id=b.account_id"
+                " AND c.consumer_namespace=b.consumer_namespace"
+                " AND c.delivery_config_id=b.delivery_config_id AND c.version=b.version"
+                " AND c.scope_kind=b.scope_kind AND c.obligation_namespace=b.obligation_namespace"
+                " AND c.offering_id=b.offering_id",
+                (batch,),
+            )
+            if updated.rowcount != expected:
+                raise ReportingNotificationError("status_projection_fence_lost")
+        count = 0
+        for event in events:
+            if event is not None and enqueue:
+                await self._enqueue_status_on(connection, event)
+                count += 1
+        return count
+
     async def _apply_on(
         self,
         connection: Any,
@@ -1007,13 +1040,12 @@ class PgStatusNotificationStore:
             consumer_status_enabled=consumer_status_enabled,
             revision_transition=revision_transition,
         )
-        count = 0
-        for checkpoint, event in zip(prepared.checkpoints, prepared.events, strict=True):
-            await self._write_on(connection, checkpoint)
-            if event is not None and enqueue:
-                await self._enqueue_status_on(connection, event)
-                count += 1
-        return count
+        return await self._write_fanout_on(
+            connection,
+            await to_thread(_checkpoint_batches, prepared.checkpoints),
+            prepared.events,
+            enqueue=enqueue,
+        )
 
     async def _enqueue_status_on(self, connection: Any, event: ReportingDomainEvent) -> None:
         await _enqueue_on(connection, event)
@@ -1469,31 +1501,9 @@ class PgStatusNotificationStore:
         if not value.checkpoints_match(rows):
             return None
         await persist_replay_lifecycles_on(self.ledger, connection, value.lifecycle_writes)
-        for batch, expected in value.checkpoint_batches:
-            updated = await connection.execute(
-                "UPDATE reporting_status_scope_checkpoints AS c SET"
-                " scope=b.scope, fingerprint=b.fingerprint, generation=b.generation,"
-                " snapshot=b.snapshot, next_due_at=b.next_due_at,"
-                " source_sequence=b.source_sequence,"
-                " baseline=b.baseline, publishable=b.publishable, initialized=TRUE,"
-                " selector_semantics_version=b.selector_semantics_version,"
-                " selector_writer_floor=b.selector_writer_floor"
-                " FROM jsonb_populate_recordset(NULL::reporting_status_scope_checkpoints,"
-                " %s::jsonb) AS b WHERE c.account_id=b.account_id"
-                " AND c.consumer_namespace=b.consumer_namespace"
-                " AND c.delivery_config_id=b.delivery_config_id AND c.version=b.version"
-                " AND c.scope_kind=b.scope_kind AND c.obligation_namespace=b.obligation_namespace"
-                " AND c.offering_id=b.offering_id",
-                (batch,),
-            )
-            if updated.rowcount != expected:
-                raise ReportingNotificationError("status_projection_fence_lost")
-        count = 0
-        for event in value.events:
-            if event is not None and value.enqueue:
-                await self._enqueue_status_on(connection, event)
-                count += 1
-        return count
+        return await self._write_fanout_on(
+            connection, value.checkpoint_batches, value.events, enqueue=value.enqueue
+        )
 
     async def project_one(self, *, account_id: str) -> StatusTurn:
         for _ in range(3):

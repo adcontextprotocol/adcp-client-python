@@ -291,6 +291,8 @@ class _LiveAfterBaselineClock:
 @asynccontextmanager
 async def _status_backlog(
     count: int = 6,
+    *,
+    baseline: bool = True,
 ) -> AsyncIterator[
     tuple[
         PgReportingLedgerStore,
@@ -338,8 +340,21 @@ async def _status_backlog(
         for config, obligation in zip(configs, obligations, strict=True):
             await ledger.put_configuration(config)
             await ledger.commit_obligation(obligation)
-        await status.baseline(account_id="acct_a")
+        if baseline:
+            await status.baseline(account_id="acct_a")
         yield ledger, status, clock, configs, obligations
+
+
+async def _slow_checkpoint_updates(ledger: PgReportingLedgerStore) -> None:
+    async with ledger._pool.connection() as connection:
+        await connection.execute(
+            "CREATE FUNCTION slow_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$"
+            " BEGIN PERFORM pg_sleep(0.1); RETURN NULL; END $$"
+        )
+        await connection.execute(
+            "CREATE TRIGGER slow_checkpoint BEFORE UPDATE ON reporting_status_scope_checkpoints"
+            " FOR EACH STATEMENT EXECUTE FUNCTION slow_checkpoint()"
+        )
 
 
 async def test_due_backlog_commits_one_ordered_deadline_per_run() -> None:
@@ -1380,15 +1395,7 @@ async def test_checkpoint_round_trips_do_not_starve_account_writer(
 
         # Model per-statement latency on the server. Twelve separate checkpoint
         # updates exceed the writer's budget even though each fits comfortably.
-        async with ledger._pool.connection() as connection:
-            await connection.execute(
-                "CREATE FUNCTION slow_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$"
-                " BEGIN PERFORM pg_sleep(0.1); RETURN NULL; END $$"
-            )
-            await connection.execute(
-                "CREATE TRIGGER slow_checkpoint BEFORE UPDATE ON reporting_status_scope_checkpoints"
-                " FOR EACH STATEMENT EXECUTE FUNCTION slow_checkpoint()"
-            )
+        await _slow_checkpoint_updates(ledger)
 
         locked = asyncio.Event()
         commit = status._commit_prepared_status_on
