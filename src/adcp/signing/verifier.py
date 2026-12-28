@@ -694,6 +694,14 @@ def _check_window(params: Mapping[str, Any], *, now: float, max_skew: int, max_w
         )
 
 
+def _declares_body(headers: Mapping[str, str]) -> bool:
+    """Whether a non-zero or unreadable Content-Length, or any Transfer-Encoding, is present."""
+    if _lookup(headers, "transfer-encoding") is not None:
+        return True
+    length = _lookup(headers, "content-length")
+    return length is not None and length.strip().strip("0") != ""
+
+
 def _check_components(
     components: tuple[str, ...],
     *,
@@ -722,7 +730,11 @@ def _check_components(
             message="content-type header present but not covered",
         )
     digest_covered = "content-digest" in component_set
-    if policy == "required" and not digest_covered:
+    # Only a request without a body may leave content-digest out. Whitespace is a
+    # body (its bytes can change), and so is one the headers announce but the
+    # caller passed as empty, e.g. because a form parser had consumed the stream.
+    has_body = bool(body) or _declares_body(headers)
+    if policy == "required" and has_body and not digest_covered:
         raise SignatureVerificationError(
             REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE,
             step=6,

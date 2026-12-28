@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from adcp.signing import (
+    REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE,
     REQUEST_SIGNATURE_COMPONENTS_UNEXPECTED,
     REQUEST_SIGNATURE_HEADER_MALFORMED,
     REQUEST_SIGNATURE_REVOCATION_STALE,
@@ -489,3 +490,60 @@ def test_atomic_replay_capacity_rejection_is_step_13() -> None:
 
     assert exc.value.code == "request_signature_rate_abuse"
     assert exc.value.step == 13
+
+
+# ---- content-digest is required only on a request that has a body ----
+
+
+def _verify_without_digest(
+    *, method: str, body: bytes, extra_headers: dict[str, str] | None = None
+) -> Any:
+    headers = {"Content-Type": "application/json"} if body else {}
+    url = "https://seller.example.com/adcp/create_media_buy"
+    signed = sign_request(
+        method=method,
+        url=url,
+        headers=headers,
+        body=body,
+        private_key=private_key_from_jwk(ED25519_KEY, d_field="_private_d_for_test_only"),
+        key_id="test-ed25519-2026",
+        alg="ed25519",
+        created=1776520800,
+        cover_content_digest=False,
+        signing_profile_version="3.1",
+    )
+    assert "content-digest" not in signed.signature_input
+    return verify_request_signature(
+        method=method,
+        url=url,
+        headers={**headers, **signed.as_dict(), **(extra_headers or {})},
+        body=body,
+        options=_options(capability=VerifierCapability(covers_content_digest="required")),
+    )
+
+
+@pytest.mark.parametrize("extra", [None, {"Content-Length": "0"}])
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_bodyless_request_needs_no_digest(method: str, extra: dict[str, str] | None) -> None:
+    signer = _verify_without_digest(method=method, body=b"", extra_headers=extra)
+    assert signer.key_id == "test-ed25519-2026"
+
+
+@pytest.mark.parametrize("body", [b"{}", b" ", b"\r\n"])
+def test_request_with_any_body_still_needs_digest(body: bytes) -> None:
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        _verify_without_digest(method="POST", body=body)
+    assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
+    assert exc_info.value.step == 6
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"Content-Length": "2"}, {"content-length": "nope"}, {"Transfer-Encoding": "chunked"}],
+)
+def test_body_announced_by_headers_but_not_passed_still_needs_digest(
+    extra: dict[str, str],
+) -> None:
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        _verify_without_digest(method="POST", body=b"", extra_headers=extra)
+    assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
