@@ -2055,7 +2055,52 @@ only passes `context` to methods that opt in. `serve(..., test_controller=...)`
 automatically threads `context_factory` through, so no extra wiring is
 needed if you use the `serve()` helper.
 
-**When to pick which**: the storyboard skill is for spec-level
+### If you own the tool registry
+
+`register_test_controller` adds its own tool to a FastMCP server. If your
+server routes every tool through its own registry or transport boundary,
+call `dispatch_test_controller` from your own tool instead. It takes the wire
+params and returns the wire response, and isn't tied to an MCP or A2A server:
+
+```python
+from adcp.server import dispatch_test_controller
+
+
+async def comply_test_controller(params: dict[str, Any]) -> dict[str, Any]:
+    return await dispatch_test_controller(
+        MyStore(),
+        params,
+        context=build_tool_context(),        # optional
+        account_resolver=accounts.find_by_ref,
+    )
+```
+
+The MCP and A2A registrations call the same function, so you get the same
+sandbox gate, request-schema validation, scenario dispatch and `context` echo.
+Authentication and version negotiation, including echoing `adcp_version`, stay
+with your boundary.
+
+### Sandbox gate
+
+Every scenario except `list_scenarios` needs an account your own records
+mark as `sandbox` or `mock`. `decisioning.serve()` wires this to
+`platform.accounts.resolve`; otherwise pass `account_resolver=`.
+
+| `account_resolver` | Result |
+| --- | --- |
+| returns a sandbox or mock account | runs the scenario |
+| returns a live account | `FORBIDDEN` |
+| returns `None` | `FORBIDDEN` |
+| raises | `FORBIDDEN` |
+| not wired, `ADCP_SANDBOX=1` | runs the scenario (deprecated, dev only) |
+| not wired, `ADCP_SANDBOX` unset | `FORBIDDEN` |
+
+`account.sandbox` and `context.sandbox` in the request are the buyer's claims.
+They never admit a request.
+
+### Which one to use
+
+The storyboard skill is for spec-level
 compliance tests (scenarios named by the AdCP test suite). Headers are
 for your own mock-ad-server behaviors that sit outside the spec.
 Sellers typically need both.

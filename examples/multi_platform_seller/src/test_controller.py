@@ -50,7 +50,7 @@ class MultiTenantTestController(TestControllerStore):
             raise TestControllerError("INVALID_PARAMS", "Invalid rejection suggestions")
         tenant = current_tenant()
         if tenant is None:
-            raise TestControllerError("PERMISSION_DENIED", "A tenant host is required")
+            raise TestControllerError("FORBIDDEN", "A tenant host is required")
         resolved = self.accounts.resolve(account)
         if resolved.mode != "sandbox":
             raise TestControllerError("FORBIDDEN", "Only sandbox accounts are controllable")
