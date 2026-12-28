@@ -897,7 +897,7 @@ async def _apply_sandbox_gate(
     # in via ``account_resolver=`` or ``ADCP_SANDBOX=1``.
     if account_resolver is None and not env_sandbox_raw:
         return _controller_error(
-            "PERMISSION_DENIED",
+            "FORBIDDEN",
             "comply_test_controller is gated by sandbox-authority. No "
             "account_resolver is wired and ADCP_SANDBOX is unset. Wire a "
             "resolver via decisioning.serve(test_controller=...), set "
@@ -939,7 +939,7 @@ async def _apply_sandbox_gate(
                 exc_info=True,
             )
             return _controller_error(
-                "PERMISSION_DENIED",
+                "FORBIDDEN",
                 "comply_test_controller account resolver could not affirm "
                 "sandbox status; denying. See server logs for details.",
             )
@@ -1001,7 +1001,7 @@ async def _apply_sandbox_gate(
 
     if not allowed:
         return _controller_error(
-            "PERMISSION_DENIED",
+            "FORBIDDEN",
             "comply_test_controller requires a sandbox or mock account; "
             "no account resolved and no sandbox signal present.",
         )
@@ -1087,7 +1087,7 @@ async def _handle_test_controller(
 
     # Phase 1 sandbox-authority gate — refuse for live-mode accounts.
     # Runs BEFORE scenario validation so a buyer probing with garbage
-    # scenarios on a live account gets PERMISSION_DENIED, not
+    # scenarios on a live account gets FORBIDDEN, not
     # UNKNOWN_SCENARIO (which would leak which scenarios exist).
     auth_info = _extract_auth_info_from_context(context)
     gate_response = await _apply_sandbox_gate(
