@@ -8,6 +8,7 @@ nonce length bounds, and VerifyOptions frozen/kw-only.
 from __future__ import annotations
 
 import dataclasses
+import io
 import json
 import warnings
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any
 import pytest
 
 from adcp.signing import (
+    REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE,
     REQUEST_SIGNATURE_COMPONENTS_UNEXPECTED,
     REQUEST_SIGNATURE_HEADER_MALFORMED,
     REQUEST_SIGNATURE_REVOCATION_STALE,
@@ -489,3 +491,169 @@ def test_atomic_replay_capacity_rejection_is_step_13() -> None:
 
     assert exc.value.code == "request_signature_rate_abuse"
     assert exc.value.step == 13
+
+
+# ---- content-digest is required only on a request that has a body ----
+
+
+def _verify_without_digest(
+    *, method: str, body: bytes | None, extra_headers: dict[str, str] | None = None
+) -> Any:
+    headers = {"Content-Type": "application/json"} if body else {}
+    url = "https://seller.example.com/adcp/create_media_buy"
+    signed = sign_request(
+        method=method,
+        url=url,
+        headers=headers,
+        body=body or b"",
+        private_key=private_key_from_jwk(ED25519_KEY, d_field="_private_d_for_test_only"),
+        key_id="test-ed25519-2026",
+        alg="ed25519",
+        created=1776520800,
+        cover_content_digest=False,
+        signing_profile_version="3.1",
+    )
+    assert "content-digest" not in signed.signature_input
+    return verify_request_signature(
+        method=method,
+        url=url,
+        headers={**headers, **signed.as_dict(), **(extra_headers or {})},
+        body=body,
+        options=_options(capability=VerifierCapability(covers_content_digest="required")),
+    )
+
+
+@pytest.mark.parametrize("extra", [None, {"Content-Length": "0"}])
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_bodyless_request_needs_no_digest(method: str, extra: dict[str, str] | None) -> None:
+    signer = _verify_without_digest(method=method, body=b"", extra_headers=extra)
+    assert signer.key_id == "test-ed25519-2026"
+
+
+@pytest.mark.parametrize("body", [b"{}", b" ", b"\r\n"])
+def test_request_with_any_body_still_needs_digest(body: bytes) -> None:
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        _verify_without_digest(method="POST", body=body)
+    assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
+    assert exc_info.value.step == 6
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"Content-Length": "2"}, {"content-length": "nope"}, {"Transfer-Encoding": "chunked"}],
+)
+def test_body_announced_by_headers_but_not_passed_still_needs_digest(
+    extra: dict[str, str],
+) -> None:
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        _verify_without_digest(method="POST", body=b"", extra_headers=extra)
+    assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD", "OPTIONS"])
+def test_none_is_no_body_on_methods_without_one(method: str) -> None:
+    assert _verify_without_digest(method=method, body=None).key_id == "test-ed25519-2026"
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "QUERY"])
+def test_none_still_needs_digest_on_other_methods(method: str) -> None:
+    with pytest.raises(SignatureVerificationError) as exc_info:
+        _verify_without_digest(method=method, body=None)
+    assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
+
+
+# (HTTP version, method, headers, accepted) for a wrapper that reads an empty body.
+_EMPTY_BODY_AT_WRAPPER = [
+    ("1.1", "POST", {}, True),
+    ("1.1", "POST", {"Content-Length": "2"}, False),
+    ("2", "GET", {}, True),
+    ("2", "POST", {"Content-Length": "0"}, True),
+    ("2", "POST", {}, False),
+    ("3", "POST", {}, False),
+]
+
+
+def _signed_without_digest(method: str) -> dict[str, str]:
+    return sign_request(
+        method=method,
+        url="https://seller.example.com/adcp/create_media_buy",
+        headers={},
+        body=b"",
+        private_key=private_key_from_jwk(ED25519_KEY, d_field="_private_d_for_test_only"),
+        key_id="test-ed25519-2026",
+        alg="ed25519",
+        created=1776520800,
+        cover_content_digest=False,
+        signing_profile_version="3.1",
+    ).as_dict()
+
+
+@pytest.mark.parametrize(("version", "method", "extra", "accepted"), _EMPTY_BODY_AT_WRAPPER)
+def test_flask_wrapper_empty_body(
+    version: str, method: str, extra: dict[str, str], accepted: bool
+) -> None:
+    wrappers = pytest.importorskip("werkzeug.wrappers")
+    from adcp.signing.middleware import verify_flask_request
+
+    request = wrappers.Request(
+        {
+            "REQUEST_METHOD": method,
+            "SERVER_NAME": "seller.example.com",
+            "SERVER_PORT": "443",
+            "HTTP_HOST": "seller.example.com",
+            "SERVER_PROTOCOL": f"HTTP/{version}",
+            "PATH_INFO": "/adcp/create_media_buy",
+            "wsgi.url_scheme": "https",
+            "wsgi.input": io.BytesIO(b"{}" if extra.get("Content-Length") == "2" else b""),
+            **{
+                name if name == "CONTENT_LENGTH" else f"HTTP_{name}": value
+                for name, value in (
+                    (key.upper().replace("-", "_"), value)
+                    for key, value in {**_signed_without_digest(method), **extra}.items()
+                )
+            },
+        }
+    )
+    request.stream.read()  # e.g. a form parser that ran before the verifier
+    options = _options(capability=VerifierCapability(covers_content_digest="required"))
+    if accepted:
+        assert verify_flask_request(request, options=options).key_id == "test-ed25519-2026"
+    else:
+        with pytest.raises(SignatureVerificationError) as exc_info:
+            verify_flask_request(request, options=options)
+        assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
+
+
+@pytest.mark.parametrize(("version", "method", "extra", "accepted"), _EMPTY_BODY_AT_WRAPPER)
+@pytest.mark.asyncio
+async def test_starlette_wrapper_empty_body(
+    version: str, method: str, extra: dict[str, str], accepted: bool
+) -> None:
+    requests = pytest.importorskip("starlette.requests")
+    from adcp.signing.middleware import verify_starlette_request
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    headers = {"Host": "seller.example.com", **_signed_without_digest(method), **extra}
+    request = requests.Request(
+        {
+            "type": "http",
+            "http_version": version,
+            "method": method,
+            "scheme": "https",
+            "path": "/adcp/create_media_buy",
+            "query_string": b"",
+            "server": ("seller.example.com", 443),
+            "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+        },
+        receive,
+    )
+    options = _options(capability=VerifierCapability(covers_content_digest="required"))
+    if accepted:
+        signer = await verify_starlette_request(request, options=options)
+        assert signer.key_id == "test-ed25519-2026"
+    else:
+        with pytest.raises(SignatureVerificationError) as exc_info:
+            await verify_starlette_request(request, options=options)
+        assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE

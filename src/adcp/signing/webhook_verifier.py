@@ -153,7 +153,7 @@ def verify_webhook_signature(
     the identity to scope dedup state by.
     """
     _precheck_webhook_signature_alphabet(headers, options.label)
-    _precheck_webhook_has_required_components(headers)
+    _precheck_webhook_has_required_components(headers, options.label)
 
     request_options = VerifyOptions(
         now=options.clock(),
@@ -248,7 +248,7 @@ def _precheck_webhook_signature_alphabet(headers: Mapping[str, str], label: str)
         return
 
 
-def _precheck_webhook_has_required_components(headers: Mapping[str, str]) -> None:
+def _precheck_webhook_has_required_components(headers: Mapping[str, str], label: str) -> None:
     """Reject before crypto if Signature-Input omits webhook-required components.
 
     The core verifier's component check only requires method/target-uri/authority
@@ -257,11 +257,12 @@ def _precheck_webhook_has_required_components(headers: Mapping[str, str]) -> Non
     of the webhook verifier checklist per security.mdx. Doing the stricter
     check here keeps the core verifier unchanged.
 
-    Content-digest absence is caught separately by the core verifier's
-    ``covers_content_digest="required"`` policy and surfaces as
-    REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE → webhook code via retag. This
-    precheck exists specifically for content-type coverage when content-type
-    is present but not listed in Signature-Input.
+    Content-digest is required on every webhook signature, with or without a
+    body. The core verifier only requires it on a request that has one, so its
+    ``covers_content_digest="required"`` policy is not enough here.
+
+    Reads the signature under ``label``, the one that gets verified. Another
+    entry in Signature-Input is unverified and must not satisfy these checks.
     """
     sig_input_raw = _lookup(headers, "signature-input")
     if sig_input_raw is None:
@@ -274,7 +275,7 @@ def _precheck_webhook_has_required_components(headers: Mapping[str, str]) -> Non
     except (ValueError, KeyError):
         # Core verifier will raise the malformed error with retag.
         return
-    parsed = next(iter(labels.values()), None)
+    parsed = labels.get(label)
     if parsed is None:
         return
     covered = set(parsed.components)
@@ -283,6 +284,12 @@ def _precheck_webhook_has_required_components(headers: Mapping[str, str]) -> Non
             WEBHOOK_SIGNATURE_COMPONENTS_INCOMPLETE,
             step=6,
             message="webhook signature must cover content-type when present",
+        )
+    if "content-digest" not in covered:
+        raise SignatureVerificationError(
+            WEBHOOK_SIGNATURE_COMPONENTS_INCOMPLETE,
+            step=6,
+            message="webhook signature must cover content-digest",
         )
 
 
@@ -403,7 +410,7 @@ async def verify_webhook_from_agent_url(
     from adcp.signing.canonical import parse_signature_input_header
 
     _precheck_webhook_signature_alphabet(headers, SIG_LABEL_DEFAULT)
-    _precheck_webhook_has_required_components(headers)
+    _precheck_webhook_has_required_components(headers, SIG_LABEL_DEFAULT)
     signature_input = _lookup(headers, "signature-input")
     if signature_input is None:
         raise SignatureVerificationError(WEBHOOK_SIGNATURE_HEADER_MALFORMED, step=1)
