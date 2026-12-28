@@ -13,6 +13,7 @@ from adcp.decisioning.handler import PlatformHandler
 from adcp.exceptions import IdempotencyConflictError
 from adcp.server import Tenant, ToolContext
 from adcp.server.tenant_router import _current_tenant
+from adcp.server.test_controller import TestControllerError as ControllerError
 from adcp.server.test_controller import _handle_test_controller
 from adcp.types import GetProductsRequest
 from examples.multi_platform_seller.src.account_store import MultiTenantAccountStore
@@ -61,6 +62,15 @@ async def test_controller_seeds_normal_account_resolution_and_isolates_tenants()
     finally:
         _current_tenant.reset(token)
     assert accounts.list() == []
+
+
+@pytest.mark.asyncio
+async def test_controller_refuses_rejection_without_tenant_host() -> None:
+    accounts = MultiTenantAccountStore(tenants=frozenset({"tenant-a"}))
+    controller = MultiTenantTestController(accounts)
+    with pytest.raises(ControllerError) as denied:
+        await controller.force_get_products_arm("rejected", reason="Minimum spend")
+    assert denied.value.code == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
