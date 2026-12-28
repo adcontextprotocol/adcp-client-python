@@ -218,6 +218,7 @@ from adcp.server.test_controller import (
     INSECURE_ALLOW_ALL,
     TestControllerError,
     TestControllerStore,
+    dispatch_test_controller,
     register_test_controller,
 )
 from adcp.server.tmp import TmpHandler
@@ -329,6 +330,7 @@ __all__ = [
     "INSECURE_ALLOW_ALL",
     "TestControllerStore",
     "TestControllerError",
+    "dispatch_test_controller",
     "register_test_controller",
     # Spec compatibility
     "CANONICAL_CREATIVE_AGENT_URL",

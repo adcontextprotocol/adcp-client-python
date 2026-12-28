@@ -3,15 +3,16 @@
 Port of JS PR #1453 (adcontextprotocol/adcp-client). The SDK enforces
 that ``comply_test_controller`` only operates on accounts whose resolved
 ``mode`` is ``'sandbox'`` or ``'mock'``. Trust boundary is the resolved
-account, NOT the wire — buyer-supplied ``account.sandbox: true`` is
-ignored when the resolver returned a live account.
+account, NOT the wire — buyer-supplied ``account.sandbox: true`` and
+``context.sandbox: true`` never admit a request.
 
 Test matrix:
 
 - Resolver path (5): live denies; sandbox admits; mock admits; legacy
   ``sandbox=True`` admits; spoofed wire flag ignored on resolved live.
-- Context.sandbox path (3): unresolved + ``context.sandbox`` admits;
-  unresolved without it denies; resolved-as-live ignores context override.
+- Unresolved path: a wired resolver that returns ``None`` denies, whatever
+  the wire flags or ``ADCP_SANDBOX`` say; resolved-as-live ignores the
+  context override.
 - Env fallback (4): legacy admit; observed-live throws loudly; post-
   observation throws on env-only; ``list_scenarios`` exempt on live.
 
@@ -20,6 +21,7 @@ See ``docs/proposals/lifecycle-state-and-sandbox-authority.md``.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -60,9 +62,14 @@ class _StubStore(TestControllerStore):
 
 
 @pytest.fixture(autouse=True)
-def _isolate_observed_modes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each test starts with an empty observed-modes set + clean env."""
+def _isolate_observed_modes(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Each test starts with an empty observed-modes set + clean env, and
+    leaves none behind: the set is process-wide, so a leftover live mode
+    fails other files' ``ADCP_SANDBOX=1`` tests."""
     monkeypatch.delenv("ADCP_SANDBOX", raising=False)
+    monkeypatch.delenv("ADCP_ENV", raising=False)
+    _reset_observed_account_modes()
+    yield
     monkeypatch.delenv("ADCP_ENV", raising=False)
     _reset_observed_account_modes()
 
@@ -178,52 +185,63 @@ async def test_spoofed_wire_sandbox_ignored_when_resolver_returns_live() -> None
 
 
 # ---------------------------------------------------------------------------
-# Context.sandbox path (3 tests)
+# Unresolved account and context.sandbox
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_unresolved_account_with_context_sandbox_admits() -> None:
-    """When the resolver cleanly returns ``None`` (genuine no-account
-    request) AND ``context.sandbox=True``, admit.
+@pytest.mark.parametrize("env_sandbox", [False, True])
+@pytest.mark.parametrize(
+    "wire_flags",
+    [
+        {},
+        {"account": {"sandbox": True}},
+        {"account": {"account_id": "acc_1", "sandbox": True}},
+        {"context": {"sandbox": True}},
+        {"context": {"account": {"sandbox": True}}},
+    ],
+)
+async def test_resolver_returning_none_denies(
+    monkeypatch: pytest.MonkeyPatch, wire_flags: dict[str, Any], env_sandbox: bool
+) -> None:
+    """A wired resolver is the only authority: ``None`` means no sandbox
+    account is confirmed, so buyer flags and ``ADCP_SANDBOX`` don't admit."""
+    if env_sandbox:
+        monkeypatch.setenv("ADCP_SANDBOX", "1")
+    writes: list[str] = []
 
-    Capability-probe / conformance bootstrap path: requests that don't
-    carry an account ref at all but signal sandbox intent through
-    ``context.sandbox``. Mirrors today's ``isSandboxRequest`` semantics.
-
-    A resolver that *raises* is fail-closed (DENY) — see
-    :func:`test_resolver_raise_denies_even_with_context_sandbox`.
-    """
-
-    def resolve(_ref: dict[str, Any] | None, *, auth_info: Any = None) -> Account | None:
-        return None
-
-    params = _force_status_params()
-    params["context"] = {"sandbox": True}
-
-    result = await _handle_test_controller(
-        _store(),
-        params,
-        account_resolver=resolve,
-    )
-    assert result["success"] is True
-
-
-@pytest.mark.asyncio
-async def test_unresolved_account_without_context_sandbox_denied() -> None:
-    """When the resolver cleanly returns ``None`` AND no sandbox signal
-    is set, refuse."""
+    class _RecordingStore(TestControllerStore):
+        async def force_account_status(self, account_id: str, status: str) -> dict[str, Any]:
+            writes.append(account_id)
+            return {"previous_state": "active", "current_state": status}
 
     def resolve(_ref: dict[str, Any] | None, *, auth_info: Any = None) -> Account | None:
         return None
 
     result = await _handle_test_controller(
-        _store(),
-        _force_status_params(),
+        _RecordingStore(),
+        {**_force_status_params(), **wire_flags},
         account_resolver=resolve,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
+    assert writes == []
+
+
+@pytest.mark.asyncio
+async def test_resolved_live_denies_without_raising_when_env_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With a resolver wired, ``ADCP_SANDBOX=1`` admits nothing, so the
+    env-fallback guard doesn't apply: the buyer gets a normal refusal."""
+    monkeypatch.setenv("ADCP_SANDBOX", "1")
+    live = Account(id="acc_1", mode="live", _mode_explicit=True)
+    record_resolved_account_mode(live)
+
+    result = await _handle_test_controller(
+        _store(), _force_status_params(), account_resolver=lambda _ref: live
+    )
+    assert result["error"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
@@ -379,7 +397,7 @@ async def test_resolver_raise_denies_even_with_context_sandbox() -> None:
         account_resolver=resolve,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio
@@ -397,7 +415,7 @@ async def test_no_resolver_no_env_denies_by_default() -> None:
         account_resolver=None,
     )
     assert result["success"] is False
-    assert result["error"] == "PERMISSION_DENIED"
+    assert result["error"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio

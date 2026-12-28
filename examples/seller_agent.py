@@ -1943,7 +1943,7 @@ class DemoStore(TestControllerStore):
         if reported_spend is not None:
             if reported_spend["currency"] != mb.get("currency", "USD"):
                 raise TestControllerError(
-                    "INVALID_REQUEST", "Spend currency must match the media buy"
+                    "INVALID_PARAMS", "Spend currency must match the media buy"
                 )
             event["spend"] = reported_spend["amount"]
         if viewability is not None:

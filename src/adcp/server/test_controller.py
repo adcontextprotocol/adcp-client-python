@@ -3,7 +3,8 @@
 Provides TestControllerStore and register_test_controller() so that
 storyboard tests can manipulate server state (force status transitions,
 simulate delivery, etc.) without agents needing to implement the
-comply_test_controller tool by hand.
+comply_test_controller tool by hand. Servers that own their tool registry
+call dispatch_test_controller() from their own tool instead.
 
 Usage:
     from adcp.server import serve, ADCPHandler
@@ -65,13 +66,10 @@ class _AccountResolver(Protocol):
     ``FromAuthAccounts`` rely on auth_info to find the principal's
     account; resolvers that don't need it ignore the kwarg.
 
-    Returns the resolved account on success. Raises on miss /
-    unauthorized / other resolution failure — the gate treats a raise as
-    fail-closed (DENY), NOT as "no account, fall through to wire flag".
-    Resolution success returning ``None`` (genuine "no account on this
-    request" case, e.g. capability probes that don't carry an account
-    ref) is the only path that consults the wire-ref / context.sandbox
-    fallback.
+    Returns the resolved account on success. Raising (miss, unauthorized,
+    any other failure) and returning ``None`` both mean "no sandbox account
+    is confirmed", and the gate refuses the request. It never falls back to
+    the buyer-supplied ``sandbox`` flags or to ``ADCP_SANDBOX``.
     """
 
     def __call__(self, ref: dict[str, Any] | None, *, auth_info: AuthInfo | None = None) -> Any: ...
@@ -837,173 +835,109 @@ async def _apply_sandbox_gate(
 ) -> dict[str, Any] | None:
     """Phase 1 sandbox-authority gate for ``comply_test_controller``.
 
-    Order of admission (mirrors JS PR #1453):
+    The seller's own account record is the only evidence that admits a
+    request. ``account.sandbox`` and ``context.sandbox`` on the wire are
+    buyer claims and are never consulted.
 
-    1. ``INSECURE_ALLOW_ALL`` sentinel: explicit opt-out — admit
+    1. ``INSECURE_ALLOW_ALL`` sentinel: explicit opt-out, admits
        unconditionally. Tests / dev fixtures only.
 
-    2. Resolve the account via ``account_resolver`` (passing the
-       request's verified ``auth_info``). The framework reads the wire
-       ref from top-level ``account`` (extended shape) or
-       ``context.account`` (canonical AdCP).
+    2. ``account_resolver`` wired: its answer is final. The framework passes
+       the wire ref from top-level ``account`` (extended shape) or
+       ``context.account`` (canonical AdCP) plus the request's verified
+       ``auth_info``. An account with ``mode in {sandbox, mock}`` (or legacy
+       ``sandbox=True``) admits. A live account, ``None``, or an exception
+       refuses, whether or not ``ADCP_SANDBOX`` is set.
 
-       - Resolver raises → DENY (fail-closed). A misbehaving resolver
-         MUST NOT fall through to the wire flag — the buyer-supplied
-         ``account.sandbox: true`` is not a trust signal once a real
-         resolver is wired.
-       - Resolver returns an account → ``mode in {sandbox, mock}`` (or
-         legacy ``sandbox=True``) admits; ``mode='live'`` denies
-         regardless of any wire signal.
-       - Resolver returns ``None`` → no account on this request
-         (capability probe / pre-bootstrap). Fall through to wire-ref /
-         context.sandbox / env fallback.
+    3. No resolver: ``ADCP_SANDBOX=1`` admits (deprecated, kept for adopters
+       who haven't migrated to ``mode``); otherwise refuse. Adopters who wire
+       the controller manually are therefore protected by default.
 
-    3. Wire-ref / context.sandbox fallback: ONLY consulted when the
-       resolver cleanly returned ``None`` (or no resolver was wired).
-       The buyer's wire claim NEVER overrides a resolved live account
-       AND never supplants a resolver error.
-
-    4. Env fallback: ``ADCP_SANDBOX=1`` admits (deprecated, kept for
-       back-compat with adopters who haven't migrated to ``mode``).
-
-    5. Default: DENY. When no resolver is wired AND ``ADCP_SANDBOX`` is
-       unset, the gate fail-closes — adopters who manually wire the
-       comply controller (subclassing :class:`ADCPHandler` /
-       :class:`ComplianceHandler` without going through
-       ``decisioning.serve``) are protected by default. To bypass for
-       tests / dev, pass ``account_resolver=INSECURE_ALLOW_ALL`` or set
-       ``ADCP_SANDBOX=1``.
-
-    **Fail-closed env-fallback guard.** When the env fallback is the
-    only signal that would admit AND this process has resolved any
-    explicit ``mode='live'`` account, the function raises a runtime
-    error loudly. That pairing is a deployment misconfiguration —
-    silent admission would unlock the comply controller for live
-    principals. See :mod:`adcp.decisioning.observed_modes`.
+    **Fail-closed env-fallback guard.** When the env fallback would admit AND
+    this process has resolved any explicit ``mode='live'`` account, the
+    function raises ``RuntimeError``. That pairing is a deployment
+    misconfiguration; silent admission would unlock the comply controller for
+    live principals. See :mod:`adcp.decisioning.observed_modes`.
 
     Returns ``None`` when admitted (caller proceeds to dispatch); a
-    controller-shaped error dict when refused.
+    ``FORBIDDEN`` controller error when refused. ``FORBIDDEN`` is the
+    controller error enum's code for this; ``PERMISSION_DENIED`` is not in
+    that enum and fails response validation.
     """
-    # 1. Explicit insecure opt-out — admit unconditionally. Tests / dev
-    # fixtures pass this sentinel to bypass the gate.
     if account_resolver is INSECURE_ALLOW_ALL:
         return None
 
-    env_sandbox_raw = os.environ.get("ADCP_SANDBOX") == "1"
+    if account_resolver is None:
+        if os.environ.get("ADCP_SANDBOX") != "1":
+            return _controller_error(
+                "FORBIDDEN",
+                "comply_test_controller is gated by sandbox-authority. No "
+                "account_resolver is wired and ADCP_SANDBOX is unset. Wire a "
+                "resolver via decisioning.serve(test_controller=...), set "
+                "ADCP_SANDBOX=1 in dev, or pass "
+                "account_resolver=INSECURE_ALLOW_ALL in tests.",
+            )
 
-    # 5. Default fail-closed when no resolver AND no env opt-in. Adopters
-    # who have not wired a resolver get protection by default — buyers
-    # cannot hit the controller without the operator explicitly opting
-    # in via ``account_resolver=`` or ``ADCP_SANDBOX=1``.
-    if account_resolver is None and not env_sandbox_raw:
-        return _controller_error(
-            "PERMISSION_DENIED",
-            "comply_test_controller is gated by sandbox-authority. No "
-            "account_resolver is wired and ADCP_SANDBOX is unset. Wire a "
-            "resolver via decisioning.serve(test_controller=...), set "
-            "ADCP_SANDBOX=1 in dev, or pass "
-            "account_resolver=INSECURE_ALLOW_ALL in tests.",
-        )
+        from adcp.decisioning.observed_modes import has_observed_live_mode
 
-    # 2. Resolve account
+        # ADCP_SANDBOX=1 + observed explicit live mode = misconfig; refuse
+        # loudly so operators notice.
+        if has_observed_live_mode():
+            raise RuntimeError(
+                "comply_test_controller: ADCP_SANDBOX=1 is set but this process has "
+                "resolved at least one live-mode account from "
+                "platform.accounts.resolve. Remove ADCP_SANDBOX from your prod "
+                "environment; gate the controller via mode='sandbox' on resolved "
+                "sandbox accounts instead. See "
+                "docs/proposals/lifecycle-state-and-sandbox-authority.md."
+            )
+        return None
+
     account_ref = params.get("account")
     if not isinstance(account_ref, dict) or not account_ref:
         # AdCP canonical routing puts the ref at context.account; the
         # extended top-level shape is what existing storyboards use.
         # First non-null wins.
+        account_ref = None
         wire_context = params.get("context")
         if isinstance(wire_context, dict):
             ctx_ref = wire_context.get("account")
             if isinstance(ctx_ref, dict) and ctx_ref:
                 account_ref = ctx_ref
 
-    resolved_account: Any | None = None
-    if account_resolver is not None:
-        ref_arg: dict[str, Any] | None = (
-            account_ref if isinstance(account_ref, dict) and account_ref else None
+    try:
+        resolved_account = _invoke_account_resolver(
+            account_resolver, account_ref, auth_info=auth_info
         )
-        try:
-            result = _invoke_account_resolver(account_resolver, ref_arg, auth_info=auth_info)
-            if inspect.iscoroutine(result):
-                resolved_account = await result
-            else:
-                resolved_account = result
-        except Exception:
-            # Resolver-raised → fail closed. A resolver that raises is
-            # signaling "I cannot affirm this account is sandbox" — the
-            # only safe response is DENY. Never fall through to the
-            # buyer-supplied wire flag, which would let a misbehaving
-            # FromAuthAccounts impl admit live principals.
-            logger.warning(
-                "comply_test_controller: account resolver raised; denying",
-                exc_info=True,
-            )
-            return _controller_error(
-                "PERMISSION_DENIED",
-                "comply_test_controller account resolver could not affirm "
-                "sandbox status; denying. See server logs for details.",
-            )
+        if inspect.iscoroutine(resolved_account):
+            resolved_account = await resolved_account
+    except Exception:
+        # A resolver that raises is signaling "I cannot affirm this account
+        # is sandbox".
+        logger.warning(
+            "comply_test_controller: account resolver raised; denying",
+            exc_info=True,
+        )
+        return _controller_error(
+            "FORBIDDEN",
+            "comply_test_controller account resolver could not affirm "
+            "sandbox status; denying. See server logs for details.",
+        )
 
-    # 3. Compute admission signals (each independent so we can apply the
-    # observed-modes fail-closed guard precisely).
+    if resolved_account is None:
+        return _controller_error(
+            "FORBIDDEN",
+            "comply_test_controller requires a sandbox or mock account; "
+            "no account resolved for this request.",
+        )
+
     from adcp.decisioning.account_mode import is_sandbox_or_mock_account
-    from adcp.decisioning.observed_modes import has_observed_live_mode
 
-    account_is_sandbox = resolved_account is not None and is_sandbox_or_mock_account(
-        resolved_account
-    )
-
-    # Wire ref `sandbox: true` only consulted when no account resolved.
-    # If the resolver names the account, the resolver wins. The buyer's
-    # wire claim NEVER overrides a resolved live account.
-    ref_sandbox = (
-        resolved_account is None
-        and isinstance(account_ref, dict)
-        and account_ref.get("sandbox") is True
-    )
-
-    # `context.sandbox: true` — secondary fallback for unresolved accounts
-    # (capability probes / conformance bootstrap that don't carry an
-    # account ref at all).
-    wire_context = params.get("context")
-    context_sandbox = (
-        resolved_account is None
-        and isinstance(wire_context, dict)
-        and wire_context.get("sandbox") is True
-    )
-
-    env_sandbox = os.environ.get("ADCP_SANDBOX") == "1"
-
-    would_admit_only_via_env = env_sandbox and not (
-        account_is_sandbox or ref_sandbox or context_sandbox
-    )
-
-    # 4. Fail-closed guard on env fallback. ADCP_SANDBOX=1 + observed
-    # explicit live mode = misconfig; refuse loudly so operators notice.
-    if would_admit_only_via_env and has_observed_live_mode():
-        raise RuntimeError(
-            "comply_test_controller: ADCP_SANDBOX=1 is set but this process has "
-            "resolved at least one live-mode account from "
-            "platform.accounts.resolve. Remove ADCP_SANDBOX from your prod "
-            "environment; gate the controller via mode='sandbox' on resolved "
-            "sandbox accounts instead. See "
-            "docs/proposals/lifecycle-state-and-sandbox-authority.md."
-        )
-
-    allowed = account_is_sandbox or ref_sandbox or context_sandbox or env_sandbox
-
-    if resolved_account is not None and not account_is_sandbox:
+    if not is_sandbox_or_mock_account(resolved_account):
         return _controller_error(
             "FORBIDDEN",
             "comply_test_controller requires a sandbox or mock account; "
             "resolved account is in live mode.",
-        )
-
-    if not allowed:
-        return _controller_error(
-            "PERMISSION_DENIED",
-            "comply_test_controller requires a sandbox or mock account; "
-            "no account resolved and no sandbox signal present.",
         )
 
     return None
@@ -1039,6 +973,65 @@ def _canonical_validation_error(params: dict[str, Any]) -> dict[str, Any] | None
     return _controller_error("INVALID_PARAMS", format_issues(validation.issues))
 
 
+async def dispatch_test_controller(
+    store: TestControllerStore,
+    params: dict[str, Any],
+    *,
+    context: ToolContext | None = None,
+    account_resolver: _AccountResolver | None = None,
+) -> dict[str, Any]:
+    """Run one ``comply_test_controller`` request against ``store``.
+
+    Use this when your server owns its tool registry or transport boundary
+    and you want to expose ``comply_test_controller`` as one of your own
+    tools. It isn't tied to an MCP or A2A server: wire params in, wire
+    response out. :func:`register_test_controller` and the A2A server both call it,
+    so every route applies the same sandbox gate, request-schema validation,
+    scenario dispatch and context echo.
+
+    Controller failures, including gate refusals, are returned as the
+    spec's error shape (``success: False`` with an ``error`` code), not
+    raised. The exception is ``RuntimeError`` when ``ADCP_SANDBOX=1`` is the
+    only thing admitting requests in a process that has resolved a live
+    account, which is a deployment error.
+
+    Version negotiation and authentication stay with the caller.
+
+    Args:
+        store: Your :class:`TestControllerStore` implementation.
+        params: The request exactly as received on the wire (``scenario``,
+            ``params``, ``account``, ``context``, ...).
+        context: Optional :class:`ToolContext`, passed to store methods that
+            declare a ``context`` keyword. The resolver's ``auth_info`` is
+            read from ``context.metadata["adcp.auth_info"]``.
+        account_resolver: Async-or-sync callable that takes the wire account
+            ref (or ``None``) and returns the account from your own records.
+            Only ``mode in {'sandbox', 'mock'}`` (or legacy
+            ``sandbox=True``) is admitted; a live account, ``None`` or an
+            exception is refused with ``FORBIDDEN``. When omitted, requests
+            are refused unless ``ADCP_SANDBOX=1``.
+
+    Returns:
+        A response dict with the request's ``context`` echoed.
+
+    Example:
+        from adcp.server import dispatch_test_controller
+
+        @my_registry.tool("comply_test_controller")
+        async def comply_test_controller(params: dict) -> dict:
+            return await dispatch_test_controller(
+                store, params, account_resolver=accounts.find_by_ref
+            )
+    """
+    return await _handle_test_controller(
+        store,
+        params,
+        context=context,
+        account_resolver=account_resolver,
+        validate_schema=True,
+    )
+
+
 async def _handle_test_controller(
     store: TestControllerStore,
     params: dict[str, Any],
@@ -1047,7 +1040,38 @@ async def _handle_test_controller(
     *,
     validate_schema: bool = False,
 ) -> dict[str, Any]:
-    """Dispatch a comply_test_controller request to the store.
+    """Run a request and echo its ``context``, whatever the outcome.
+
+    :func:`dispatch_test_controller` is the public entry point and always
+    validates. ``validate_schema`` defaults to false here for in-process
+    test callers, which exercise individual dispatch and sandbox-gate
+    branches with intentionally partial envelopes.
+    """
+    from adcp.server.helpers import inject_context
+
+    result = await _run_test_controller(
+        store,
+        params,
+        context=context,
+        account_resolver=account_resolver,
+        validate_schema=validate_schema,
+    )
+    # A non-object ``context`` is itself the INVALID_PARAMS being reported;
+    # echoing it would make the error response schema-invalid too.
+    if isinstance(params.get("context"), dict):
+        inject_context(params, result)
+    return result
+
+
+async def _run_test_controller(
+    store: TestControllerStore,
+    params: dict[str, Any],
+    *,
+    context: ToolContext | None,
+    account_resolver: _AccountResolver | None,
+    validate_schema: bool,
+) -> dict[str, Any]:
+    """Gate, validate and dispatch a comply_test_controller request.
 
     When ``context`` is supplied and the store's scenario method accepts
     a ``context`` keyword, it's passed through — enabling header-driven
@@ -1055,19 +1079,8 @@ async def _handle_test_controller(
     Methods without ``context`` in their signature keep working
     unchanged.
 
-    When ``account_resolver`` is supplied, the comply controller runs
-    the Phase 1 sandbox-authority gate before dispatching to the store
-    (see :func:`_apply_sandbox_gate`). When ``None``, falls through to
-    the legacy ``ADCP_SANDBOX=1`` env-fallback (with the fail-closed
-    observation guard). Phase 1 of the lifecycle-state-and-sandbox-
-    authority proposal — see
-    ``docs/proposals/lifecycle-state-and-sandbox-authority.md``.
-
-    Public MCP and A2A registrations set ``validate_schema=True`` so the
-    bundled canonical conditional schema is enforced before dispatch. The
-    default remains false for this private helper's legacy in-process test
-    callers, which exercise individual dispatch and sandbox-gate branches
-    with intentionally partial envelopes.
+    The sandbox-authority gate runs before anything but
+    ``list_scenarios``; see :func:`_apply_sandbox_gate`.
     """
     scenario = params.get("scenario")
     implemented = _list_scenarios(store)
@@ -1087,7 +1100,7 @@ async def _handle_test_controller(
 
     # Phase 1 sandbox-authority gate — refuse for live-mode accounts.
     # Runs BEFORE scenario validation so a buyer probing with garbage
-    # scenarios on a live account gets PERMISSION_DENIED, not
+    # scenarios on a live account gets FORBIDDEN, not
     # UNKNOWN_SCENARIO (which would leak which scenarios exist).
     auth_info = _extract_auth_info_from_context(context)
     gate_response = await _apply_sandbox_gate(
@@ -1449,6 +1462,8 @@ def register_test_controller(
 
     This is the Python equivalent of the JS SDK's registerTestController().
     It adds the comply_test_controller MCP tool backed by your TestControllerStore.
+    If your server has its own tool registry, call
+    :func:`dispatch_test_controller` from your own tool instead.
 
     Args:
         mcp: A FastMCP server instance.
@@ -1468,8 +1483,9 @@ def register_test_controller(
             of the gate. The comply controller applies the Phase 1
             sandbox-authority gate against the resolved account: only
             accounts with ``mode in {'sandbox', 'mock'}`` (or legacy
-            ``sandbox=True``) are admitted; ``mode='live'`` is denied
-            regardless of wire signals. v6 :class:`DecisioningPlatform`
+            ``sandbox=True``) are admitted; a live account, ``None`` or an
+            exception is refused with ``FORBIDDEN`` regardless of wire
+            signals. v6 :class:`DecisioningPlatform`
             adopters get this hooked automatically by
             ``decisioning.serve``. Adopters wiring the controller
             manually pass a closure over their own account store.
@@ -1533,12 +1549,11 @@ def register_test_controller(
                 )
         if context is not None and version is not None:
             context.resolved_adcp_version = version
-        return await _handle_test_controller(
+        return await dispatch_test_controller(
             store,
             kwargs,
             context=context,
             account_resolver=account_resolver,
-            validate_schema=True,
         )
 
     tool = Tool.from_function(
