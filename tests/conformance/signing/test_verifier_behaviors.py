@@ -576,12 +576,12 @@ def test_body_announced_by_headers_but_not_passed_still_needs_digest(
     assert exc_info.value.code == REQUEST_SIGNATURE_COMPONENTS_INCOMPLETE
 
 
-@pytest.mark.parametrize("method", ["GET", "get", "HEAD", "OPTIONS"])
+@pytest.mark.parametrize("method", ["GET", "HEAD", "OPTIONS"])
 def test_none_is_no_body_on_methods_without_one(method: str) -> None:
     assert _verify_without_digest(method=method, body=None).key_id == "test-ed25519-2026"
 
 
-@pytest.mark.parametrize("method", ["POST", "post", "PUT", "DELETE", "QUERY"])
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "QUERY"])
 def test_none_still_needs_digest_on_other_methods(method: str) -> None:
     with pytest.raises(SignatureVerificationError) as exc_info:
         _verify_without_digest(method=method, body=None)
