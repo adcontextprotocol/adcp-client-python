@@ -739,7 +739,10 @@ What the SDK then does for each keyed tool:
 - `get_adcp_capabilities` declares the store and its replay window.
 
 Keys are scoped to the tenant, the authenticated agent and the account, and to
-the session for `si_send_message`. A caller with no identity is refused.
+the session for `si_send_message`. A caller with no identity is refused. The
+tenant and agent come from your `context_factory`, or from the SDK's auth
+middleware if you don't set one. If agent names are only unique within a tenant,
+set `Principal.tenant_id` or use `SubdomainTenantMiddleware`.
 
 **Account checks.** A replay returns before your method runs. On a
 `DecisioningPlatform` the SDK resolves and authorizes the account first, so an

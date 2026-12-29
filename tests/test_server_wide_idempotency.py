@@ -15,7 +15,9 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
+from asgi_lifespan import LifespanManager
 
 from adcp._idempotency import IDEMPOTENT_TASKS
 from adcp.decisioning import (
@@ -34,11 +36,16 @@ from adcp.exceptions import (
     IdempotencyScopeError,
 )
 from adcp.server import ADCPHandler, IdempotencyStore, MemoryBackend, ToolContext
-from adcp.server.auth import BearerTokenAuth, Principal
+from adcp.server.auth import BearerTokenAuth, Principal, auth_context_factory
 from adcp.server.idempotency import IdempotencyInsertLimit
 from adcp.server.idempotency.limits import InsertBudget
 from adcp.server.mcp_tools import _resolve_params_pydantic_model, create_tool_caller
-from adcp.testing import build_test_client
+from adcp.server.tenant_router import (
+    InMemorySubdomainTenantRouter,
+    SubdomainTenantMiddleware,
+    Tenant,
+)
+from adcp.testing import build_asgi_app, build_test_client
 from adcp.types import CreateMediaBuySuccessResponse, Package
 
 # Reporting receipts keep their own durable replay.
@@ -522,17 +529,24 @@ def _create(key: str | None, budget: int = 5000) -> dict[str, Any]:
     return request if key is None else {**request, "idempotency_key": key}
 
 
-def _client(seller: _Seller, transport: str, store: IdempotencyStore | None = None) -> Any:
+def _principal(token: str) -> Principal | None:
+    """``agent-a``, or ``agent-a@tenant`` for an agent in a tenant."""
+    agent, _, tenant = token.partition("@")
+    if not agent.startswith("agent-"):
+        return None
+    return Principal(caller_identity=agent, tenant_id=tenant or None)
+
+
+def _client(
+    seller: _Seller, transport: str, store: IdempotencyStore | None = None, **options: Any
+) -> Any:
     return build_test_client(
         seller,
-        transport=transport,  # type: ignore[arg-type]
-        stateless_http=True,
+        transport="a2a" if transport == "a2a" else "mcp",
+        stateless_http=transport != "mcp-stateful",
         idempotency=store or _store(),
-        auth=BearerTokenAuth(
-            validate_token=lambda token: (
-                Principal(caller_identity=token) if token.startswith("agent-") else None
-            )
-        ),
+        auth=BearerTokenAuth(validate_token=_principal),
+        **options,
     )
 
 
@@ -543,8 +557,9 @@ async def _send(
     *,
     agent: str = "agent-a",
     tool: str = "create_media_buy",
+    host: str | None = None,
 ) -> dict[str, Any]:
-    headers = {"Authorization": f"Bearer {agent}"}
+    headers = {"Authorization": f"Bearer {agent}", **({"Host": host} if host else {})}
     if transport == "a2a":
         part = {"data": {"skill": tool, "parameters": arguments}}
         message = {"messageId": secrets.token_hex(8), "role": "ROLE_USER", "parts": [part]}
@@ -560,9 +575,27 @@ async def _send(
         )
         task = response.json()["result"]["task"]
         return next(p["data"] for p in task["artifacts"][0]["parts"] if "data" in p)
+    headers["Accept"] = "application/json, text/event-stream"
+    if transport == "mcp-stateful":
+        hello = {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"},
+        }
+        opened = await client.post(
+            "/mcp/",
+            headers=headers,
+            json={"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": hello},
+        )
+        headers["Mcp-Session-Id"] = opened.headers["mcp-session-id"]
+        await client.post(
+            "/mcp/",
+            headers=headers,
+            json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+        )
     response = await client.post(
         "/mcp/",
-        headers={**headers, "Accept": "application/json, text/event-stream"},
+        headers=headers,
         json={
             "jsonrpc": "2.0",
             "id": 1,
@@ -605,6 +638,58 @@ async def test_undecorated_platform_method_over_the_wire(transport: str) -> None
 
         caps = await _send(client, transport, {"adcp_version": "3.3"}, tool="get_adcp_capabilities")
         assert caps["adcp"]["idempotency"]["supported"] is True
+
+
+@pytest.mark.parametrize("transport", ["mcp", "mcp-stateful", "a2a"])
+@pytest.mark.parametrize("factory", [None, auth_context_factory], ids=["no-factory", "factory"])
+async def test_a_key_and_its_limit_belong_to_one_tenant(transport: str, factory: Any) -> None:
+    """Agent names need only be unique within a tenant, with or without a factory."""
+    store = _timed_store(_Clock(), insert_limit=IdempotencyInsertLimit(per_second=0.5, burst=1))
+    seller = _Seller()
+    async with _client(seller, transport, store, context_factory=factory) as client:
+        key = _key()
+        callers = ["agent-a@acme", "agent-a@globex", "agent-a", "agent-b@acme"]
+        ids = {c: (await _send(client, transport, _create(key), agent=c)) for c in callers}
+        assert len({body["media_buy_id"] for body in ids.values()}) == len(callers)
+
+        for caller, first in ids.items():
+            retry = await _send(client, transport, _create(key), agent=caller)
+            assert retry["media_buy_id"] == first["media_buy_id"] and retry["replayed"] is True
+        over = await _send(client, transport, _create(_key()), agent="agent-a@acme")
+        assert _code(over) == "RATE_LIMITED"
+        assert seller.created == 4
+
+
+@pytest.mark.parametrize("transport", ["mcp", "mcp-stateful", "a2a"])
+@pytest.mark.parametrize("factory", [None, auth_context_factory], ids=["no-factory", "factory"])
+async def test_a_key_belongs_to_the_tenant_chosen_by_host(transport: str, factory: Any) -> None:
+    router = InMemorySubdomainTenantRouter(
+        {f"{name}.example": Tenant(id=name, display_name=name) for name in ("acme", "globex")}
+    )
+    seller = _Seller()
+    app = build_asgi_app(
+        seller,
+        transport="a2a" if transport == "a2a" else "mcp",
+        stateless_http=transport != "mcp-stateful",
+        idempotency=_store(),
+        auth=BearerTokenAuth(validate_token=_principal),
+        context_factory=factory,
+        asgi_middleware=[(SubdomainTenantMiddleware, {"router": router})],
+        allowed_hosts=["acme.example", "globex.example"],
+        validate_at_init=False,
+    )
+    async with (
+        LifespanManager(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://acme.example"
+        ) as client,
+    ):
+        key = _key()
+        acme = await _send(client, transport, _create(key), host="acme.example")
+        globex = await _send(client, transport, _create(key), host="globex.example")
+        assert [acme.get("media_buy_id"), globex.get("media_buy_id")] == ["mb_1", "mb_2"]
+        retry = await _send(client, transport, _create(key), host="acme.example")
+        assert retry["media_buy_id"] == "mb_1" and retry["replayed"] is True
 
 
 @pytest.mark.parametrize("transport", ["mcp", "a2a"])

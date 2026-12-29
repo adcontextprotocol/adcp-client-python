@@ -4111,9 +4111,10 @@ def create_tool_caller(
             raise missing_key
         # Before the lookup: a replay must not outlive the caller's access.
         account_id = await handler.resolve_idempotency_account(method_name, call_params, ctx)
-        from adcp.server.auth import current_principal
+        from adcp.server.auth import request_identity
 
-        principal = ctx.caller_identity or current_principal.get()
+        verified_principal, verified_tenant = request_identity()
+        principal = ctx.caller_identity or verified_principal
         if not principal:
             raise IdempotencyScopeError(operation=method_name)
         return await idempotency_store.run_tool(
@@ -4122,7 +4123,7 @@ def create_tool_caller(
             lambda: method(call_params, ctx),
             idempotency_key=idempotency_key,
             principal=principal,
-            tenant_id=ctx.tenant_id,
+            tenant_id=ctx.tenant_id or verified_tenant,
             account_id=account_id,
         )
 
