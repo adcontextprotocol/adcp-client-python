@@ -174,6 +174,7 @@ class ProtocolAdapter(ABC):
                 adcp_error=raw_result.adcp_error,
                 metadata=raw_result.metadata,
                 debug_info=raw_result.debug_info,
+                mcp_reply=raw_result.mcp_reply,
                 idempotency_key=raw_result.idempotency_key,
                 replayed=raw_result.replayed,
             )
@@ -195,6 +196,7 @@ class ProtocolAdapter(ABC):
                 adcp_error=raw_result.adcp_error,
                 metadata=raw_result.metadata,
                 debug_info=raw_result.debug_info,
+                mcp_reply=raw_result.mcp_reply,
                 idempotency_key=raw_result.idempotency_key,
                 replayed=raw_result.replayed,
             )
@@ -210,6 +212,7 @@ class ProtocolAdapter(ABC):
                 success=False,
                 metadata=raw_result.metadata,
                 debug_info=raw_result.debug_info,
+                mcp_reply=raw_result.mcp_reply,
                 idempotency_key=raw_result.idempotency_key,
                 replayed=raw_result.replayed,
             )
