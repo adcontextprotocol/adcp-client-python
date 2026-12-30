@@ -29,6 +29,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from pydantic import RootModel
 
 from adcp.decisioning import (
     AdcpError,
@@ -402,9 +403,7 @@ def test_detect_finalize_action_finds_proposal_finalize_entry() -> None:
     entry_root.action = "finalize"
     entry_root.proposal_id = "p_42"
     entry_root.ask = "lock pricing"
-    entry = MagicMock(spec=["root"])
-    entry.root = entry_root
-    req.refine = [entry]
+    req.refine = [RootModel[Any](entry_root)]
 
     result = detect_finalize_action(req)
     assert result == (0, "p_42", "lock pricing")
@@ -417,9 +416,7 @@ def test_detect_finalize_action_no_finalize_returns_none() -> None:
     entry_root.scope = "request"
     entry_root.action = None
     entry_root.proposal_id = None
-    entry = MagicMock(spec=["root"])
-    entry.root = entry_root
-    req.refine = [entry]
+    req.refine = [RootModel[Any](entry_root)]
     assert detect_finalize_action(req) is None
 
 
@@ -445,9 +442,5 @@ def test_detect_finalize_action_picks_first_finalize() -> None:
     entry2_root.action = "finalize"
     entry2_root.proposal_id = "p_second"
     entry2_root.ask = None
-    e1 = MagicMock(spec=["root"])
-    e1.root = entry1_root
-    e2 = MagicMock(spec=["root"])
-    e2.root = entry2_root
-    req.refine = [e1, e2]
+    req.refine = [RootModel[Any](entry1_root), RootModel[Any](entry2_root)]
     assert detect_finalize_action(req) == (0, "p_first", None)

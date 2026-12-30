@@ -225,6 +225,7 @@ async def test_refine_unknown_proposal_is_correctable_not_found(
                     "proposal_id": "prop_unknown_proposal_not_found",
                     "action": "include",
                     "ask": "Refine a proposal that does not exist.",
+                    "root": {},
                 },
             ],
         }
@@ -245,9 +246,18 @@ async def test_refine_unknown_proposal_is_correctable_not_found(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "extensions",
+    [
+        {},
+        {"root": {}},
+        {"root": {"scope": "proposal", "action": "finalize", "proposal_id": "other"}},
+    ],
+)
 async def test_finalize_commits_proposal(
     handler: PlatformHandler,
     store: InMemoryProposalStore,
+    extensions: dict[str, Any],
 ) -> None:
     """Phase ``finalize_proposal``. Framework intercepts before
     refine_products, calls finalize_proposal, commits via store.commit.
@@ -267,6 +277,7 @@ async def test_finalize_commits_proposal(
                     "scope": "proposal",
                     "proposal_id": PROPOSAL_ID,
                     "action": "finalize",
+                    **extensions,
                 },
             ],
         }
@@ -284,6 +295,7 @@ async def test_finalize_commits_proposal(
     # refinement_applied echoes the finalize entry.
     assert response_dict["refinement_applied"][0]["status"] == "applied"
     assert response_dict["refinement_applied"][0]["scope"] == "proposal"
+    assert response_dict["refinement_applied"][0]["proposal_id"] == PROPOSAL_ID
 
     # Store record promoted to COMMITTED.
     record = await store.get(PROPOSAL_ID, expected_account_id="acct_demo")

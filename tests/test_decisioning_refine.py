@@ -177,7 +177,7 @@ def test_refinement_applied_mixed_outcomes() -> None:
         refine=[
             {"scope": "product", "product_id": "p1", "action": "omit"},
             {"scope": "product", "product_id": "p2", "action": "include"},
-            {"scope": "proposal", "proposal_id": "pp1", "action": "include"},
+            {"scope": "proposal", "proposal_id": "pp1", "action": "include", "root": {}},
         ],
     )
     outcomes = [

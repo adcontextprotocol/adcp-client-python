@@ -40,6 +40,7 @@ from adcp.decisioning.proposal_store import (
     ProposalState,
     _await_maybe,
 )
+from adcp.decisioning.refine import _unwrap_refinement
 from adcp.decisioning.types import AdcpError
 
 if TYPE_CHECKING:
@@ -446,8 +447,7 @@ def detect_finalize_action(req: Any) -> tuple[int, str, str | None] | None:
     if not refine:
         return None
     for index, entry in enumerate(refine):
-        # Refine entries are :class:`Refine` RootModels; unwrap.
-        inner = getattr(entry, "root", entry)
+        inner = _unwrap_refinement(entry)
         scope = _get_attr(inner, "scope")
         # Coerce enum to value
         scope_str = str(getattr(scope, "value", scope)) if scope is not None else None

@@ -72,6 +72,7 @@ from adcp.decisioning.proposal_store import (
     _await_maybe,
 )
 from adcp.decisioning.recipe import Recipe
+from adcp.decisioning.refine import _unwrap_refinement
 from adcp.decisioning.time_budget import submit_supervised
 from adcp.decisioning.types import AdcpError, is_task_handoff
 
@@ -419,7 +420,7 @@ async def maybe_validate_refine_proposal_refs(
         return
 
     for refine_index, entry in enumerate(list(getattr(params, "refine", None) or [])):
-        inner = getattr(entry, "root", entry)
+        inner = _unwrap_refinement(entry)
         scope = _read(inner, "scope")
         scope_str = str(getattr(scope, "value", scope)) if scope is not None else None
         if scope_str != "proposal":
@@ -472,7 +473,7 @@ def _project_finalize_response(
     refine_entries = list(getattr(params, "refine", None) or [])
     refinement_applied: list[dict[str, Any]] = []
     for entry in refine_entries:
-        inner = getattr(entry, "root", entry)
+        inner = _unwrap_refinement(entry)
         scope = getattr(inner, "scope", None)
         scope_str = str(getattr(scope, "value", scope)) if scope is not None else None
         if scope_str == "proposal":

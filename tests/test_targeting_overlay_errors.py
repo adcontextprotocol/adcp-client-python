@@ -143,7 +143,7 @@ def test_direct_validation_error_uses_request_document_path(
         "multiple-errors",
         "nested-union",
         "null-model",
-        "missing-extra-order",
+        "missing-with-extension",
         "wrong-type",
     ],
 )
@@ -223,18 +223,16 @@ def test_error_order_controls_primary_field_and_message(
             model.model_validate(params)
     error = _validation_error_to_invalid_request(task, raised.value)
     prefix = f"{collection}.0.targeting_overlay.keyword_targets.0"
-    if mode == "json":
-        assert error.field == f"{prefix}.unexpected"
-        assert "Extra inputs are not permitted" in error.args[0]
-        first_code = "extra_forbidden"
-    else:
-        assert error.field == f"{prefix}.keyword"
-        assert "Field required" in error.args[0]
-        first_code = "missing"
+    # The keyword target accepts extensions. Only its two required fields
+    # are missing, in declaration order in both validation modes.
+    assert error.field == f"{prefix}.keyword"
+    assert "Field required" in error.args[0]
     assert error.code == "INVALID_REQUEST"
     details = error.details["validation_errors"]
-    assert len(details) == 3
-    assert details[0]["type"] == first_code
+    assert [(detail["loc"][-1], detail["type"]) for detail in details] == [
+        ("keyword", "missing"),
+        ("match_type", "missing"),
+    ]
     assert all(set(detail) == {"type", "loc", "msg"} for detail in details)
     assert _SECRET not in error.args[0] + json.dumps(error.details)
     assert "TargetingOverlay" not in error.args[0] + json.dumps(error.details)
@@ -244,10 +242,9 @@ def test_error_order_controls_primary_field_and_message(
 def test_native_json_requests_preserve_repeated_key_diagnostics(
     task: str, collection: str, model: type[BaseModel]
 ) -> None:
-    # These parents retain raw JSON, unlike the canonical create/update before
-    # validators. A Python callback or round trip would collapse repeated keys
-    # and silently lose one error. Compare the complete raw Input diagnostics.
-    overlay_json = '{"keyword_targets": [{"unexpected": "first", "unexpected": "last"}]}'
+    # Check a repeated declared field. Unknown fields are valid extensions.
+    # Compare the full diagnostics, including the value selected by Pydantic.
+    overlay_json = '{"keyword_targets": [{"bid_price": "first", "bid_price": "last"}]}'
     params = _payload(task, collection)
     params[collection][0]["targeting_overlay"] = "__raw_targeting_json__"
     encoded = json.dumps(params).replace('"__raw_targeting_json__"', overlay_json)
@@ -255,7 +252,8 @@ def test_native_json_requests_preserve_repeated_key_diagnostics(
         TypeAdapter(TargetingOverlayInput | None).validate_json(overlay_json)
     with pytest.raises(ValidationError) as actual:
         model.model_validate_json(encoded)
-    assert len(expected.value.errors()) == 4
+    assert len(expected.value.errors()) == 3
+    assert expected.value.errors()[-1]["input"] == "last"
     prefix = (collection, 0, "targeting_overlay")
     assert actual.value.errors() == [
         {**error, "loc": (*prefix, *error["loc"])} for error in expected.value.errors()

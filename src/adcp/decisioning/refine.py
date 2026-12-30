@@ -33,6 +33,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
+from pydantic import RootModel
+
 if TYPE_CHECKING:
     from adcp.types import (
         GetProductsRequest,
@@ -86,6 +88,11 @@ class RefineResult:
     products: list[Any]
     proposals: list[Any] | None
     per_refine_outcome: list[RefinementOutcome] = field(default_factory=list)
+
+
+def _unwrap_refinement(entry: Any) -> Any:
+    """A direct refinement variant can carry an unrelated extension named ``root``."""
+    return entry.root if isinstance(entry, RootModel) else entry
 
 
 def assert_buying_mode_consistent(req: GetProductsRequest) -> None:
@@ -182,9 +189,7 @@ def build_refinement_applied(
 
     out: list[Any] = []
     for entry, outcome in zip(refines, outcomes, strict=True):
-        # Refine is a RootModel discriminated on `scope`; unwrap to the
-        # variant.
-        inner = getattr(entry, "root", entry)
+        inner = _unwrap_refinement(entry)
         scope = getattr(inner, "scope", None)
         status_str = status_field[outcome.status]
 
