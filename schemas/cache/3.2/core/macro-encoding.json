@@ -21,7 +21,7 @@
     "kind",
     "depth"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {

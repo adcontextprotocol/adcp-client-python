@@ -367,7 +367,9 @@ def test_compact_response_enrichment_matches_pinned_schema(
             with_completed_status,
             version="3.2",
         ).valid
-        is uses_status
+        # AdCP 3.2.11 opened the list_products root, so a stray status is now
+        # schema-valid there. The SDK still must not add one, checked below.
+        is (uses_status or task_name == "list_products")
     )
 
     _normalize_response_envelope(task_name, response, {}, adcp_version="3.2")

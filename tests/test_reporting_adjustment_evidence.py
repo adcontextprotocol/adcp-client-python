@@ -201,7 +201,6 @@ def test_decoded_mapping_cannot_recover_duplicate_keys() -> None:
     "changes",
     [
         {"reason_detail": None},
-        {"extra": SECRET},
         {"reason_code": SECRET},
         {"control_total_deltas": [{"name": "spend", "value": 1}]},
         {
@@ -221,6 +220,23 @@ def test_schema_and_cross_field_admission(changes: dict[str, Any]) -> None:
         "INVALID_EVIDENCE",
         lambda: ReportingAdjustmentEvidence(SCOPE, json.dumps(raw).encode(), "bytes"),
     )
+
+
+def test_unknown_members_are_admitted_and_bound_by_the_observed_digest() -> None:
+    # AdCP 3.2.11 opened the adjustment object to later 3.x fields. They stay part
+    # of the exact bytes this evidence hashes; nothing is dropped.
+    plain = adjustment()
+    extended = adjustment(extra=SECRET)
+    wire = json.dumps(extended).encode()
+    evidence = ReportingAdjustmentEvidence(SCOPE, wire, "bytes")
+    assert SECRET.encode() in evidence.canonical_json
+    assert (
+        evidence.observed_adjustment_sha256
+        != ReportingAdjustmentEvidence(
+            SCOPE, json.dumps(plain).encode(), "bytes"
+        ).observed_adjustment_sha256
+    )
+    assert SECRET not in repr(evidence)
 
 
 def test_missing_advertised_digest_cannot_be_accepted_as_reconciled_evidence() -> None:

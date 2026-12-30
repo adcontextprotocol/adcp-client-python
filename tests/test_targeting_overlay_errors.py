@@ -223,18 +223,12 @@ def test_error_order_controls_primary_field_and_message(
             model.model_validate(params)
     error = _validation_error_to_invalid_request(task, raised.value)
     prefix = f"{collection}.0.targeting_overlay.keyword_targets.0"
-    if mode == "json":
-        assert error.field == f"{prefix}.unexpected"
-        assert "Extra inputs are not permitted" in error.args[0]
-        first_code = "extra_forbidden"
-    else:
-        assert error.field == f"{prefix}.keyword"
-        assert "Field required" in error.args[0]
-        first_code = "missing"
+    # AdCP 3.2.11 opened keyword targets: the unknown key is kept, not reported.
+    assert error.field == f"{prefix}.keyword"
+    assert "Field required" in error.args[0]
     assert error.code == "INVALID_REQUEST"
     details = error.details["validation_errors"]
-    assert len(details) == 3
-    assert details[0]["type"] == first_code
+    assert [detail["type"] for detail in details] == ["missing", "missing"]
     assert all(set(detail) == {"type", "loc", "msg"} for detail in details)
     assert _SECRET not in error.args[0] + json.dumps(error.details)
     assert "TargetingOverlay" not in error.args[0] + json.dumps(error.details)
@@ -255,7 +249,7 @@ def test_native_json_requests_preserve_repeated_key_diagnostics(
         TypeAdapter(TargetingOverlayInput | None).validate_json(overlay_json)
     with pytest.raises(ValidationError) as actual:
         model.model_validate_json(encoded)
-    assert len(expected.value.errors()) == 4
+    assert len(expected.value.errors()) == 2
     prefix = (collection, 0, "targeting_overlay")
     assert actual.value.errors() == [
         {**error, "loc": (*prefix, *error["loc"])} for error in expected.value.errors()

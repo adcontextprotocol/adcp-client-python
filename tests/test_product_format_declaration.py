@@ -393,6 +393,7 @@ def test_macro_resolution_capabilities_round_trip(model: type[Format]) -> None:
 
 def test_macro_resolution_capabilities_accept_only_the_capability_shape() -> None:
     unknown_key = [{**_MACRO_CAPABILITIES[1], "vendor_note": "x"}]
-    with pytest.raises(ValidationError) as exc:
-        Format.model_validate({**_payload(), "macro_resolution_capabilities": unknown_key})
-    assert exc.value.errors()[0]["loc"] == ("macro_resolution_capabilities", 0, "vendor_note")
+    # AdCP 3.2.11 opened the capability object: a later field is kept.
+    opened = Format.model_validate({**_payload(), "macro_resolution_capabilities": unknown_key})
+    dumped = opened.model_dump(mode="json", exclude_none=True)
+    assert dumped["macro_resolution_capabilities"][0]["vendor_note"] == "x"

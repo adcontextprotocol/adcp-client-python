@@ -68,8 +68,7 @@
           "transformer_id",
           "field",
           "options_cursor"
-        ],
-        "additionalProperties": true
+        ]
       }
     },
     "include_pricing": {
@@ -85,7 +84,6 @@
       "$ref": "#/$defs/external:core~1context.json"
     }
   },
-  "additionalProperties": true,
   "$defs": {
     "external:core/format-id.json": {
       "type": "object",
@@ -113,7 +111,6 @@
         "agent_url",
         "id"
       ],
-      "additionalProperties": true,
       "dependentRequired": {
         "width": [
           "height"
@@ -256,8 +253,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -265,8 +261,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -324,8 +319,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -639,8 +633,7 @@
       }
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

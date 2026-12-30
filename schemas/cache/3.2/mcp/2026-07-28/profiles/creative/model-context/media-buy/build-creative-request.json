@@ -59,8 +59,7 @@
       "type": "string"
     },
     "config": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     },
     "refine_from_build_variant_id": {
       "type": "string"
@@ -84,8 +83,7 @@
       "required": [
         "amount",
         "currency"
-      ],
-      "additionalProperties": true
+      ]
     },
     "max_creatives": {
       "type": "integer"
@@ -135,8 +133,7 @@
       },
       "required": [
         "dimension"
-      ],
-      "additionalProperties": true
+      ]
     },
     "keep_mode": {
       "enum": [
@@ -186,8 +183,7 @@
         },
         "required": [
           "name"
-        ],
-        "additionalProperties": true
+        ]
       }
     },
     "preview_quality": {
@@ -215,7 +211,6 @@
   "required": [
     "idempotency_key"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/creative-manifest.json": {
       "type": "object",
@@ -248,8 +243,7 @@
                 }
               ]
             }
-          },
-          "additionalProperties": true
+          }
         },
         "component_assets": {
           "type": "object",
@@ -281,20 +275,6 @@
       "required": [
         "assets"
       ],
-      "not": {
-        "anyOf": [
-          {
-            "required": [
-              "capability_id"
-            ]
-          },
-          {
-            "required": [
-              "capability_ref"
-            ]
-          }
-        ]
-      },
       "oneOf": [
         {
           "required": [
@@ -409,8 +389,7 @@
             }
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/format-id.json": {
       "type": "object",
@@ -438,7 +417,6 @@
         "agent_url",
         "id"
       ],
-      "additionalProperties": true,
       "dependentRequired": {
         "width": [
           "height"
@@ -495,8 +473,7 @@
             "scope",
             "publisher_domain",
             "format_option_id"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -512,11 +489,9 @@
           "required": [
             "scope",
             "format_option_id"
-          ],
-          "additionalProperties": true
+          ]
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/representation-selection.json": {
       "type": "object",
@@ -706,8 +681,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -1121,8 +1095,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/frame-rate-type.json": {
       "enum": [
@@ -1209,8 +1182,7 @@
       "required": [
         "asset_type",
         "url"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/vast-asset.json": {
       "type": "object",
@@ -1310,8 +1282,7 @@
       ],
       "discriminator": {
         "propertyName": "delivery_type"
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/macro-declaration.json": {
       "type": "object",
@@ -1539,25 +1510,6 @@
               "unavailable_behavior": {
                 "const": "preserve"
               }
-            },
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "performed_by"
-                  ]
-                },
-                {
-                  "required": [
-                    "translation_target"
-                  ]
-                },
-                {
-                  "required": [
-                    "universal_semantic"
-                  ]
-                }
-              ]
             }
           }
         },
@@ -1619,11 +1571,6 @@
                   "dialect_defined"
                 ]
               }
-            },
-            "not": {
-              "required": [
-                "translation_target"
-              ]
             }
           }
         },
@@ -1682,20 +1629,6 @@
               "unavailable_behavior": {
                 "const": "preserve"
               }
-            },
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "performed_by"
-                  ]
-                },
-                {
-                  "required": [
-                    "translation_target"
-                  ]
-                }
-              ]
             }
           }
         },
@@ -2428,26 +2361,7 @@
             "asset_type",
             "delivery_type",
             "url"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "markup"
-                ]
-              },
-              {
-                "required": [
-                  "ad_request_url"
-                ]
-              },
-              {
-                "required": [
-                  "clickthrough_url"
-                ]
-              }
-            ]
-          }
+          ]
         },
         {
           "type": "object",
@@ -2498,26 +2412,7 @@
             "delivery_type",
             "markup_type",
             "markup"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "url"
-                ]
-              },
-              {
-                "required": [
-                  "ad_request_url"
-                ]
-              },
-              {
-                "required": [
-                  "clickthrough_url"
-                ]
-              }
-            ]
-          }
+          ]
         },
         {
           "type": "object",
@@ -2567,24 +2462,9 @@
             "delivery_type",
             "ad_request_url",
             "clickthrough_url"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "url"
-                ]
-              },
-              {
-                "required": [
-                  "markup"
-                ]
-              }
-            ]
-          }
+          ]
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/text-asset.json": {
       "type": "object",
@@ -2605,8 +2485,7 @@
       "required": [
         "asset_type",
         "content"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/url-asset.json": {
       "type": "object",
@@ -2654,8 +2533,7 @@
       "required": [
         "asset_type",
         "url"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/url-asset-type.json": {
       "enum": [
@@ -2701,8 +2579,7 @@
       "required": [
         "asset_type",
         "content"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/javascript-asset.json": {
       "type": "object",
@@ -2740,8 +2617,7 @@
       "required": [
         "asset_type",
         "content"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/javascript-module-type.json": {
       "enum": [
@@ -2801,8 +2677,7 @@
       "required": [
         "asset_type",
         "url"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/webhook-asset.json": {
       "type": "object",
@@ -2874,8 +2749,7 @@
         "url",
         "response_type",
         "security"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/http-method.json": {
       "enum": [
@@ -2917,8 +2791,7 @@
       "required": [
         "asset_type",
         "content"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/daast-asset.json": {
       "type": "object",
@@ -3015,8 +2888,7 @@
       ],
       "discriminator": {
         "propertyName": "delivery_type"
-      },
-      "additionalProperties": true
+      }
     },
     "external:enums/daast-tracking-event.json": {
       "enum": [
@@ -3067,8 +2939,7 @@
       "required": [
         "asset_type",
         "content"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/markdown-flavor.json": {
       "enum": [
@@ -3134,8 +3005,7 @@
                 "type": "string"
               }
             }
-          },
-          "additionalProperties": true
+          }
         },
         "reference_assets": {
           "type": "array",
@@ -3178,8 +3048,7 @@
                 },
                 "required": [
                   "text"
-                ],
-                "additionalProperties": true
+                ]
               }
             },
             "prohibited_claims": {
@@ -3188,14 +3057,12 @@
                 "type": "string"
               }
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
         "name"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/reference-asset.json": {
       "type": "object",
@@ -3221,8 +3088,7 @@
       "required": [
         "url",
         "role"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/catalog-asset.json": {
       "type": "object",
@@ -3309,8 +3175,7 @@
       },
       "required": [
         "type"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/catalog-type.json": {
       "enum": [
@@ -3452,8 +3317,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/published-post-asset.json": {
       "type": "object",
@@ -3482,8 +3346,7 @@
             "platform_identity_id": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         },
         "published_at": {
           "type": "string"
@@ -3516,8 +3379,7 @@
           },
           "required": [
             "status"
-          ],
-          "additionalProperties": true
+          ]
         },
         "provenance": {
           "$ref": "#/$defs/external:core~1provenance.json"
@@ -3537,8 +3399,7 @@
             "platform_post_id"
           ]
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/card-asset.json": {
       "type": "object",
@@ -3584,8 +3445,7 @@
         "provenance": {
           "$ref": "#/$defs/external:core~1provenance.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/platform-extension-ref.json": {
       "type": "object",
@@ -3600,8 +3460,7 @@
         "digest": {
           "type": "string"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/assets/pixel-tracker-asset.json": {
       "type": "object",
@@ -3679,8 +3538,7 @@
             }
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/pixel-tracking-event.json": {
       "enum": [
@@ -3782,8 +3640,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/assets/daast-tracker-asset.json": {
       "type": "object",
@@ -3873,8 +3730,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/creative-assets.json": {
       "type": "object",
@@ -3892,8 +3748,7 @@
             }
           ]
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/brand-ref.json": {
       "type": "object",
@@ -3963,8 +3818,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -3972,8 +3826,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -4171,8 +4024,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/right-use.json": {
       "enum": [
@@ -4460,8 +4312,7 @@
       "required": [
         "type",
         "value"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/creative-identifier-type.json": {
       "enum": [
@@ -4502,8 +4353,7 @@
         "revision_content_digest",
         "name",
         "representations"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/creative-representation.json": {
       "allOf": [
@@ -4626,16 +4476,14 @@
           "required": [
             "system",
             "source_representation"
-          ],
-          "additionalProperties": true
+          ]
         }
       },
       "required": [
         "representation_id",
         "source",
         "format_kind"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/representation-destination.json": {
       "type": "object",
@@ -5075,8 +4923,7 @@
               "const": "custom"
             },
             "params": {
-              "type": "object",
-              "additionalProperties": true
+              "type": "object"
             }
           },
           "required": [
@@ -6148,8 +5995,7 @@
       },
       "required": [
         "accepted_language_ranges"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/locale-tag.json": {
       "type": "string"
@@ -6455,8 +6301,7 @@
             "$ref": "#/$defs/external:enums~1activation-method.json"
           }
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/_base.json": {
       "type": "object",
@@ -6578,7 +6423,6 @@
                 "type": "boolean"
               }
             },
-            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -6768,13 +6612,7 @@
         "production_window_business_days": {
           "type": "integer"
         }
-      },
-      "not": {
-        "required": [
-          "macro_resolution_capabilities"
-        ]
-      },
-      "additionalProperties": true
+      }
     },
     "external:enums/logo-slot.json": {
       "enum": [
@@ -6855,8 +6693,7 @@
             "post_url": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         },
         "authorization_url": {
           "type": "string"
@@ -6903,8 +6740,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/ctv-ad-experience.json": {
       "enum": [
@@ -7181,8 +7017,7 @@
         "ssl_required": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/display_tag.json": {
       "allOf": [
@@ -7428,8 +7263,7 @@
         "om_sdk_required": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/image_carousel.json": {
       "allOf": [
@@ -7488,8 +7322,7 @@
         "ssl_required": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/video_hosted.json": {
       "allOf": [
@@ -7659,8 +7492,7 @@
         "ctv_ad_experience": {
           "$ref": "#/$defs/external:enums~1ctv-ad-experience.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/video_vast.json": {
       "properties": {
@@ -7800,14 +7632,7 @@
             }
           }
         }
-      ],
-      "additionalProperties": true,
-      "not": {
-        "required": [
-          "vast_version",
-          "vast_versions"
-        ]
-      }
+      ]
     },
     "external:core/vast-media-file-requirements.json": {
       "type": "object",
@@ -7857,8 +7682,7 @@
         "max_file_size_bytes": {
           "type": "integer"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:enums/vast-media-delivery-method.json": {
       "enum": [
@@ -7966,8 +7790,7 @@
         "brand_name_max_chars": {
           "type": "integer"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/audio_vast.json": {
       "properties": {
@@ -8011,7 +7834,6 @@
           "$ref": "#/$defs/external:formats~1canonical~1_base.json"
         }
       ],
-      "additionalProperties": true,
       "not": {
         "anyOf": [
           {
@@ -8108,14 +7930,7 @@
         "companion_image_required": {
           "type": "boolean"
         }
-      },
-      "not": {
-        "required": [
-          "daast_version",
-          "daast_versions"
-        ]
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/sponsored_placement.json": {
       "allOf": [
@@ -8204,8 +8019,7 @@
         "ctv_ad_experience": {
           "$ref": "#/$defs/external:enums~1ctv-ad-experience.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/native_in_feed.json": {
       "allOf": [
@@ -8366,8 +8180,7 @@
             "rejected"
           ]
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/responsive_creative.json": {
       "allOf": [
@@ -8460,8 +8273,7 @@
         "supports_catalog_input": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/agent_placement.json": {
       "allOf": [
@@ -8501,8 +8313,7 @@
         "disclosure_required": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:formats/canonical/seller_rendered_stateful_display.json": {
       "allOf": [
@@ -8721,8 +8532,7 @@
                         }
                       ]
                     }
-                  ],
-                  "additionalProperties": true
+                  ]
                 }
               },
               "close_affordance": {
@@ -8734,8 +8544,7 @@
               "anchoring",
               "breakpoints",
               "close_affordance"
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "initial_state_id": {
@@ -8852,41 +8661,7 @@
                 "required": [
                   "trigger",
                   "delay_ms"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "input"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "media_event"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_reference"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_threshold_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_start_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_end_percent"
-                      ]
-                    }
-                  ]
-                }
+                ]
               },
               {
                 "properties": {
@@ -8903,41 +8678,7 @@
                 "required": [
                   "trigger",
                   "delay_ms"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "input"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "media_event"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_reference"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_threshold_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_start_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_end_percent"
-                      ]
-                    }
-                  ]
-                }
+                ]
               },
               {
                 "properties": {
@@ -8959,31 +8700,7 @@
                   "input",
                   "scroll_reference",
                   "scroll_threshold_percent"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "delay_ms"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "media_event"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_start_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_end_percent"
-                      ]
-                    }
-                  ]
-                }
+                ]
               },
               {
                 "properties": {
@@ -9003,31 +8720,7 @@
                   "scroll_reference",
                   "scroll_start_percent",
                   "scroll_end_percent"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "delay_ms"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "media_event"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_threshold_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "direction"
-                      ]
-                    }
-                  ]
-                }
+                ]
               },
               {
                 "properties": {
@@ -9044,46 +8737,7 @@
                 "required": [
                   "trigger",
                   "input"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "delay_ms"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "media_event"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_reference"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_threshold_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_start_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_end_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "direction"
-                      ]
-                    }
-                  ]
-                }
+                ]
               },
               {
                 "properties": {
@@ -9100,49 +8754,9 @@
                 "required": [
                   "trigger",
                   "media_event"
-                ],
-                "not": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "input"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "delay_ms"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_reference"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_threshold_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_start_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "scroll_end_percent"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "direction"
-                      ]
-                    }
-                  ]
-                }
+                ]
               }
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "clickthrough": {
@@ -9165,8 +8779,7 @@
           "required": [
             "dismissible",
             "user_collapsible"
-          ],
-          "additionalProperties": true
+          ]
         },
         "canvas_constraints": {
           "type": "array",
@@ -9227,8 +8840,7 @@
         "states",
         "initial_state_id",
         "user_controls"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/canvas-constraint.json": {
       "type": "object",
@@ -9296,15 +8908,13 @@
                 }
               }
             }
-          ],
-          "additionalProperties": true
+          ]
         }
       },
       "required": [
         "constraint",
         "region"
       ],
-      "additionalProperties": true,
       "dependentRequired": {
         "breakpoint_id": [
           "state_id"
@@ -9579,8 +9189,7 @@
                   }
                 ]
               }
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "shared_slots": {
@@ -9636,15 +9245,13 @@
               "asset_group_id",
               "asset_type",
               "consumed_by"
-            ],
-            "additionalProperties": true
+            ]
           }
         }
       },
       "required": [
         "components"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/placement-ref.json": {
       "type": "object",
@@ -9658,8 +9265,7 @@
       },
       "required": [
         "placement_id"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/signal-targeting.json": {
       "discriminator": {
@@ -9697,8 +9303,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -9734,8 +9339,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -9770,8 +9374,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -9793,37 +9396,7 @@
           "required": [
             "scope",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "data_provider_domain"
-                ]
-              },
-              {
-                "required": [
-                  "signal_source_url"
-                ]
-              },
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -9842,32 +9415,7 @@
             "scope",
             "data_provider_domain",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "signal_source_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -9886,32 +9434,7 @@
             "scope",
             "signal_source_url",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "data_provider_domain"
-                ]
-              },
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -9937,8 +9460,7 @@
             "source",
             "data_provider_domain",
             "id"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -9957,8 +9479,7 @@
             "source",
             "agent_url",
             "id"
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -10085,8 +9606,7 @@
             "max_seconds": {
               "type": "number"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "oneOf": [
@@ -10113,8 +9633,7 @@
                 }
               }
             }
-          },
-          "additionalProperties": true
+          }
         },
         {
           "type": "object",
@@ -10125,8 +9644,7 @@
             "evaluator_id": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         },
         {
           "type": "object",
@@ -10137,11 +9655,9 @@
             "agent_url": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/feature-requirement.json": {
       "type": "object",
@@ -10386,12 +9902,10 @@
               "type": "string"
             },
             "open_graph": {
-              "type": "object",
-              "additionalProperties": true
+              "type": "object"
             },
             "twitter_card": {
-              "type": "object",
-              "additionalProperties": true
+              "type": "object"
             },
             "json_ld": {
               "type": "array",
@@ -10399,8 +9913,7 @@
                 "type": "object"
               }
             }
-          },
-          "additionalProperties": true
+          }
         },
         "provenance": {
           "$ref": "#/$defs/external:core~1provenance.json"
@@ -10423,8 +9936,7 @@
             "rss_url": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -10432,7 +9944,6 @@
         "artifact_id",
         "assets"
       ],
-      "additionalProperties": true,
       "$defs": {
         "asset_access": {
           "type": "object",
@@ -10468,8 +9979,7 @@
                   ]
                 },
                 "credentials": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "type": "object"
                 }
               },
               "required": [
@@ -10540,8 +10050,7 @@
       ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

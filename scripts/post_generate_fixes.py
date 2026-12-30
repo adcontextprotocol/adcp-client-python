@@ -4140,6 +4140,10 @@ def fix_reporting_request_selectors() -> None:
     def _select_reporting_scope(cls, value: Any) -> Any:
         if not isinstance(value, Mapping):
             return value
+        # The schema object is open, but an unrecognized key selects nothing.
+        # Accepting one would let a misspelled selector become all_media_buys.
+        if set(value) - {{'all_media_buys', 'media_buy_ids'}}:
+            raise ValueError('reporting scope accepts only all_media_buys or media_buy_ids')
         if 'all_media_buys' in value and 'media_buy_ids' in value:
             raise ValueError('reporting scope requires exactly one selector')
         if 'all_media_buys' in value and value['all_media_buys'] is not True:

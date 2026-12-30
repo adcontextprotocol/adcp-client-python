@@ -294,8 +294,7 @@
         "url",
         "authentication",
         "reporting_frequency"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/available-metric.json": {
       "enum": [
@@ -467,12 +466,10 @@
       "required": [
         "start",
         "end"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }
