@@ -130,7 +130,7 @@ from adcp.server.mcp_tools import (
     create_tool_caller,
     get_tools_for_handler,
 )
-from adcp.server.test_controller import TestControllerStore, _handle_test_controller
+from adcp.server.test_controller import TestControllerStore, handle_test_controller
 
 logger = logging.getLogger(__name__)
 
@@ -541,7 +541,7 @@ class ADCPAgentExecutor(AgentExecutor):
             )
             if context is not None and version is not None:
                 context.resolved_adcp_version = version
-            result = await _handle_test_controller(
+            result = await handle_test_controller(
                 store,
                 params,
                 context=context,
