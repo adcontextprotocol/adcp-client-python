@@ -4140,16 +4140,17 @@ def fix_reporting_request_selectors() -> None:
     def _select_reporting_scope(cls, value: Any) -> Any:
         if not isinstance(value, Mapping):
             return value
-        if 'all_media_buys' in value and 'media_buy_ids' in value:
+        # An extension selector also counts toward maxProperties. Only an
+        # empty scope may default to every media buy.
+        if not value:
+            return {{'all_media_buys': True}}
+        if len(value) > 1:
             raise ValueError('reporting scope requires exactly one selector')
         if 'all_media_buys' in value and value['all_media_buys'] is not True:
             raise ValueError('all_media_buys must be true')
-        if 'media_buy_ids' in value:
-            if value['media_buy_ids'] is None:
-                raise ValueError('media_buy_ids must be a nonempty unique list')
-            return value
-        # Preserve the typed empty-scope convenience without mutating its input.
-        return {{**value, 'all_media_buys': True}}
+        if 'media_buy_ids' in value and value['media_buy_ids'] is None:
+            raise ValueError('media_buy_ids must be a nonempty unique list')
+        return value
 
     @model_validator(mode='after')
     def _unique_reporting_scope(self) -> {node.name}:
@@ -8113,6 +8114,34 @@ def _insert_first_base(source: str, class_name: str, marker: str) -> str:
     return source
 
 
+def preserve_commitment_response_extensions() -> None:
+    """Keep the shared commitment arms' extra policy on their allOf wrappers.
+
+    For buy_products and accept_proposal, codegen adds an empty last base to
+    each status arm. Pydantic merges configs left to right, so that base's
+    inherited "ignore" drops the version echo and other extensions. Set the
+    policy on the concrete response arms without relying on variant numbers.
+    """
+    schema = SCHEMA_DIR / "media-buy" / "media-buy-commitment-response.json"
+    arms = json.loads(schema.read_text())["oneOf"]
+    if not all(arm.get("additionalProperties") is True for arm in arms):
+        raise ValueError("commitment response arms no longer share an open extension policy")
+
+    for tool in ("buy_products", "accept_proposal"):
+        path = OUTPUT_DIR / "media_buy" / f"{tool}_response.py"
+        source = path.read_text()
+        config = "    model_config = ConfigDict(extra='allow')"
+        updated, count = re.subn(
+            rf"^(class \w+\(AdcpResponse, \w+, \w+\):\n)(?:    pass|{re.escape(config)})$",
+            rf"\g<1>{config}",
+            source,
+            flags=re.MULTILINE,
+        )
+        if count != len(arms):
+            raise ValueError(f"{tool} commitment response wrappers changed")
+        path.write_text(updated)
+
+
 def insert_task_message_markers() -> None:
     """Give every registered task message its ``AdcpRequest`` / ``AdcpResponse`` marker.
 
@@ -8655,6 +8684,7 @@ def main(argv: list[str] | None = None) -> int:
         # the import cleanups, which would read the names this pass drops.
         preserve_wire_text_on_normalizing_fields,
         insert_task_message_markers,
+        preserve_commitment_response_extensions,
         point_integer_fields_at_the_schema_integer_type,
         remove_imports_shadowed_by_a_local_class,
         remove_unused_pydantic_field_imports,

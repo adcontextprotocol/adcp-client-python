@@ -73,11 +73,11 @@ class BuyProductsResponse3(AdCPBaseModel):
 
 
 class BuyProductsResponse6(AdcpResponse, BuyProductsResponse2, BuyProductsResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 class BuyProductsResponse7(AdcpResponse, BuyProductsResponse3, BuyProductsResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 class Warning(Warning_1):
@@ -147,7 +147,7 @@ class BuyProductsResponse1(AdCPBaseModel):
 
 
 class BuyProductsResponse5(AdcpResponse, BuyProductsResponse1, BuyProductsResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 BuyProductsResponse = Annotated[

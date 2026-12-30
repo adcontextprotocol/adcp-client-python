@@ -72,7 +72,13 @@ def test_explicit_media_buy_selector_survives_public_request_serialization():
 
 
 @pytest.mark.parametrize(
-    "scope", [{}, {"all_media_buys": True}, {"media_buy_ids": ["shared-media-buy"]}]
+    "scope",
+    [
+        {},
+        {"all_media_buys": True},
+        {"media_buy_ids": ["shared-media-buy"]},
+        {"future_selector": True},
+    ],
 )
 def test_scope_modes_round_trip_without_mutating_inputs_or_field_presence(scope):
     raw = onboarding_request(scope)
@@ -111,7 +117,8 @@ def test_scope_modes_round_trip_without_mutating_inputs_or_field_presence(scope)
         {"all_media_buys": True, "media_buy_ids": ["shared-media-buy"]},
         {"all_media_buys": True, "media_buy_ids": None},
         {"all_media_buys": None, "media_buy_ids": ["shared-media-buy"]},
-        {"unexpected_selector": True},
+        {"future_selector": True, "all_media_buys": True},
+        {"future_selector": True, "another_selector": True},
     ],
 )
 def test_malformed_or_conflicting_explicit_scopes_fail_closed(scope):
@@ -123,7 +130,13 @@ def test_malformed_or_conflicting_explicit_scopes_fail_closed(scope):
 
 
 @pytest.mark.parametrize(
-    "scope", [{}, {"all_media_buys": True}, {"media_buy_ids": ["shared-media-buy"]}]
+    "scope",
+    [
+        {},
+        {"all_media_buys": True},
+        {"media_buy_ids": ["shared-media-buy"]},
+        {"future_selector": True},
+    ],
 )
 def test_scope_subclasses_inside_an_ordinary_pydantic_parent(scope):
     scope_type = ReportingDeliveryConfiguration.model_fields["scope"].annotation

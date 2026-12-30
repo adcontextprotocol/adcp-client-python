@@ -38,16 +38,17 @@ class Scope(AdCPBaseModel):
     def _select_reporting_scope(cls, value: Any) -> Any:
         if not isinstance(value, Mapping):
             return value
-        if 'all_media_buys' in value and 'media_buy_ids' in value:
+        # An extension selector also counts toward maxProperties. Only an
+        # empty scope may default to every media buy.
+        if not value:
+            return {'all_media_buys': True}
+        if len(value) > 1:
             raise ValueError('reporting scope requires exactly one selector')
         if 'all_media_buys' in value and value['all_media_buys'] is not True:
             raise ValueError('all_media_buys must be true')
-        if 'media_buy_ids' in value:
-            if value['media_buy_ids'] is None:
-                raise ValueError('media_buy_ids must be a nonempty unique list')
-            return value
-        # Preserve the typed empty-scope convenience without mutating its input.
-        return {**value, 'all_media_buys': True}
+        if 'media_buy_ids' in value and value['media_buy_ids'] is None:
+            raise ValueError('media_buy_ids must be a nonempty unique list')
+        return value
 
     @model_validator(mode='after')
     def _unique_reporting_scope(self) -> Scope:

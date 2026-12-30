@@ -73,11 +73,11 @@ class AcceptProposalResponse3(AdCPBaseModel):
 
 
 class AcceptProposalResponse6(AdcpResponse, AcceptProposalResponse2, AcceptProposalResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 class AcceptProposalResponse7(AdcpResponse, AcceptProposalResponse3, AcceptProposalResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 class Warning(Warning_1):
@@ -147,7 +147,7 @@ class AcceptProposalResponse1(AdCPBaseModel):
 
 
 class AcceptProposalResponse5(AdcpResponse, AcceptProposalResponse1, AcceptProposalResponse4):
-    pass
+    model_config = ConfigDict(extra='allow')
 
 
 AcceptProposalResponse = Annotated[

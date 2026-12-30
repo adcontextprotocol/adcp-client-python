@@ -74,6 +74,7 @@
     "preserve_format_reference_agent_url_wire_string": true,
     "preserve_wire_text_on_normalizing_fields": true,
     "insert_task_message_markers": true,
+    "preserve_commitment_response_extensions": true,
     "point_integer_fields_at_the_schema_integer_type": true,
     "remove_imports_shadowed_by_a_local_class": true,
     "remove_unused_pydantic_field_imports": true,

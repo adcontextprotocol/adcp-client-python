@@ -80,6 +80,8 @@ def test_regeneration_repairs_canonical_and_self_contained_clones(tmp_path, monk
             explicit = model.model_validate({"media_buy_ids": ["shared-media-buy"]})
             assert json.loads(explicit.model_dump_json()) == {"media_buy_ids": ["shared-media-buy"]}
             assert model().model_dump() == {"all_media_buys": True}
+            extension = {"future_selector": {"campaign_id": "campaign-1"}}
+            assert model.model_validate(extension).model_dump_as_received() == extension
             with pytest.raises(ValidationError):
                 model.model_validate(
                     {"all_media_buys": True, "media_buy_ids": ["shared-media-buy"]}

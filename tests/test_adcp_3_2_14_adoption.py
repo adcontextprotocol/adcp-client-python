@@ -17,7 +17,13 @@ from adcp.exceptions import ConfigurationError
 from adcp.reporting.feed import InMemoryReportingFeedStore
 from adcp.reporting.receipts import ReportingReceiptHandler
 from adcp.server.mcp_tools import MCPToolSet
-from adcp.types import ListProductsResponse, OptimizationGoal
+from adcp.types import (
+    AcceptProposalResponse,
+    BuyProductsResponse,
+    ControlMediaBuyResponse,
+    ListProductsResponse,
+    OptimizationGoal,
+)
 from adcp.validation import schema_loader
 
 VERSION = "3.2.14"
@@ -129,8 +135,15 @@ def test_compact_response_preserves_version_echo_and_extensions():
     assert response.model_dump(mode="json", exclude_unset=True) == payload
 
 
-@pytest.mark.parametrize("tool", ["buy-products", "accept-proposal", "control-media-buy"])
-def test_failed_response_allows_extensions_but_rejects_success_fields(tool):
+@pytest.mark.parametrize(
+    "tool, model",
+    [
+        ("buy-products", BuyProductsResponse),
+        ("accept-proposal", AcceptProposalResponse),
+        ("control-media-buy", ControlMediaBuyResponse),
+    ],
+)
+def test_failed_response_allows_extensions_but_rejects_success_fields(tool, model):
     validator = schema_loader.get_named_validator(f"media-buy/{tool}-response.json")
     assert validator is not None
     payload = {
@@ -140,6 +153,8 @@ def test_failed_response_allows_extensions_but_rejects_success_fields(tool):
         "future_field": True,
     }
     validator.validate(payload)
+    response = TypeAdapter(model).validate_json(json.dumps(payload))
+    assert response.model_dump_as_received() == payload
     assert not validator.is_valid({**payload, "media_buy_id": "mb-1"})
     assert not validator.is_valid({**payload, "warnings": []})
 
