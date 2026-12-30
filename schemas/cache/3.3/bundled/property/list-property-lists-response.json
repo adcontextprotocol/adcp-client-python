@@ -2433,7 +2433,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-12-03T16:46:33.155Z",
+    "generatedAt": "2026-12-20T00:37:05.587Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

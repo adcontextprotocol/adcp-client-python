@@ -185,7 +185,7 @@
                       "type": "array",
                       "maxItems": 32,
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-use.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-use.json"
                       },
                       "minItems": 1
                     },
@@ -193,12 +193,12 @@
                       "type": "array",
                       "maxItems": 32,
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-type.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-type.json"
                       },
                       "minItems": 1
                     },
                     "onboarding": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/buyer-onboarding-posture.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/buyer-onboarding-posture.json",
                       "x-added-in": "3.3.0",
                       "description": "For a buying agent (role adcp:buying): how it considers sellers. Overrides the record-level profiles.adcp.onboarding for this agent. trust.json is the only home for the buyer posture."
                     }
@@ -389,11 +389,11 @@
                   "maxItems": 100,
                   "description": "Verified-identity relying parties this organization operates (TMP Identity Match attestation provenance). Intended to move here from brand.json in a future release; brand.json is unchanged in 3.3. Experimental.",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identity-relying-party.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identity-relying-party.json"
                   }
                 },
                 "onboarding": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/buyer-onboarding-posture.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/buyer-onboarding-posture.json",
                   "x-added-in": "3.3.0",
                   "description": "Default buyer onboarding posture for every buying agent this record lists; an agent entry's profiles.adcp.onboarding overrides it."
                 }

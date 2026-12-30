@@ -13,7 +13,7 @@
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-place-type.json"
         },
         "minItems": 1,
         "uniqueItems": true,
@@ -23,7 +23,7 @@
       "x-max-properties-4.0": 8
     },
     "catalog": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-catalog-capability.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-place-catalog-capability.json"
     }
   },
   "required": [

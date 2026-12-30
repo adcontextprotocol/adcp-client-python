@@ -12,10 +12,10 @@
   },
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_major_version"
     },
     "idempotency_key": {
       "type": "string",
@@ -33,7 +33,7 @@
     "context": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/context.json"
@@ -46,7 +46,7 @@
     "push_notification_config": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/push-notification-config.json",
@@ -55,7 +55,7 @@
     "account": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-account-ref.json"
         }
       ],
       "description": "Account whose proposals to read."
@@ -105,7 +105,7 @@
       "maxItems": 32,
       "description": "Return only proposals in these dispositions. Defaults to every disposition. Terminal snapshots are retained for at least 30 days after their disposition changed.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/proposal-disposition.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/proposal-disposition.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -122,7 +122,7 @@
       "default": 25
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [
@@ -130,7 +130,7 @@
   ],
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     }
   ],
   "additionalProperties": true,

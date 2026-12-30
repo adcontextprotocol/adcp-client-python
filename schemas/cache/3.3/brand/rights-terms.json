@@ -18,13 +18,13 @@
       "pattern": "^[A-Z]{3}$"
     },
     "period": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/rights-billing-period.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/rights-billing-period.json"
     },
     "uses": {
       "type": "array",
       "maxItems": 32,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-use.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-use.json"
       }
     },
     "impression_cap": {

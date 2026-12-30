@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "system": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/content-rating-system.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/content-rating-system.json",
       "description": "Rating system used"
     },
     "rating": {

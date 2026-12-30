@@ -233,7 +233,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1version-envelope.json"
         }
       ],
       "properties": {
@@ -243,19 +243,19 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1task-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1task-id.json",
           "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1task-message.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1task-message.json",
           "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
         },
         "timestamp": {
@@ -269,11 +269,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -711,7 +711,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -731,7 +731,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -788,7 +788,7 @@
         "notification_configs": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-notification-config-state.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-notification-config-state.json"
           },
           "maxItems": 16,
           "description": "Current agent-level webhook subscribers. authentication.credentials is always omitted because it is write-only."
@@ -796,13 +796,13 @@
         "reporting_destinations": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-reporting-destination-state.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-reporting-destination-state.json"
           },
           "maxItems": 64,
           "description": "Current reusable reporting destination bindings and setup states. destination_id and destination_ref values MUST each be unique within this caller-scoped array; superseded generations of a current destination appear in its prior_destination_refs."
         },
         "declarations": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations-state.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations-state.json",
           "description": "Declared consumption facts and the seller-computed accepted intersection. Present when and only when the seller supports the declarations section."
         },
         "reporting_subscriptions": {
@@ -810,7 +810,7 @@
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json"
           },
           "maxItems": 64,
           "description": "Current and deactivated reporting subscriptions (experimental, media_buy.reporting_subscriptions). A subscription omitted from a later sync stays here as inactive while its obligations are retained."
@@ -876,7 +876,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1notification-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1notification-type.json"
               },
               {
                 "not": {
@@ -911,7 +911,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -932,7 +932,7 @@
           "default": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -1009,8 +1009,8 @@
         "collection_catalog.bulk_change": "Experimental (media_buy.collection_catalog) account-anchored fire. Sent instead of per-card events when one operation touches more than 5% of the collection card catalog or more than 100 cards, whichever is smaller, such as a scheduled follower-count sweep. Payload: `wholesale-feed-webhook.json` carrying a `collection_catalog.bulk_change` event with a summary, approximate count, repair recommendation, and `applies_to`; no cards. Receivers replace the card mirror from a complete unfiltered `list_collections` read without `if_collections_version`. Separate from `wholesale_feed.bulk_change`, whose subscribers never receive it. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
         "capabilities.changed": "Agent-anchored fire. Sent when the seller's advertised `get_adcp_capabilities` document materially changes. Fires per subscriber against each caller-scoped agent `notification_configs[]` entry managed through `sync_principal` or `sync_agent_notification_configs` whose `event_types` includes this value. Payload: `capabilities-changed-webhook.json`. The payload does not include the full capability document; receivers SHOULD re-run `get_adcp_capabilities`, compare `adcp.capability_changes.capabilities_version` or `last_modified` when present, and update their cache from that fresh response. **notification_id**: stable per material capability revision; re-emissions of the same revision reuse the id, and a later material revision receives a new id.",
         "reporting.delivery_ready": "Experimental account-anchored readiness doorbell, managed-delivery tier only (it names a materialization at a destination; Core configurations never fire it). Fires after one immutable reporting materialization is observable through the intended consumer path. Payload: `reporting-delivery-ready-webhook.json`; it carries identities and readiness metadata, never report rows or credentials. Receivers repair missed, duplicate, or out-of-order fires through `get_reporting_status`. **notification_id**: stable per reporting_materialization_id reaching its ready state across re-emissions; a new retry/materialization receives a new id.",
-        "reporting.status_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires when an obligation or configuration health state transitions in either direction \u2014 waiting to delayed, delayed to action_required, and recovery back to healthy or complete \u2014 including purely clock-driven transitions that no positive doorbell would ever announce. Payload: `reporting-status-changed-webhook.json`; it carries identifiers, the new health, and stable issue ids, never report rows. Push is optional in every tier: polling `get_reporting_status` remains the authoritative recovery path, and receivers repair every fire through it. **notification_id**: stable per (reporting_obligation_id or delivery_config_id, health transition); re-emissions reuse the id, and a later distinct transition receives a new id.",
-        "reporting.ledger_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires for each newly committed revision or post-official adjustment whether or not obligation health changes. Payload: `reporting-ledger-changed-webhook.json`; it carries the immutable record identity but no rows or credentials. Receivers repair missed, duplicate, or out-of-order fires from their own durable get_reporting_status changes_after checkpoint. **notification_id**: stable per reporting_revision_id or reporting_adjustment_id; re-emissions reuse it.",
+        "reporting.status_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires when an obligation or configuration health state transitions in either direction \u2014 waiting to delayed, delayed to action_required, and recovery back to healthy or complete \u2014 including purely clock-driven transitions that no positive doorbell would ever announce. A seller SHOULD NOT fire it when the only health change is an empty first snapshot moving an obligation from waiting to healthy or complete: a snapshot revision with row_count 0 when no earlier revision of the same logical slice was ever committed. Firstness comes from the slice's commit history, not the presence of supersedes_reporting_revision_id; control totals do not determine emptiness. Every other health transition still fires, including a failure, recovery, non-empty first revision, or any later revision that changes health. Payload: `reporting-status-changed-webhook.json`; it carries identifiers, the new health, and stable issue ids, never report rows. Push is optional in every tier: polling `get_reporting_status` remains the authoritative recovery path, and receivers repair every fire through it. **notification_id**: stable per (reporting_obligation_id or delivery_config_id, health transition); re-emissions reuse the id, and a later distinct transition receives a new id.",
+        "reporting.ledger_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires for each newly committed revision or post-official adjustment whether or not obligation health changes. A seller SHOULD NOT fire it for an empty first snapshot: a snapshot revision with row_count 0 when no earlier revision of the same logical slice was ever committed. Firstness comes from the slice's commit history, not the presence of supersedes_reporting_revision_id; control totals do not determine emptiness. Receivers learn about empty periods by reading. Payload: `reporting-ledger-changed-webhook.json`; it carries the immutable record identity but no rows or credentials. Receivers repair missed, duplicate, or out-of-order fires from their own durable get_reporting_status changes_after checkpoint. **notification_id**: stable per reporting_revision_id or reporting_adjustment_id; re-emissions reuse it.",
         "principal.changed": "Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, a change to the accepted declarations intersection, or a reporting subscription change (accounts_unauthorized changing, a coverage exception opening or closing, or the subscription moving to action_required). Not fired for the caller's own mutations \u2014 the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id.",
         "proposal.created": "Experimental (media_buy.open_opportunities) account-anchored invalidation. Sent when the seller creates a later proposal for an opportunity under the buyer's later_proposals consent, after the creating task completed. A seller offer against an accepted media buy is not a later proposal and uses the buy-scoped sibling `proposal.offered` (media_buy.seller_offers); `media_buy_update` is out of scope for later proposals. Never sent for proposals returned in a task response, and never delivered to a task's push_notification_config. Payload: `proposal-created-webhook.json`, identifiers only; the payload is not the proposal, and receivers MUST read the snapshot with `list_proposals` before refining, accepting, or declining it. **anchor**: account. **notification_id**: equals `proposal_id`; a proposal is created once, so retries and deliberate re-emissions reuse it. **repair key**: `proposal_id` within the account, read through `list_proposals`. **classification**: invalidation.",
         "account_request.changed": "Experimental (account.requests) caller-anchored invalidation: a seller-driven change to one of the caller's account requests. **anchor**: caller. **notification_id**: per request transition; re-emissions reuse it. **repair key**: `request_id` via `list_accounts (include_requests)`. **classification**: invalidation.",
@@ -1054,11 +1054,11 @@
           "description": "Retained superseded generation references for this destination_id, newest first, still resolvable for existing authorized account bindings and retained reporting history. Enumerable only by the owning principal. Suspension and revocation of the destination apply to these generations too."
         },
         "state": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-destination-setup-state.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-destination-setup-state.json",
           "description": "Validation and setup state; see the enum for the per-pattern ready definition."
         },
         "configuration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-reporting-destination.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1agent-reporting-destination.json",
           "description": "Credential-free desired configuration currently associated with this destination reference."
         },
         "setup": {
@@ -1094,7 +1094,7 @@
         "issues": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json"
           },
           "maxItems": 16,
           "description": "Structured validation or setup issues. Messages and details are untrusted display data and MUST NOT be executed as instructions."
@@ -1225,7 +1225,7 @@
               "description": "True permits use. False suspends the destination: the seller MUST stop initiating new deliveries to every generation of this destination_id within the advertised suspension interval, and new account-level delivery configurations MUST NOT select it. Suspension does not delete caller-owned data already delivered."
             },
             "provider": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
             },
             "transport": {
               "type": "string",
@@ -1259,7 +1259,7 @@
               "description": "Physical formats accepted by this file-transfer destination."
             },
             "accepted_verification_profiles": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
             }
           },
           "required": [
@@ -1302,7 +1302,7 @@
               "description": "True permits use. False suspends the destination: the seller MUST stop initiating new deliveries to every generation of this destination_id within the advertised suspension interval, and new account-level delivery configurations MUST NOT select it. Suspension does not delete caller-owned data already delivered."
             },
             "provider": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
             },
             "transport": {
               "type": "string",
@@ -1319,7 +1319,7 @@
               "description": "Provider-native project/dataset, database/schema, or catalog/schema locator. Printable ASCII without whitespace, '?', '#', '%', '\"', '<', or '>'. Never a credential or signed URL; sellers additionally screen and normalize per the secret_rejection and normalization rules."
             },
             "accepted_verification_profiles": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
             }
           },
           "required": [
@@ -1361,7 +1361,7 @@
               "description": "True permits use. False suspends the destination: the seller MUST stop publishing new revisions to every generation of this destination_id within the advertised suspension interval, and new account-level delivery configurations MUST NOT select it. Suspension does not delete caller-owned data already delivered or revoke provider-side grants by itself."
             },
             "provider": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-provider.json"
             },
             "transport": {
               "type": "string",
@@ -1378,10 +1378,10 @@
               "description": "Dataset-share access family, such as databricks_to_databricks, open_sharing, or secure_data_sharing."
             },
             "recipient": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-recipient.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1delivery-recipient.json"
             },
             "accepted_verification_profiles": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-verification-profile-set.json"
             }
           },
           "required": [
@@ -1451,7 +1451,7 @@
           "maxLength": 512
         },
         "cloud": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1delivery-recipient-cloud.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1delivery-recipient-cloud.json"
         },
         "region": {
           "type": "string",
@@ -1490,11 +1490,11 @@
       "type": "object",
       "properties": {
         "declared": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations.json",
           "description": "The caller's current declared set, echoed verbatim."
         },
         "accepted": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1principal-declarations.json",
           "description": "The intersection of the declared set with the seller's objective support. Sellers select asynchronous payload versions, signing algorithms, and experimental behavior only from this set. A change to this set caused by seller-side evolution fires principal.changed with reason declarations_intersection_changed."
         },
         "selected_async_adcp_version": {
@@ -1580,7 +1580,7 @@
         "experimental_features": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1experimental-feature-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1experimental-feature-id.json"
           },
           "minItems": 1,
           "maxItems": 32,
@@ -1635,7 +1635,7 @@
           "description": "Earlier versions, newest first, retained while any obligation of that version is retained, so a buyer can recompute their expected periods after local-state loss. Each entry carries the configuration that version had. At most the 16 newest are listed inline; prior_versions_count gives the total, and the rest are read through get_principal reporting_subscription_page.",
           "maxItems": 16,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionPriorVersion"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionPriorVersion"
           }
         },
         "prior_versions_count": {
@@ -1681,13 +1681,13 @@
           "description": "Destination generation currently bound. Present when and only when the configuration names a destination."
         },
         "configuration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription.json",
           "description": "Desired configuration currently associated with this subscription."
         },
         "issues": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1error.json"
           },
           "maxItems": 16,
           "description": "Structured issues. Messages are untrusted display data."
@@ -1696,7 +1696,7 @@
           "type": "array",
           "description": "Accounts where this subscription has an open get_reporting_status exception, so a caller need not poll every account, in account_id byte order. At most 1000 are listed inline; accounts_with_exceptions_count gives the total, and the rest are read through get_principal reporting_subscription_page. Changes fire principal.changed with reason reporting_subscription_changed.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionAccountExceptions"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionAccountExceptions"
           },
           "maxItems": 1000
         },
@@ -1744,7 +1744,7 @@
           "type": "array",
           "description": "Accounts this subscription covered whose authority the caller has since lost, in account_id byte order, so a revoked grant reads differently from a seller that stopped publishing. A grant reduced to allowed_tasks without get_reporting_status is such a loss, listed from the reduction; a reduced grant that still lists get_reporting_status is not. At most 1000 are listed inline; accounts_unauthorized_count gives the total, and the rest are read through get_principal reporting_subscription_page. Only accounts the subscription previously covered appear. Entries carry no current account data and nothing created after unauthorized_at. An entry is removed on re-grant, including when get_reporting_status is added back to a reduced grant, and is otherwise retained for status_retention_days after unauthorized_at; after that it drops, and a later re-grant is a fresh coverage start from authorized_at with no gap claimed. Every addition or removal fires principal.changed with reason reporting_subscription_changed.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionUnauthorizedAccount"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription-state.json/$defs/ReportingSubscriptionUnauthorizedAccount"
           },
           "maxItems": 1000
         }
@@ -1824,7 +1824,7 @@
               "description": "The next version's accepted_at, the cutover instant: this version owes its periods that start before it, in full."
             },
             "configuration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-subscription.json",
               "description": "The configuration this version had: its scope, selector, destination, and reconciliation_mode. Sellers MUST include it, so a buyer that lost local state can recompute this version's owed periods."
             }
           },
@@ -2024,7 +2024,7 @@
               "description": "ISO 8601 duration matched exactly against the offering's schedule.period_duration."
             },
             "required_finality": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-finality.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-finality.json"
             },
             "alignment": {
               "type": "string",
@@ -2039,7 +2039,7 @@
             "dimensions": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-dimension.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1reporting-dimension.json"
               },
               "minItems": 1,
               "maxItems": 16,
@@ -2056,7 +2056,7 @@
               "description": "exact selects the offering whose dimension set equals dimensions; native dimensions that do not map to the vocabulary count as distinct, so package by device does not equal package. finest selects the single offering with the most mapped dimensions among those including every selector dimension. Ties under exact and finest go to the lowest offering_id in byte order. all selects every offering including every selector dimension, each with its own obligations. Defaults to exact when dimensions is present and finest when it is absent. With match exact and no dimensions, every candidate qualifies and the lowest offering_id wins. Matching reads each offering's standard_dimensions and unmapped_dimensions. Billing subscriptions MUST use exact with dimensions, so a billing feed's breakdown never depends on which offerings happen to exist."
             },
             "dimension_systems": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-dimension-systems.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-dimension-systems.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Optional. Narrows a metro or postal_area breakdown to the systems named here: an offering matches only when its dimension_systems.metro equals this metro, and its dimension_systems.postal_area includes every entry here. A metro key requires metro in dimensions, and a postal_area key requires postal_area in dimensions. Omit a key to accept any system for that dimension."
@@ -2081,7 +2081,7 @@
           }
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
           "description": "Matched against the offering. A billing subscription uses consumer_receipt."
         },
         "replace_account_configs": {
@@ -2526,14 +2526,14 @@
       "type": "object",
       "properties": {
         "metro": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1metro-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1metro-system.json",
           "description": "Metro system of the metro breakdown, such as nielsen_dma. Required on an offering whose standard_dimensions include metro."
         },
         "postal_area": {
           "type": "array",
           "description": "Countries and their postal systems in the postal_area breakdown, each a valid country-local pairing from postal-country-system.json, the same pairing geo-delivery-metrics.json and postal targeting use. Required on an offering whose standard_dimensions include postal_area.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1postal-country-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:core~1postal-country-system.json"
           },
           "minItems": 1,
           "maxItems": 16,
@@ -2565,7 +2565,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         },
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1postal-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/protocol/sync-principal-response.json#/$defs/external:enums~1postal-system.json",
           "description": "Country-local postal code system."
         }
       },

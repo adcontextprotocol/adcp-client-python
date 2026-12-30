@@ -6,12 +6,12 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     }
   ],
   "properties": {
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account-ref.json",
       "description": "Optional account filter. Use `account_id` to retrieve one known seller/storefront account, or the natural key (`brand` + `operator`, narrowed by any of `brand.countries`, `operator_unit`, `currency`, `timezone`, and `sandbox`, matched as in account-ref.json) to find buyer-declared accounts and their account_id values. When present, the seller returns every matching account visible to the authenticated caller; unlike an account reference on other tasks, several matches are not an error."
     },
     "status": {
@@ -27,7 +27,7 @@
       "description": "Filter accounts by status. Omit to return accounts in all statuses."
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-request.json"
     },
     "sandbox": {
       "type": "boolean",
@@ -55,7 +55,7 @@
       "uniqueItems": true
     },
     "requests_pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-request.json",
       "x-status": "experimental",
       "x-added-in": "3.3.0",
       "description": "Experimental (account.requests). Pages account_requests[] independently of accounts; implies include_requests. Pass the cursor from account_requests_pagination to read the next page. The top-level pagination field pages accounts only."
@@ -73,10 +73,10 @@
       "default": 50
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [],

@@ -72,7 +72,7 @@
       ]
     },
     "finality": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-finality.json"
     },
     "data_through": {
       "type": [
@@ -82,7 +82,7 @@
       "format": "date-time"
     },
     "feed_purpose": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
     }
   },
   "required": [

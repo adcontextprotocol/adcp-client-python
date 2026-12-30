@@ -126,7 +126,7 @@
         {
           "properties": {
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1brand-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1brand-key.json"
             },
             "operator": {
               "type": "string",
@@ -134,7 +134,7 @@
               "x-entity": "operator"
             },
             "operator_unit": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1operator-unit.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1operator-unit.json"
             },
             "currency": {
               "type": "string",
@@ -170,7 +170,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1brand-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:core~1brand-id.json"
         },
         "countries": {
           "type": "array",
@@ -248,7 +248,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -267,7 +267,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/get-media-buy-issue-request.json#/$defs/external:enums~1webhook-signing-profile.json",
           "x-added-in": "3.3.0"
         }
       },

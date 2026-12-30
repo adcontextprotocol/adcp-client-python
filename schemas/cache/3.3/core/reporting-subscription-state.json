@@ -24,7 +24,7 @@
           "description": "The next version's accepted_at, the cutover instant: this version owes its periods that start before it, in full."
         },
         "configuration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-subscription.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-subscription.json",
           "description": "The configuration this version had: its scope, selector, destination, and reconciliation_mode. Sellers MUST include it, so a buyer that lost local state can recompute this version's owed periods."
         }
       },
@@ -193,13 +193,13 @@
       "description": "Destination generation currently bound. Present when and only when the configuration names a destination."
     },
     "configuration": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-subscription.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-subscription.json",
       "description": "Desired configuration currently associated with this subscription."
     },
     "issues": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       },
       "maxItems": 16,
       "description": "Structured issues. Messages are untrusted display data."

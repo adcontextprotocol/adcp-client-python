@@ -50,7 +50,7 @@
       "x-entity": "creative"
     },
     "revision_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-revision-id.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-revision-id.json",
       "description": "Buyer-authored revision of the staged content this outcome applies to, when the sync that staged it supplied one. After promotion it is the creative's current `revision_id`."
     },
     "outcome": {
@@ -67,7 +67,7 @@
       "description": "Human-readable reason. Present only when `outcome` is `rejected`. Sellers MUST NOT include third-party PII in this field."
     },
     "creative_status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/creative-status.json",
       "description": "The creative's status after this outcome: `approved` after a promotion or a rejection under `keeps_prior`, `rejected` after a rejection under `stops`."
     },
     "observed_at": {
@@ -84,7 +84,7 @@
       "description": "Who made the decision. `seller`: an explicit review decision. `system`: an automated seller-side review."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

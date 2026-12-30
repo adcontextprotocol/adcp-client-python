@@ -17,7 +17,7 @@
     "event_type": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/event-type.json"
         }
       ],
       "description": "Conversion event whose attributed value may become commissionable (for example purchase or subscribe)"

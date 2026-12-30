@@ -5,19 +5,19 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "properties": {
     "list": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/property/property-list.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/property/property-list.json",
       "description": "The updated property list"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

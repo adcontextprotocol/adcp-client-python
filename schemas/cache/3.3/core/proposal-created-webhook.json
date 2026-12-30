@@ -60,7 +60,7 @@
       "description": "Present when the later proposal revises an earlier proposal for the same opportunity."
     },
     "later_reason": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/later-proposal-reason.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/later-proposal-reason.json"
     },
     "expires_at": {
       "type": "string",
@@ -70,7 +70,7 @@
     "ext": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       ],
       "maxProperties": 20,

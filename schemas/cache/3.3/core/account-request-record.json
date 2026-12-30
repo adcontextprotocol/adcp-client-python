@@ -14,7 +14,7 @@
       "description": "Seller-assigned identifier for this request. Stable for the life of the request. It is not an account_id and is never accepted as an AccountRef."
     },
     "state": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/account-request-state.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/account-request-state.json"
     },
     "requested": {
       "title": "Requested Account",
@@ -32,14 +32,14 @@
           "description": "The revision a change request was based on, when sent."
         },
         "brand": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
         },
         "operator": {
           "type": "string",
           "maxLength": 255
         },
         "operator_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/operator-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/operator-unit.json"
         },
         "currency": {
           "type": "string",
@@ -54,16 +54,16 @@
           "type": "boolean"
         },
         "billing": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/billing-party.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/billing-party.json"
         },
         "payment_terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/payment-terms.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/payment-terms.json"
         }
       },
       "additionalProperties": true
     },
     "pending_action": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pending-action.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pending-action.json",
       "description": "Present when state is in_review. Says whose turn it is and what is needed."
     },
     "account_id": {
@@ -73,11 +73,11 @@
       "x-entity": "account"
     },
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account.json",
       "description": "Present when state is resolved: the account after the request, including any changed attributes and its revision. Sellers SHOULD include it when resolution is updated. When resolution is matched or created, sellers MUST include it, with the account's money terms (billing, billing_entity without write-only fields, and payment_terms) whenever the account has them, because the account the request resolved to can carry terms other than those requested."
     },
     "resolution": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/account-request-resolution.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/account-request-resolution.json",
       "description": "Present when state is resolved: whether the seller matched an existing account, created one, or updated the named account. A change request can resolve as any of the three."
     },
     "effective_at": {
@@ -112,7 +112,7 @@
       "type": "array",
       "description": "Present when state is ambiguous. Accounts that match the request, limited to accounts the caller is already granted. The seller MUST NOT list accounts the caller cannot already reach. When the only matches are outside the caller's grants, every caller-visible state, pending-action kind, and error MUST be one the seller could also return when nothing matches.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-candidate.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account-candidate.json"
       },
       "minItems": 2,
       "maxItems": 50
@@ -122,7 +122,7 @@
       "maxItems": 100,
       "description": "Present when state is rejected. Why the seller declined, or that a buyer action expired.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       },
       "minItems": 1
     },
@@ -137,7 +137,7 @@
       "description": "When the request last changed state, pending action, or requested terms."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

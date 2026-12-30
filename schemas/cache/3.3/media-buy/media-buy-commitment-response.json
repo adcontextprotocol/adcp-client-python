@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "discriminator": {
@@ -46,7 +46,7 @@
           "minimum": 1
         },
         "media_buy_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/media-buy-status.json"
         },
         "confirmed_at": {
           "type": [
@@ -58,7 +58,7 @@
         "accepted_proposal": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-proposal.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-proposal.json"
             },
             {
               "properties": {
@@ -127,7 +127,7 @@
         "available_actions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-media-buy-action.json"
           },
           "uniqueItems": true
         },
@@ -137,7 +137,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/warning.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/warning.json"
               },
               {
                 "properties": {
@@ -154,10 +154,10 @@
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -186,15 +186,15 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -220,7 +220,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-submitted.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-submitted.json"
         }
       ],
       "title": "Commitment Submitted",
@@ -239,14 +239,14 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

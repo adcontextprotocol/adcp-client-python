@@ -18,7 +18,7 @@
   },
   "profile": "media-buy",
   "profile_kind": "active-role-catalog",
-  "surface_version": "3.3.0",
+  "surface_version": "3.3.7",
   "compatibility_scope": "active-3.3-only",
   "filters": {
     "include_tools": [

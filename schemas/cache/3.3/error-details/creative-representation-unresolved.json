@@ -19,7 +19,7 @@
         ]
       },
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/representation-rejection.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/representation-rejection.json"
       }
     }
   },

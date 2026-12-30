@@ -69,13 +69,13 @@
       ]
     },
     "compression": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-file-compression.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-file-compression.json"
     },
     "files": {
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-file-entry.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-file-entry.json"
       },
       "minItems": 1
     },
@@ -91,7 +91,7 @@
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-control-total.json"
       },
       "uniqueItems": true
     },

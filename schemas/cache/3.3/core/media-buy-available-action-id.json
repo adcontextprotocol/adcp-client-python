@@ -14,7 +14,7 @@
       "x-added-in": "3.3.0"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-valid-action.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/media-buy-valid-action.json"
     },
     {
       "type": "string",

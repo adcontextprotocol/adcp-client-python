@@ -4,7 +4,7 @@
   "description": "Third-party-served display creative delivered as one of three explicit representations: a single ad-request URL, byte-preserved inline markup, or an atomic paired redirect (`ad_request_url` plus `clickthrough_url`). The backward-compatible default slot remains `tag_url` (`url_type: ad_request`). Format options accepting inline or paired delivery override `slots` with a `display_tag` asset and declare `supported_delivery_types`. Tracking is opaque to the seller except for declared macro resolution. Distinct from `image` and seller-hosted `html5` zip bundles.",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/formats/canonical/_base.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/formats/canonical/_base.json"
     },
     {
       "title": "Size-mode mutex",
@@ -190,6 +190,14 @@
         }
       ],
       "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
+    },
+    "asset_source": {
+      "type": "string",
+      "enum": [
+        "buyer_uploaded"
+      ],
+      "default": "buyer_uploaded",
+      "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
     },
     "width": {
       "type": "integer",

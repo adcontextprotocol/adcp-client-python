@@ -6,7 +6,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "discriminator": {
@@ -25,11 +25,11 @@
       "type": "array",
       "description": "Collections matching the selectors and filters on this page, possibly empty. At most one entry per (publisher_domain, collection_id); if a key appears more than once, that collection is unresolvable from this response and buyers fall back to the publisher's adagents.json. Selector keys that are unknown or not visible to the caller are omitted without a per-key error, so not existing and not being visible look the same; buyers detect omissions by comparing their selectors with the returned entries.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/response-collection.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/response-collection.json"
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-response.json"
     },
     "collections_version": {
       "type": "string",
@@ -46,10 +46,10 @@
       "description": "public when the visible set does not depend on the account, and always when the request carried no account; account when it does. A seller MAY return public to a conditional request whose earlier response was account, meaning the account no longer has a distinct visible set; the buyer drops its account-scoped copy and uses the public one."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "oneOf": [

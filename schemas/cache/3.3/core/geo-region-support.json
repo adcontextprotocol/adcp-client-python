@@ -84,7 +84,7 @@
       "description": "Optional maximum number of independently region-targeted packages created from this configured product."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

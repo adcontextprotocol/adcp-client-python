@@ -24,7 +24,7 @@
     "min_interval": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
         },
         {
           "not": {

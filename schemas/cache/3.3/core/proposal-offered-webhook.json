@@ -58,11 +58,11 @@
       "description": "Response deadline: the offer's expires_at. The seller holds any replacement inventory until then; at this instant the offer lapses and the signed terms stand."
     },
     "offer_reason": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/offer-reason.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/offer-reason.json",
       "description": "Why the seller made this offer. One of installment_postponed, installment_cancelled, preemption, under_delivery, or seller_request."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

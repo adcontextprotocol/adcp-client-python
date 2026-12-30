@@ -10,7 +10,7 @@
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
     },
     "brand_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
       "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain."
     },
     "countries": {

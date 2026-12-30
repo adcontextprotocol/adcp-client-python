@@ -130,13 +130,13 @@
       "minimum": 1
     },
     "feed_purpose": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
     },
     "media_buy_ids": {
       "type": "array",
       "maxItems": 1000,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -145,7 +145,7 @@
       "type": "array",
       "maxItems": 1000,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/definitions/ReportingPackageId"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/definitions/ReportingPackageId"
       },
       "minItems": 1,
       "uniqueItems": true

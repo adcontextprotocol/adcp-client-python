@@ -7,14 +7,14 @@
   "type": "object",
   "properties": {
     "metro": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json",
       "description": "Metro system of the metro breakdown, such as nielsen_dma. Required on an offering whose standard_dimensions include metro."
     },
     "postal_area": {
       "type": "array",
       "description": "Countries and their postal systems in the postal_area breakdown, each a valid country-local pairing from postal-country-system.json, the same pairing geo-delivery-metrics.json and postal targeting use. Required on an offering whose standard_dimensions include postal_area.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-country-system.json"
       },
       "minItems": 1,
       "maxItems": 16,

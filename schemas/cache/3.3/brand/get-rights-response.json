@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -43,7 +43,7 @@
                 "description": "Description of the rights subject"
               },
               "right_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-type.json"
               },
               "match_score": {
                 "type": "number",
@@ -65,7 +65,7 @@
                 "maxItems": 32,
                 "description": "Rights uses available for licensing",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-use.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-use.json"
                 }
               },
               "countries": {
@@ -111,7 +111,7 @@
                 "maxItems": 100,
                 "description": "Available pricing options for these rights",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/brand/rights-pricing-option.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/brand/rights-pricing-option.json"
                 },
                 "minItems": 1
               },
@@ -196,10 +196,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -219,15 +219,15 @@
           "type": "array",
           "maxItems": 100,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

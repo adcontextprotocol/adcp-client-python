@@ -197,7 +197,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
         }
       ],
       "properties": {
@@ -207,19 +207,19 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-id.json",
           "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-message.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-message.json",
           "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
         },
         "timestamp": {
@@ -233,11 +233,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -675,7 +675,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -695,7 +695,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -737,7 +737,7 @@
       "type": "object",
       "properties": {
         "creative_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-policy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-policy.json",
           "x-added-in": "3.3.0",
           "description": "Product creative requirements, including optional review_sla."
         },
@@ -759,7 +759,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/publisher-property-selector.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/publisher-property-selector.json"
               },
               {
                 "not": {
@@ -774,14 +774,14 @@
         "channels": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/channels.json"
           },
           "uniqueItems": true
         },
         "video_placement_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/video-placement-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/video-placement-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -789,7 +789,7 @@
         "audio_distribution_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-distribution-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audio-distribution-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -797,7 +797,7 @@
         "sponsored_placement_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sponsored-placement-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/sponsored-placement-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -805,7 +805,7 @@
         "social_placement_surfaces": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/social-placement-surface.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/social-placement-surface.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -813,14 +813,14 @@
         "format_options": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-option.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-format-option.json"
           },
           "minItems": 1
         },
         "placements": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-placement.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-placement.json"
           }
         },
         "collections": {
@@ -829,7 +829,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-selector.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-selector.json"
               },
               {
                 "required": [
@@ -849,7 +849,7 @@
           "x-added-in": "3.3.0",
           "description": "Specific installments this product includes \u2014 the episodes, issues, airings, rotation periods, or creator slots being sold. Each entry names its parent through the canonical collection_ref tuple; unlike the legacy get_products installment there is no publisher-domain-free shorthand. Every referenced collection MUST be one the product's collections selectors name, so collections is required alongside. Absence is meaningful within a projection that requested this field, and is not 'no installments known': a product that carries collections and omits installments is run-of-collection \u2014 inventory across those collections, whatever publishes during the flight. Absence from a list_products response whose fields projection did not request installments carries no meaning at all, which is why a buyer that depends on the run-of-collection reading MUST request the field explicitly. Buyers MUST reject a product whose installment collection_ref is not one its own collections selectors name; the seller's collections are what the referenced adagents.json authorizes.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment.json"
           },
           "minItems": 1,
           "maxItems": 500,
@@ -865,36 +865,36 @@
           }
         },
         "delivery_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/delivery-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/delivery-type.json"
         },
         "exclusivity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/exclusivity.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/exclusivity.json"
         },
         "pricing_options": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-pricing-option.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-pricing-option.json"
           },
           "minItems": 1
         },
         "forecast": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-delivery-forecast.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-delivery-forecast.json"
         },
         "reporting_capabilities": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-reporting-capabilities.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-reporting-capabilities.json"
         },
         "dooh_inventory_summary": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/dooh-inventory-summary.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/dooh-inventory-summary.json",
           "x-added-in": "3.3.0"
         },
         "measurement_terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-measurement-terms.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-measurement-terms.json",
           "description": "Default billing measurement and makegood terms inherited by a direct purchase unless a negotiated proposal replaces them."
         },
         "performance_standards": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-performance-standard.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-performance-standard.json"
           },
           "minItems": 1,
           "description": "Default performance thresholds and measurement vendors inherited by a direct purchase."
@@ -902,7 +902,7 @@
         "catalog_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/catalog-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/catalog-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -911,21 +911,21 @@
           "type": "boolean"
         },
         "signal_targeting_rules": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-targeting-rules.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-targeting-rules.json"
         },
         "demographic_targeting": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-targeting-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-targeting-capability.json"
         },
         "overlay_support": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json",
           "description": "Binding product-scoped targeting dimensions the buyer may set independently on a package after discovery."
         },
         "media_buy_support": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-support.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/media-buy-support.json",
           "description": "Binding product participation in shared MediaBuy-level controls."
         },
         "identity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-identity.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product-identity.json",
           "x-status": "experimental",
           "x-added-in": "3.2.0",
           "description": "Experimental product-scoped identity and reach-measurement facts. See Product.identity for the cross-object delivery and frequency-cap rules."
@@ -933,7 +933,7 @@
         "execution_requirements": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-execution-requirement.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product-execution-requirement.json"
           },
           "minItems": 1,
           "x-status": "experimental",
@@ -943,14 +943,14 @@
         "audience_evidence": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-audience-evidence.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-audience-evidence.json"
           },
           "minItems": 1
         },
         "audience_evidence_selections": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-audience-evidence-selection.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-audience-evidence-selection.json"
           },
           "minItems": 1,
           "description": "Exact evidence snapshots that affected eligibility or ranking. Returned whenever evidence requirements affected the result, even if not requested explicitly."
@@ -993,7 +993,7 @@
           "type": "array",
           "description": "Product-scoped receipts for every effective property- or collection-list targeting reference. Sellers MUST return one receipt per application regardless of response field projection; exclusion applications receive a receipt even when summary.matched is zero, while zero matches for any inclusion application make the product ineligible and it is not returned. Each receipt uses the same pre-list product inventory baseline; pricing and forecast reflect inventory remaining after all effective lists are composed.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/inventory-list-application.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/inventory-list-application.json"
           },
           "minItems": 1
         },
@@ -1001,7 +1001,7 @@
           "type": "string"
         },
         "targeting_resolution": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-targeting-resolution.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product-targeting-resolution.json",
           "description": "Discovery-time targeting resolution bound to this configured product. modifications sparsely disclose product-specific differences from criteria.targeting_overlay; absence means exact acceptance of the structured overlay. Request-level brief interpretation is returned once on the response-root targeting_resolution. Selecting product_id accepts the disclosed modifications; pricing and forecast MUST reflect them. Requires expires_at."
         },
         "expires_at": {
@@ -1012,21 +1012,21 @@
         "allowed_actions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-product-action.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-product-action.json"
           },
           "uniqueItems": true
         },
         "hold_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/hold-policy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/hold-policy.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.hold_policy). Planning hint: the inventory-hold policy the seller generally offers when finalizing a proposal that allocates this product, so buyers can plan before requesting one. It binds nothing; only a draft proposal's hold_policy binds, and the seller derives that from the allocated products when it creates the draft (a draft allocating a product whose effective policy is non-holdable declares available false). Not a reservation and no guarantee of availability. When absent, get_adcp_capabilities media_buy.proposal_refinement.hold_semantics applies (inventory_hold when that is also absent). Omitted for callers below 3.3."
         },
         "acceptance_policy_profile_ids": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/acceptance-policy-profile-ids.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/acceptance-policy-profile-ids.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -1258,16 +1258,16 @@
       "type": "object",
       "properties": {
         "review_sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-review-sla.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-review-sla.json",
           "x-added-in": "3.3.0",
           "description": "Product-scoped time to an approved or rejected decision for accepted formats. Separate from the sync_creatives action SLA, which covers ingestion. Current buy actions resolve review_sla for applicable packages; absence means no review commitment."
         },
         "co_branding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/co-branding-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/co-branding-requirement.json",
           "description": "Co-branding requirement"
         },
         "landing_page": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/landing-page-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/landing-page-requirement.json",
           "description": "Landing page requirements"
         },
         "templates_available": {
@@ -1530,7 +1530,7 @@
               "type": "array",
               "description": "Specific property IDs from the publisher's adagents.json",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-id.json"
               },
               "minItems": 1
             }
@@ -1570,7 +1570,7 @@
               "type": "array",
               "description": "Property tags resolved against each addressed publisher's adagents.json, OR against the parent file's top-level `properties[]` when those properties carry a `publisher_domain` matching the selector. Selector covers all properties carrying any of these tags.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-tag.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-tag.json"
               },
               "minItems": 1
             }
@@ -1771,14 +1771,14 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "tracker_execution_contract": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/tracker-execution-contract.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/tracker-execution-contract.json",
           "description": "Seller- or publisher-authored production commitment for first-class manifest tracker execution. Presence requires a stable format_option_id. Creative-agent projections MUST strip this authority-bearing field."
         },
         "macro_resolution_capabilities": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-resolution-capability.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/macro-resolution-capability.json"
           },
           "description": "Binding format-option processing capabilities for exact macro dialect identities, semantics, operations, actors, contexts, and encodings. Absence means undeclared, not supported on the opt-in declared-token path. Seller-wide capabilities are only a ceiling. This field does not claim that a buyer tracker asset is honored or fired.",
           "x-adcp-validation": {
@@ -1803,7 +1803,7 @@
         "applies_to_channels": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/channels.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -1817,7 +1817,7 @@
           ]
         },
         "locale_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-locale-policy.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-locale-policy.json"
         },
         "canonical_formats_only": {
           "type": "boolean",
@@ -1858,7 +1858,7 @@
           "minLength": 1
         },
         "format_schema": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/platform-extension-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/platform-extension-ref.json"
         }
       },
       "required": [
@@ -1954,7 +1954,7 @@
         "honored": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/tracker-execution-selector.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/tracker-execution-selector.json"
           },
           "uniqueItems": true,
           "description": "Exact tracker/event selectors the seller accepts and initiates once per manifest instance for each logical event occurrence. selector_id and structural selector identity are each unique within this array."
@@ -1993,7 +1993,7 @@
               "const": "pixel_tracker"
             },
             "event": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pixel-tracking-event.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/pixel-tracking-event.json"
             },
             "method": {
               "type": "string",
@@ -2006,12 +2006,12 @@
               "description": "Required only when event is custom."
             },
             "execution_actor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-execution-actor.json"
             },
             "firing_paths": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-firing-path.json"
               },
               "minItems": 1,
               "uniqueItems": true,
@@ -2068,24 +2068,24 @@
               "const": "vast_tracker"
             },
             "vast_versions": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_versions"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_versions"
             },
             "vast_event": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_event"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_event"
             },
             "target": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_target"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_target"
             },
             "offset": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_offset"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_offset"
             },
             "execution_actor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-execution-actor.json"
             },
             "firing_paths": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-firing-path.json"
               },
               "minItems": 1,
               "uniqueItems": true,
@@ -2103,7 +2103,7 @@
           ],
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json"
             }
           ],
           "additionalProperties": true
@@ -2122,24 +2122,24 @@
               "const": "daast_tracker"
             },
             "daast_versions": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_versions"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_versions"
             },
             "daast_event": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_event"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_event"
             },
             "target": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_target"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_target"
             },
             "offset": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_offset"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_offset"
             },
             "execution_actor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-execution-actor.json"
             },
             "firing_paths": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/tracker-firing-path.json"
               },
               "minItems": 1,
               "uniqueItems": true,
@@ -2157,7 +2157,7 @@
           ],
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json"
             }
           ],
           "additionalProperties": true
@@ -2224,16 +2224,16 @@
       "type": "object",
       "properties": {
         "vast_event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_event"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_event"
         },
         "target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_target"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_target"
         },
         "offset": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_offset"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_offset"
         },
         "vast_versions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/$defs/vast_versions"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vast-tracker-constraints.json#/$defs/vast_versions"
         }
       },
       "allOf": [
@@ -2595,7 +2595,7 @@
         "vast_versions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/vast-version.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/vast-version.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -2622,16 +2622,16 @@
       "type": "object",
       "properties": {
         "daast_event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_event"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_event"
         },
         "target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_target"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_target"
         },
         "offset": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_offset"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_offset"
         },
         "daast_versions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/$defs/daast_versions"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/daast-tracker-constraints.json#/$defs/daast_versions"
         }
       },
       "allOf": [
@@ -2758,7 +2758,7 @@
         "daast_versions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daast-version.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/daast-version.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -2787,7 +2787,7 @@
       "type": "object",
       "properties": {
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -2811,7 +2811,7 @@
           ]
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/universal-macro.json"
         },
         "operation": {
           "type": "string",
@@ -2821,7 +2821,7 @@
           ]
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-resolver.json"
         },
         "supported_contexts": {
           "type": "array",
@@ -2830,7 +2830,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-value-context.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-value-context.json"
               },
               {
                 "not": {
@@ -2846,13 +2846,13 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-encoding.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/macro-encoding.json"
           },
           "description": "Exact supported encoding profiles, not a maximum depth. Required for value resolution.",
           "x-max-items-4.0": 32
         },
         "translation_target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-translation-target.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/macro-translation-target.json"
         }
       },
       "required": [
@@ -2972,7 +2972,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -3428,7 +3428,7 @@
           "x-max-length-4.0": 128
         },
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -3445,20 +3445,20 @@
           "x-max-length-4.0": 128
         },
         "mapping_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-mapping-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-mapping-status.json"
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/universal-macro.json"
         },
         "next_operation": {
           "type": "string",
           "const": "resolve_value"
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/macro-resolver.json"
         },
         "encoding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-encoding.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/macro-encoding.json"
         }
       },
       "required": [
@@ -3601,7 +3601,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -3696,7 +3696,7 @@
           "type": "array",
           "description": "Concrete canonical BCP 47 language ranges accepted by this format option. RFC 4647 Basic Filtering is directional: seller range fr accepts variant fr-CA, but seller range fr-CA does not accept variant fr or fr-FR. Use zxx explicitly for language-neutral creative; und means unknown and is not a wildcard.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/locale-tag.json"
           },
           "minItems": 1,
           "maxItems": 50,
@@ -3784,7 +3784,7 @@
           "description": "For publisher_ref, the adagents.json publisher namespace. For seller_inline, optional inventory-publisher attribution only."
         },
         "seller_agent": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/seller-agent-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/seller-agent-ref.json",
           "description": "Defining sales agent for seller_inline identity. Recommended for new declarations; optional only to preserve legacy product-context placements."
         },
         "name": {
@@ -3811,14 +3811,14 @@
         "format_options": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-option.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-format-option.json"
           },
           "minItems": 1
         },
         "video_placement_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/video-placement-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/video-placement-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3826,7 +3826,7 @@
         "audio_distribution_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-distribution-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audio-distribution-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3834,7 +3834,7 @@
         "sponsored_placement_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sponsored-placement-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/sponsored-placement-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3842,7 +3842,7 @@
         "social_placement_surfaces": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/social-placement-surface.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/social-placement-surface.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3854,7 +3854,7 @@
             "type": "object",
             "properties": {
               "type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/identifier-types.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/identifier-types.json"
               },
               "value": {
                 "type": "string"
@@ -3870,7 +3870,7 @@
           "minItems": 1
         },
         "dooh_placement_attributes": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-placement.json#/$defs/CanonicalDoohPlacementAttributes"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-placement.json#/$defs/CanonicalDoohPlacementAttributes"
         }
       },
       "required": [
@@ -3985,7 +3985,7 @@
               "description": "Longitude in decimal degrees (WGS 84). Uses `lon`, matching OpenRTB 2.6 and OpenOOH geo field naming used by DOOH data partners and measurement currencies, rather than this spec's general targeting.json `lng` convention."
             },
             "address": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-placement.json#/$defs/CanonicalDoohAddress"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-placement.json#/$defs/CanonicalDoohAddress"
             }
           },
           "additionalProperties": true
@@ -4006,18 +4006,18 @@
               "description": "Duration of the full ad loop rotation in seconds and the canonical source for loop duration."
             },
             "screen_resolution": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-placement.json#/$defs/CanonicalDoohScreenResolution"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-placement.json#/$defs/CanonicalDoohScreenResolution"
             },
             "motion": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/dooh-motion-type.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/dooh-motion-type.json",
               "description": "Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements."
             },
             "location": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-placement.json#/$defs/CanonicalDoohLocation",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-placement.json#/$defs/CanonicalDoohLocation",
               "x-added-in": "3.3.0"
             },
             "impression_basis": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier the seller plans to estimate this placement's audience on, so a buyer can compare and filter products before buying. A product mixing screens on different tiers declares it per placement. Delivery reports the realised tiers, which can include the seller's model on a sensor-equipped screen while its sensor is not reporting. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
@@ -4222,7 +4222,7 @@
           "x-entity": "installment"
         },
         "collection_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-ref.json",
           "description": "Canonical parent collection identity. Required: the canonical surface has no single-namespace shorthand, so every installment names the publisher domain and collection ID that scope its installment_id. The referenced collection MUST be one the enclosing product's collections selectors name."
         },
         "name": {
@@ -4246,7 +4246,7 @@
           "description": "When the installment airs or publishes (ISO 8601)"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/installment-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/installment-status.json",
           "description": "Lifecycle status of the installment"
         },
         "duration_seconds": {
@@ -4264,7 +4264,7 @@
           "description": "When this installment data expires and should be re-queried. Buyers should re-query before committing budget to a product with tentative installments."
         },
         "content_rating": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/content-rating.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/content-rating.json",
           "description": "Installment-specific content rating. Overrides the collection's baseline content_rating when present."
         },
         "topics": {
@@ -4278,7 +4278,7 @@
           "minItems": 1
         },
         "special": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/special.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/special.json",
           "description": "Installment-specific event context. When present, this installment is anchored to a real-world event. Overrides the collection-level special when present."
         },
         "guest_talent": {
@@ -4286,16 +4286,16 @@
           "maxItems": 100,
           "description": "Installment-specific guests and talent. Additive to the collection's recurring talent.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/talent.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/talent.json"
           },
           "minItems": 1
         },
         "ad_inventory": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ad-inventory-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ad-inventory-config.json",
           "description": "Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use the product's placements."
         },
         "deadlines": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-deadlines.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/installment-deadlines.json",
           "description": "Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery."
         },
         "derivative_of": {
@@ -4304,11 +4304,11 @@
           "description": "When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.",
           "properties": {
             "installment_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment-ref.json",
               "description": "The source installment this content is derived from."
             },
             "type": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/derivative-type.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/derivative-type.json",
               "description": "What kind of derivative content this is"
             }
           },
@@ -4319,7 +4319,7 @@
           "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -4385,7 +4385,7 @@
       "type": "object",
       "properties": {
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/content-rating-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/content-rating-system.json",
           "description": "Rating system used"
         },
         "rating": {
@@ -4440,7 +4440,7 @@
           "description": "Name of the event (e.g., 'Olympics 2028', 'Super Bowl LXI')"
         },
         "category": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/special-category.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/special-category.json",
           "description": "Category of the event"
         },
         "starts": {
@@ -4498,7 +4498,7 @@
       "type": "object",
       "properties": {
         "role": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/talent-role.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/talent-role.json",
           "description": "Role of this person on the collection or installment"
         },
         "name": {
@@ -4506,7 +4506,7 @@
           "description": "Person's name as credited on the collection"
         },
         "brand_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Experimental (media_buy.collection_cards). Typed link to this person's brand in brand.json, for example a rights-holder brand with right_type talent. When brand_ref and brand_url are both present they MUST identify the same brand (brand_url's host equals brand_ref.domain), and brand_ref wins. Only domain and brand_id are read here; other brand_ref fields are ignored. The link is one-sided: buyers SHOULD treat it as confirmed only when that brand's get_brand_identity collections lists the same {publisher_domain, collection_id} back.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -4562,7 +4562,7 @@
           "x-max-length-4.0": 253
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains."
         },
         "countries": {
@@ -4626,7 +4626,7 @@
           "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/image-asset.json",
               "description": "Override logo asset."
             },
             "colors": {
@@ -4769,7 +4769,7 @@
           "x-max-length-4.0": 512
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         }
       },
@@ -4787,7 +4787,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/digital-source-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/digital-source-type.json",
           "description": "IPTC-aligned classification of AI involvement in producing this content"
         },
         "synthetic_depiction": {
@@ -4900,7 +4900,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/embedded-provenance-method.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/embedded-provenance-method.json",
                 "description": "How provenance data is carried within the content"
               },
               "standard": {
@@ -4955,7 +4955,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/watermark-media-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/watermark-media-type.json",
                 "description": "Media category of the watermarked content"
               },
               "provider": {
@@ -4985,7 +4985,7 @@
                 "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/c2pa-watermark-action.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/c2pa-watermark-action.json",
                 "description": "C2PA action classification for this watermark"
               },
               "embedded_at": {
@@ -5041,7 +5041,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-persistence.json",
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-persistence.json",
                         "description": "How long the disclosure must persist during content playback or display"
                       },
                       "min_duration_ms": {
@@ -5053,13 +5053,13 @@
                         "type": "array",
                         "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                       }
                     }
                   }
@@ -5124,7 +5124,7 @@
           "x-max-items-4.0": 4
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       }
     },
@@ -5296,7 +5296,7 @@
           "type": "array",
           "description": "Stages for creative material submission. Items MUST be in chronological order by due_at (earliest first). Typical pattern: 'draft' for raw materials the seller will process, 'final' for production-ready assets. Print example: draft artwork then press-ready PDF. Influencer example: talking points then approved script.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/material-deadline.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/material-deadline.json"
           },
           "minItems": 1
         }
@@ -5461,19 +5461,19 @@
           "minimum": 0
         },
         "price_guidance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-guidance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/pricing-options/price-guidance.json"
         },
         "min_spend_per_package": {
           "type": "number",
           "minimum": 0
         },
         "price_breakdown": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-breakdown.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/pricing-options/price-breakdown.json"
         },
         "eligible_adjustments": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adjustment-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/adjustment-kind.json"
           },
           "uniqueItems": true
         },
@@ -5482,7 +5482,7 @@
           "additionalProperties": true
         },
         "event_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/event-type.json"
         },
         "custom_event_name": {
           "type": "string",
@@ -5642,7 +5642,7 @@
             "type": "object",
             "properties": {
               "kind": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adjustment-kind.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/adjustment-kind.json"
               },
               "name": {
                 "type": "string",
@@ -5811,22 +5811,22 @@
         "points": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-forecast-point.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-forecast-point.json"
           },
           "minItems": 1
         },
         "forecast_range_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/forecast-range-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/forecast-range-unit.json"
         },
         "method": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/forecast-method.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/forecast-method.json"
         },
         "currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$"
         },
         "demographic_system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/demographic-system.json"
         },
         "demographic": {
           "type": "string"
@@ -5837,7 +5837,7 @@
           "pattern": "^[a-z0-9_]+$"
         },
         "reach_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
         },
         "generated_at": {
           "type": "string",
@@ -5848,7 +5848,7 @@
           "format": "date-time"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -5876,13 +5876,13 @@
           "x-entity": "product"
         },
         "dimensions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-point-dimensions.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-point-dimensions.json"
         },
         "availability_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/availability-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/availability-status.json"
         },
         "impression_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.dooh_impression_basis). On a DOOH point that forecasts `impressions` from `plays`, the methodology tier the forecast uses, when it is the same for every expected play. When the point covers plays expected on different tiers, including the fallback plays a sensor-equipped screen is expected to estimate on `seller_modeled` while its sensor is not reporting, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a point never carries both. Lets forecast and delivery reconcile on the same declaration. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
@@ -5901,7 +5901,7 @@
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.dooh_impression_basis). For a DOOH point covering plays expected on different tiers, one entry per tier with the expected plays and impressions behind the point's midpoints: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to `metrics.plays.mid` and `metrics.impressions.mid`, which a point carrying a breakdown therefore carries. It SHOULD include the fallback the seller expects: the plays sensor-equipped screens are expected to estimate on `seller_modeled` while their sensor is not reporting. A point never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same metric), and plays and spend across tiers.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/impression-basis-breakdown-entry.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/impression-basis-breakdown-entry.json"
           },
           "minItems": 2
         },
@@ -5909,33 +5909,33 @@
           "type": "object",
           "properties": {
             "coverage_rate": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-rate-range.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-rate-range.json"
             }
           },
           "additionalProperties": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
           }
         },
         "viewability": {
           "type": "object",
           "properties": {
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
             },
             "measurable_impressions": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
             },
             "viewable_impressions": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
             },
             "viewable_rate": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-rate-range.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-rate-range.json"
             },
             "viewed_seconds": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
             },
             "standard": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json"
             }
           },
           "additionalProperties": true,
@@ -5976,7 +5976,7 @@
         "vendor_metric_values": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-forecast-vendor-metric-value.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-forecast-vendor-metric-value.json"
           }
         }
       },
@@ -6009,25 +6009,25 @@
       "items": {
         "oneOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-geo.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-geo.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-placement.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-placement.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-device-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-device-type.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-device-platform.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-device-platform.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-audience.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-audience.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-signal.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-signal.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-dimension-time.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-dimension-time.json"
           }
         ]
       }
@@ -6043,7 +6043,7 @@
           "description": "Dimension family discriminator."
         },
         "geo_level": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/geo-level.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/geo-level.json",
           "description": "Geographic level for this forecast point."
         },
         "system": {
@@ -6154,7 +6154,7 @@
           "then": {
             "properties": {
               "system": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json"
               }
             },
             "required": [
@@ -6181,12 +6181,12 @@
           "then": {
             "anyOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-country-system.json"
               },
               {
                 "properties": {
                   "system": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/legacy-postal-system.json"
                   }
                 },
                 "required": [
@@ -6238,7 +6238,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         },
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/postal-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/postal-system.json",
           "description": "Country-local postal code system."
         }
       },
@@ -6439,7 +6439,7 @@
           "description": "Dimension family discriminator."
         },
         "placement_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-ref.json",
           "description": "Structured placement reference for this forecast row. References an entry from the product's placements array."
         },
         "placement_name": {
@@ -6485,7 +6485,7 @@
           "description": "Dimension family discriminator."
         },
         "device_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/device-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/device-type.json",
           "description": "Device form factor for this forecast row."
         }
       },
@@ -6519,7 +6519,7 @@
           "description": "Dimension family discriminator."
         },
         "device_platform": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/device-platform.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/device-platform.json",
           "description": "Operating system or platform for this forecast row."
         }
       },
@@ -6564,7 +6564,7 @@
           "x-entity": "audience"
         },
         "audience_source": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-source.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-source.json",
           "description": "Origin of the audience segment."
         },
         "audience_name": {
@@ -6603,7 +6603,7 @@
           "description": "Dimension family discriminator."
         },
         "signal_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-ref.json",
           "description": "Canonical signal reference for this forecast row. Required when the row needs to disambiguate product-local, data-provider, or signal-source identity. Product-relative forecasts SHOULD use signal_ref."
         },
         "signal_id": {
@@ -6914,7 +6914,7 @@
       "type": "object",
       "properties": {
         "impression_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
           "description": "Tier the audience of these plays was estimated on."
         },
         "plays": {
@@ -6933,7 +6933,7 @@
           "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -6962,7 +6962,7 @@
       "description": "A forecast range whose low, midpoint, and high values are rates in the inclusive interval from 0 to 1.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
         },
         {
           "properties": {
@@ -7026,7 +7026,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain."
         },
         "countries": {
@@ -7064,19 +7064,19 @@
       "type": "object",
       "properties": {
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
         },
         "metric_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-id.json"
         },
         "value": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
         },
         "unit": {
           "type": "string"
         },
         "measurable_impressions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/forecast-range.json"
         },
         "breakdown": {
           "type": "object",
@@ -7202,7 +7202,7 @@
         "available_reporting_frequencies": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-frequency.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-frequency.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -7222,14 +7222,14 @@
           "type": "array",
           "description": "Product-scoped subset of get_adcp_capabilities.media_buy.reporting_delivery.offerings[].offering_id that packages using this product can satisfy. This binds seller-wide managed-delivery offerings to product/package eligibility. An empty array explicitly declares no managed offering; absence means product-level applicability is unknown and MUST NOT be inferred from the seller-wide list. Account, seat, credential, or provider constraints may narrow support further during sync_accounts validation.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering-id.json"
           },
           "uniqueItems": true
         },
         "available_metrics": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/available-metric.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/available-metric.json"
           },
           "uniqueItems": true
         },
@@ -7239,10 +7239,10 @@
             "type": "object",
             "properties": {
               "vendor": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
               },
               "metric_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-id.json"
               }
             },
             "required": [
@@ -7262,7 +7262,7 @@
           "type": "boolean"
         },
         "supports_geo_breakdown": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-breakdown-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-breakdown-support.json"
         },
         "supports_device_type_breakdown": {
           "type": "boolean"
@@ -7274,7 +7274,7 @@
           "type": "boolean"
         },
         "supports_demographic_breakdown": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-reporting-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-reporting-capability.json"
         },
         "supports_placement_breakdown": {
           "type": "boolean"
@@ -7294,7 +7294,7 @@
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/installment-status.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/installment-status.json"
           },
           "uniqueItems": true,
           "description": "Installment lifecycle statuses this product reports in by_installment. Meaningful only with supports_installment_breakdown: true. Absent, or an empty array, means by_installment carries delivery rows only, with no installment_status, as in AdCP 3.2. When present, a status that is not listed is not reported, so the absence of such rows proves nothing and a buyer MUST NOT read it as nothing scheduled, postponed, or cancelled. 'published', 'aired', and 'live' are delivery statuses and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin."
@@ -7309,7 +7309,7 @@
           "type": "boolean"
         },
         "supports_spot_breakdown": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/spot-reporting-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/spot-reporting-capability.json"
         },
         "date_range_support": {
           "type": "string",
@@ -7321,14 +7321,14 @@
         "windowed_pull_granularities": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-frequency.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-frequency.json"
           },
           "uniqueItems": true
         },
         "measurement_windows": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/measurement-window.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/measurement-window.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -7441,7 +7441,7 @@
           "type": "object",
           "description": "Metro area breakdown support. Keys are metro-system enum values; true means supported.",
           "propertyNames": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json"
           },
           "additionalProperties": {
             "type": "boolean"
@@ -7449,7 +7449,7 @@
         },
         "postal_area": {
           "description": "Postal area breakdown support. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean maps remain accepted for compatibility.",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-area-support.json"
         }
       },
       "additionalProperties": true
@@ -7607,7 +7607,7 @@
             "pattern": "^[A-Z]{2}$"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/legacy-postal-system.json"
           }
         ]
       },
@@ -7673,7 +7673,7 @@
                 "type": "object",
                 "properties": {
                   "age": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-age-range.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-age-range.json"
                   },
                   "demographic": {
                     "type": "string",
@@ -7682,7 +7682,7 @@
                     "description": "Optional native demographic label returned for this interval."
                   },
                   "demographic_system": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/demographic-system.json"
                   }
                 },
                 "required": [
@@ -7772,7 +7772,7 @@
           "type": "array",
           "description": "Measurement-system notations this product may return. A code remains opaque unless its capability interval and response row also carry a canonical age predicate.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/demographic-system.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -7847,7 +7847,7 @@
           "type": "array",
           "description": "Metrics available at spot grain. A declared metric may be absent from a provisional measurement window and appear when a later window supersedes it. A metric omitted from this declaration is not promised at spot grain even when it is available at package grain.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/available-metric.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/available-metric.json"
           },
           "uniqueItems": true
         },
@@ -7858,7 +7858,7 @@
           "x-status": "experimental",
           "description": "Spot lifecycle statuses this product reports in by_spot. Absent, or an empty array, means the seller reports only aired rows without a spot_status, the AdCP 3.2 behavior. When present, a status that is not listed is not reported: the absence of scheduled, preempted, or makegood rows then proves nothing about whether any such spots exist, and a buyer MUST NOT read it as nothing scheduled, nothing preempted, or no makegoods. 'aired' is always reported and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/spot-status.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/spot-status.json"
           },
           "uniqueItems": true
         },
@@ -7956,7 +7956,7 @@
           "maxItems": 100,
           "description": "Aggregate venue/screen counts broken out by geography and, optionally, venue type.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/dooh-inventory-summary.json#/$defs/DoohVenueCount"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/dooh-inventory-summary.json#/$defs/DoohVenueCount"
           },
           "minItems": 1
         }
@@ -7972,7 +7972,7 @@
           "description": "Aggregate count of venues or screens for one geography/venue-type breakout row.",
           "properties": {
             "geo_level": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/geo-level.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/geo-level.json",
               "description": "Geographic level for this breakout row, reusing forecast-dimension-geo.json's vocabulary."
             },
             "system": {
@@ -8091,7 +8091,7 @@
               "then": {
                 "properties": {
                   "system": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json"
                   }
                 },
                 "required": [
@@ -8118,12 +8118,12 @@
               "then": {
                 "anyOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-country-system.json"
                   },
                   {
                     "properties": {
                       "system": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/legacy-postal-system.json"
                       }
                     },
                     "required": [
@@ -8152,7 +8152,7 @@
           "type": "object",
           "properties": {
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
             },
             "max_variance_percent": {
               "type": "number",
@@ -8179,7 +8179,7 @@
             "available_remedies": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/makegood-remedy.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/makegood-remedy.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -8214,7 +8214,7 @@
       "type": "object",
       "properties": {
         "metric": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/performance-standard-metric.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/performance-standard-metric.json"
         },
         "threshold": {
           "type": "number",
@@ -8222,10 +8222,10 @@
           "maximum": 1
         },
         "standard": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
         }
       },
       "required": [
@@ -8327,7 +8327,7 @@
           "type": "array",
           "description": "Optional product-scoped overrides for specific ProductSignalTargetingOption.selection_group values. Use this when one product has mixed behavior, such as fixed seller-applied suppressions, a required pick-one include tier, optional buyer-selected exclusions, or heterogeneous targeting planes that must be represented as separate ANDed clauses. Rules apply only to options whose selection_group matches. When selection_group_rules are present, each packages[].targeting_overlay.signal_targeting_groups child group MUST contain signals from exactly one selection_group and one targeting_mode, and buyers MUST send at most one child group for each (selection_group, targeting_mode) pair. Sellers MUST reject duplicate, mixed, or collapsed groups that combine distinct selection_group_rules into the same child group.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-selection-group-rule.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-selection-group-rule.json"
           },
           "minItems": 1
         },
@@ -8336,7 +8336,7 @@
           "maxItems": 100,
           "description": "Experimental (signals.pricing_groups). Product-scoped rules for how fees of signals sharing a pricing_group combine; they override get_signals signal_pricing_group_rules for the same pricing_group. A group with no rule is charged 'each', so a seller opts in to 'highest' explicitly. Ungrouped signals are always 'each'.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-pricing-group-rule.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-pricing-group-rule.json"
           },
           "minItems": 1,
           "x-status": "experimental",
@@ -8471,7 +8471,7 @@
               "type": "array",
               "description": "User-level age determination bases this product can use for exact execution. Sellers MUST publish only bases whose provenance they can preserve and audit; they MUST NOT infer a basis from an opaque platform age bucket. When omitted, the product makes no basis-aware targeting commitment and MUST reject requests that specify accepted_bases.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-determination-basis.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/age-determination-basis.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -8480,7 +8480,7 @@
               "type": "array",
               "description": "Age verification methods available when supported_bases contains verified. This is an availability declaration only: a method must still establish the entire requested age predicate. Threshold-only methods such as World ID cannot establish an arbitrary bounded range.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-verification-method.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/age-verification-method.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -8498,7 +8498,7 @@
                     "x-entity": "demographic_interval_id"
                   },
                   "age": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-age-range.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-age-range.json"
                   }
                 },
                 "required": [
@@ -8703,84 +8703,84 @@
       "type": "object",
       "properties": {
         "geo_countries": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/countrySupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/countrySupport"
         },
         "geo_countries_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/countrySupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/countrySupport"
         },
         "geo_regions": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-region-support.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-region-support.json"
             }
           ]
         },
         "geo_regions_exclude": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-region-support.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-region-support.json"
             }
           ]
         },
         "geo_metros": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/metroSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/metroSupport"
         },
         "geo_metros_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/metroSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/metroSupport"
         },
         "geo_places": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/placeSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/placeSupport"
         },
         "geo_places_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/placeSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/placeSupport"
         },
         "geo_postal_areas": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/positive-postal-area-support.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/positive-postal-area-support.json"
             }
           ]
         },
         "geo_postal_areas_exclude": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/positive-postal-area-support.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/positive-postal-area-support.json"
             }
           ]
         },
         "geo_proximity": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
               "properties": {
                 "radius": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
                 },
                 "travel_time": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
                 },
                 "geometry": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
                 },
                 "transport_modes": {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/transport-mode.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/transport-mode.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -8791,7 +8791,7 @@
                   "description": "Maximum number of proximity entries accepted on one package."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "anyOf": [
@@ -8821,21 +8821,21 @@
           ]
         },
         "daypart_targets": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/daypartSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/daypartSupport"
         },
         "audience_include": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "audience_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "signal_targeting_groups": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "demographics": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported",
               "deprecated": true,
               "x-deprecated-in": "3.3.0",
               "x-removed-in": "4.0.0",
@@ -8845,16 +8845,16 @@
               "type": "object",
               "properties": {
                 "age": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
                 },
                 "gender": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported",
                   "x-status": "experimental",
                   "x-added-in": "3.3.0",
                   "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting)."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "anyOf": [
@@ -8874,40 +8874,40 @@
           ]
         },
         "frequency_cap": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "frequency_cap_support": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-constraints.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-constraints.json"
             }
           ],
           "description": "Independently positive constrained package-cap support. Mutually exclusive with legacy frequency_cap: a product declares one form or the other."
         },
         "property_list": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "property_list_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "collection_list": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "collection_list_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "collection_lists": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/collectionListsSupport",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/collectionListsSupport",
           "x-added-in": "3.3.0"
         },
         "collection_lists_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/collectionListsSupport",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/collectionListsSupport",
           "x-added-in": "3.3.0"
         },
         "placement_selection": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -8921,7 +8921,7 @@
                   "minimum": 1
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "minProperties": 1,
@@ -8930,40 +8930,40 @@
           ]
         },
         "age_restriction": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "device_platform": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "device_platform_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "device_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "device_type_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "browser": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/browserSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/browserSupport"
         },
         "browser_exclude": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/browserSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/browserSupport"
         },
         "store_catchments": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "language": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
         },
         "keyword_targets": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/keywordSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/keywordSupport"
         },
         "negative_keywords": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/keywordSupport"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/keywordSupport"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "minProperties": 1,
@@ -8982,7 +8982,7 @@
         "countrySupport": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -8994,7 +8994,7 @@
                   "description": "Maximum number of country values accepted in this targeting field on one package."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9007,7 +9007,7 @@
         "metroSupport": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -9015,7 +9015,7 @@
                 "systems": {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -9030,7 +9030,7 @@
                   "description": "Optional maximum number of independently targeted packages the seller will create from this configured product."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9052,7 +9052,7 @@
               "additionalProperties": {
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-place-type.json"
                 },
                 "minItems": 1,
                 "uniqueItems": true
@@ -9075,7 +9075,7 @@
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -9099,10 +9099,10 @@
             "systems": {
               "type": "object",
               "propertyNames": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-place-system.json"
               },
               "additionalProperties": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/placeCatalogSupport"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/placeCatalogSupport"
               },
               "minProperties": 1
             },
@@ -9116,7 +9116,7 @@
               "description": "Optional maximum number of independently place-targeted packages the seller will create from this configured product."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -9129,7 +9129,7 @@
           "x-added-in": "3.3.0",
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -9140,7 +9140,7 @@
                   "description": "Maximum number of list references accepted in this targeting field on one package."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9153,7 +9153,7 @@
         "keywordSupport": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -9161,13 +9161,13 @@
                 "supported_match_types": {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/match-type.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/match-type.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9180,7 +9180,7 @@
         "browserSupport": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-overlay-support.json#/$defs/supported"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-overlay-support.json#/$defs/supported"
             },
             {
               "type": "object",
@@ -9189,13 +9189,13 @@
                 "families": {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/browser-family.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/browser-family.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9219,7 +9219,7 @@
                 "timezone_modes": {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daypart-timezone-mode.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/daypart-timezone-mode.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -9234,7 +9234,7 @@
                     {
                       "type": "array",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/iana-timezone.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/iana-timezone.json"
                       },
                       "minItems": 1,
                       "uniqueItems": true
@@ -9242,13 +9242,13 @@
                   ]
                 },
                 "time_granularity": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daypart-time-granularity.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/daypart-time-granularity.json",
                   "x-status": "experimental",
                   "x-added-in": "3.3.0",
                   "description": "Experimental in AdCP 3.3. Finest time-of-day resolution this product honors. Omission, and the legacy daypart_targets: true form, mean hour: whole-hour windows only. quarter_hour also honors start_time/end_time on HH:00, HH:15, HH:30, and HH:45; minute honors any HH:MM. A declared granularity includes every coarser one. A daypart entry whose start_time or end_time is finer than this value MUST be rejected with UNSUPPORTED_FEATURE at create or update time; a seller MUST NOT round it to a coarser boundary."
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                 }
               },
               "required": [
@@ -9508,7 +9508,7 @@
           "description": "Optional maximum number of independently region-targeted packages created from this configured product."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -9530,7 +9530,7 @@
       "description": "Non-vacuous postal capability used for hard targeting requirements and product overlay support. At least one native system array or true-valued deprecated alias is required. The general seller-capabilities postal schema remains permissive for backward compatibility, but an empty or false-only map cannot satisfy a hard discovery requirement.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-area-support.json"
         },
         {
           "type": "object",
@@ -9600,7 +9600,7 @@
           "type": "array",
           "description": "Logical cap fields that can change after creation. An empty array means create-only. For example, [max_impressions] permits changing the count while keeping per and window fixed. Omission means update support is undeclared and the legacy broad meaning applies.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/frequency-cap-mutable-field.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/frequency-cap-mutable-field.json"
           },
           "uniqueItems": true
         },
@@ -9608,7 +9608,7 @@
           "type": "array",
           "description": "FrequencyCap shapes accepted by the product. max_impressions_and_suppress means both controls may appear together and are enforced with AND semantics.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/frequency-cap-control-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/frequency-cap-control-mode.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -9617,20 +9617,20 @@
           "type": "array",
           "description": "Entity granularities accepted by max_impressions caps.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "max_impressions_constraints": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-impression-constraints.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-impression-constraints.json",
           "description": "Exact supported max_impressions presets or range."
         },
         "window_constraints": {
           "type": "array",
           "description": "Exact supported max_impressions.window intervals, one entry per duration unit.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-interval-constraints.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-interval-constraints.json"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -9640,14 +9640,14 @@
           "type": "array",
           "description": "Exact supported suppress cooldown intervals, one entry per duration unit.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-interval-constraints.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-interval-constraints.json"
           },
           "minItems": 1,
           "uniqueItems": true,
           "x-max-items-4.0": 32
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "anyOf": [
@@ -9733,7 +9733,7 @@
           "x-max-items-4.0": 128
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "oneOf": [
@@ -9780,7 +9780,7 @@
       "type": "object",
       "properties": {
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-duration-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-duration-unit.json"
         },
         "minimum_interval": {
           "type": "integer",
@@ -9801,7 +9801,7 @@
           "x-max-items-4.0": 64
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -9892,10 +9892,10 @@
           "description": "This product can participate in the seller's shared counter for a root MediaBuy.frequency_cap. A buy mixing this product with one that lacks this declaration, or whose resolved supported_per_units omits the root cap's per value, is rejected atomically."
         },
         "frequency_cap_constraints": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-frequency-cap-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/media-buy-frequency-cap-support.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "minProperties": 1,
@@ -9923,7 +9923,7 @@
       "description": "Optional product support detail for aggregate MediaBuy frequency caps. Aggregate support in 3.2 is max-impressions only.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/frequency-cap-constraints.json"
         },
         {
           "type": "object",
@@ -9931,7 +9931,7 @@
             "supported_control_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-frequency-cap-control-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/media-buy-frequency-cap-control-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -9992,7 +9992,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/match-key.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/match-key.json"
               },
               {
                 "not": {
@@ -10054,11 +10054,11 @@
       "type": "object",
       "properties": {
         "uid_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/uid-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/uid-type.json",
           "description": "Identifier type. Match keys draw from uid-type only; supported_identifier_types is not a match-key source."
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Graph or resolution vendor that produces this key at the declared scopes. Required when uid_type is other, when scopes include households, and when a maid or publisher_first_party key lists individuals: those scopes always come from a graph, so the graph is named."
         },
         "scopes": {
@@ -10067,7 +10067,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
               },
               {
                 "not": {
@@ -10084,7 +10084,7 @@
           "type": "array",
           "description": "Purposes this key supports at the declared scopes.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/match-key-use.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/match-key-use.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -10093,13 +10093,13 @@
           "type": "array",
           "description": "Seller-wide declarations only: property types on which this key resolves. Omit to mean every property type the seller sells. Product-level keys inherit the product's property types.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/property-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/property-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -10304,13 +10304,13 @@
               "type": "array",
               "description": "Event types that satisfy the requirement (any-of): the satisfying `event_sources[]` entry MUST use one of these `event_type` values. Omit when any event type satisfies it.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/event-type.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -10331,13 +10331,13 @@
               "type": "array",
               "description": "Catalog types that satisfy the requirement (any-of). One catalog of any listed type satisfies it.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/catalog-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/catalog-type.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -10359,7 +10359,7 @@
               "description": "The required connection. Account-independent: `status` is omitted or `unknown`; `resource_ref`, `connection_id`, and `expires_at` MUST be omitted; `required_for`, when present, includes `create_media_buy`.",
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/downstream-connection-requirement.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/downstream-connection-requirement.json"
                 },
                 {
                   "properties": {
@@ -10395,7 +10395,7 @@
               ]
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -10613,7 +10613,7 @@
           "pattern": "^sha256:[a-f0-9]{64}$"
         },
         "audience": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-characteristic.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/audience-characteristic.json"
         },
         "relationship": {
           "type": "string",
@@ -10671,19 +10671,19 @@
           ]
         },
         "methodology": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-evidence-methodology.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-evidence-methodology.json"
         },
         "subject_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-subject-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-subject-type.json"
         },
         "resolution_method": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-resolution-method.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-resolution-method.json"
         },
         "provider": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
         },
         "measurement_window": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/date-range.json"
         },
         "sample_size": {
           "type": "integer",
@@ -10714,7 +10714,7 @@
           "description": "Portable-attestation reference digests available through the evidence provider; credential bodies are not inlined into product discovery."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -11078,7 +11078,7 @@
           ]
         },
         "evidence": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-audience-evidence.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-audience-evidence.json"
         },
         "verified_attestation_digests": {
           "type": "array",
@@ -11090,7 +11090,7 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -11283,7 +11283,7 @@
           "type": "array",
           "description": "Ordered changes applied to the requested targeting_overlay. Sellers apply entries in array order and MUST validate the complete resulting overlay before returning the product.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting-modification.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/targeting-modification.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -11294,7 +11294,7 @@
           "description": "Optional digest of the canonical effective targeting overlay. Until AdCP defines a cross-implementation canonicalization algorithm, this value is an opaque seller audit handle and buyers MUST NOT attempt to reproduce or compare it across sellers."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -11331,7 +11331,7 @@
               "minLength": 1
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -11404,7 +11404,7 @@
               "minLength": 1
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -11457,12 +11457,12 @@
       "type": "object",
       "properties": {
         "action": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/canonical-media-buy-action.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/canonical-media-buy-action.json"
         },
         "modes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/canonical-media-buy-action-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/canonical-media-buy-action-mode.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -11470,16 +11470,16 @@
         "allowed_statuses": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-status.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/media-buy-status.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/sla-window.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/sla-window.json"
         },
         "constraints": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/change-term-constraints.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/change-term-constraints.json",
           "description": "Advisory machine-readable bounds for product selection; proposal change terms restate binding bounds."
         },
         "terms_ref": {
@@ -11506,7 +11506,7 @@
           "then": {
             "properties": {
               "sla": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/escalation-sla.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/escalation-sla.json"
               },
               "modes": {
                 "items": {
@@ -11644,7 +11644,7 @@
               "const": "budget"
             },
             "max_delta_amount": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/change-term-constraints.json#/$defs/money",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/change-term-constraints.json#/$defs/money",
               "description": "Maximum absolute amount by which the affected budget may change in the direction named by the action."
             },
             "max_delta_percent": {
@@ -11653,11 +11653,11 @@
               "description": "Maximum percentage change relative to the current committed value. Values above 100 are valid for increases greater than the current value."
             },
             "min_result_amount": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/change-term-constraints.json#/$defs/money",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/change-term-constraints.json#/$defs/money",
               "description": "Minimum resulting committed value after the change."
             },
             "max_result_amount": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/change-term-constraints.json#/$defs/money",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/change-term-constraints.json#/$defs/money",
               "description": "Maximum resulting committed value after the change."
             }
           },
@@ -11697,7 +11697,7 @@
               "const": "flight"
             },
             "max_change": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json",
               "description": "Maximum extension, shortening, or shift in the direction named by the action."
             },
             "earliest_result": {
@@ -11711,7 +11711,7 @@
               "description": "Latest resulting start or end timestamp accepted for this action."
             },
             "minimum_notice": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json",
               "description": "Minimum elapsed notice before the requested flight change may take effect."
             }
           },
@@ -11797,7 +11797,7 @@
               "const": "effective_timing"
             },
             "minimum_notice": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json",
               "description": "Minimum elapsed notice before pause, resume, cancellation, or another operational action may take effect."
             },
             "earliest_effective_at": {
@@ -11886,7 +11886,7 @@
       "x-added-in": "3.3.0",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/sla-window.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/sla-window.json"
         }
       ],
       "required": [
@@ -11915,13 +11915,13 @@
           "description": "Whether a successful finalize places an inventory hold. true means an exclusive, first-position hold: until expires_at, no other buyer's hold or booking takes the held inventory. Ranked holds are declared by the separate rankable field (#8086); available is not reinterpreted, so available true without rankable true keeps this exclusive, first-position meaning. false means finalize commits terms only for this entry (terms_only semantics): no hold, expires_at is the acceptance window, and the seller MUST NOT return hold_unavailable for the entry. A draft whose allocated products include any product whose effective policy is non-holdable MUST itself declare available false; there are no partial holds within a proposal. Declaring available false does not require listing media_buy.delegated_composition. As for hold_semantics terms_only, the seller MUST NOT return such a committed proposal to a caller whose adcp_version is below 3.3; it fails the request at task level with UNSUPPORTED_FEATURE."
         },
         "min_duration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/hold-policy.json#/$defs/positive_duration",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/hold-policy.json#/$defs/positive_duration",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Minimum hold the seller promises. A successful finalize MUST set expires_at no earlier than the committed proposal's hold_placed_at plus this duration. A draft's min_duration MUST NOT exceed the max_duration of any allocated product that declares one."
         },
         "max_duration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/hold-policy.json#/$defs/positive_duration",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/hold-policy.json#/$defs/positive_duration",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Longest initial hold the seller will place at finalize: expires_at MUST NOT be later than the committed proposal's hold_placed_at plus this duration. A draft's max_duration MUST NOT exceed the max_duration of any allocated product that declares one."
@@ -11934,7 +11934,7 @@
           "description": "Whether the seller accepts refine_proposals action extend_hold (experimental, media_buy.hold_extension, gated by get_adcp_capabilities media_buy.proposal_refinement.hold_extension) for a hold placed under this policy. Defaults to false: when false or absent, the seller declines extend_hold with hold_unavailable and buyers SHOULD NOT send it. A draft is extendable only if every allocated product's effective policy is extendable. Each extension successor carries this policy forward unchanged."
         },
         "max_total_duration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/hold-policy.json#/$defs/positive_duration",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/hold-policy.json#/$defs/positive_duration",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Ceiling on the total length of a hold placed under this policy, across the whole extension chain, measured from the original hold_placed_at (extended successors carry hold_placed_at forward). An extend_hold successor's expires_at MUST NOT exceed the original hold_placed_at plus this duration; an extension never resets it. Allowed only when extendable is true. A draft's max_total_duration MUST NOT exceed the max_total_duration of any allocated product that declares one."
@@ -12046,7 +12046,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection.json"
         },
         {
           "required": [
@@ -12077,7 +12077,7 @@
           "description": "Human-readable collection name"
         },
         "kind": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-kind.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-kind.json",
           "description": "What kind of content program this is. Helps agents interpret installments correctly. A channel collection represents the persistent programmed stream; its installments, when present, are scheduled airings or programming blocks. Defaults to 'series' when absent."
         },
         "description": {
@@ -12100,11 +12100,11 @@
           "description": "Primary language (BCP 47 tag, e.g., 'en', 'es-MX')"
         },
         "content_rating": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/content-rating.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/content-rating.json",
           "description": "Baseline content rating for the collection. Individual installments may override this."
         },
         "cadence": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-cadence.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-cadence.json",
           "description": "How frequently the collection releases new installments"
         },
         "season": {
@@ -12112,18 +12112,18 @@
           "description": "Current or most recent season identifier (e.g., '3', '2026', 'spring_2026'). A lightweight label \u2014 not a full season object."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-status.json",
           "description": "Lifecycle status of the collection"
         },
         "production_quality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/production-quality.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/production-quality.json",
           "description": "Production quality tier. Seller-declared. Maps to OpenRTB content.prodq (professional=1, prosumer=2, ugc=3)."
         },
         "talent": {
           "type": "array",
           "description": "Hosts, recurring cast, creators associated with the collection. Each talent entry may link to the person's brand.json identity through brand_ref (typed) or brand_url.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/talent.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/talent.json"
           }
         },
         "images": {
@@ -12132,7 +12132,7 @@
           "minItems": 1,
           "maxItems": 10,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/image-asset.json"
           },
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -12143,7 +12143,7 @@
           "minItems": 1,
           "maxItems": 10,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/published-post-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/published-post-asset.json"
           },
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -12157,22 +12157,22 @@
           "x-added-in": "3.3.0"
         },
         "special": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/special.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/special.json",
           "description": "When present, this collection is a special \u2014 content anchored to a real-world event or occasion. Individual installments may override with their own event context."
         },
         "limited_series": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/limited-series.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/limited-series.json",
           "description": "When present, this collection is a limited series \u2014 a bounded run with a defined arc, installment count, and end date."
         },
         "distribution": {
           "type": "array",
           "description": "Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-distribution.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-distribution.json"
           }
         },
         "deadline_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/deadline-policy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/deadline-policy.json",
           "description": "Default deadline rules for installments of this collection. Agents compute absolute deadlines from each installment's scheduled_at and these lead times. Installments with explicit deadlines override this policy. Only meaningful when installments carry scheduled_at; a continuously programmed channel collection without enumerated installments has no deadlines to derive."
         },
         "related_collections": {
@@ -12188,7 +12188,7 @@
                 "x-entity": "collection"
               },
               "relationship": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-relationship.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-relationship.json",
                 "description": "How the collections are related"
               }
             },
@@ -12205,7 +12205,7 @@
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -12377,7 +12377,7 @@
           "additionalProperties": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this reference asset, overrides manifest-level provenance."
         }
       },
@@ -12437,7 +12437,7 @@
           "type": "array",
           "description": "Publisher-scoped property IDs from publisher_domain's adagents.json that carry this collection. For owner-sold channel inventory, these identify the host apps without requiring the host to publish channel-owner placement definitions.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-id.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -12449,7 +12449,7 @@
             "type": "object",
             "properties": {
               "type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distribution-identifier-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/distribution-identifier-type.json",
                 "description": "Type of distribution identifier"
               },
               "value": {
@@ -12466,7 +12466,7 @@
           "minItems": 1
         },
         "followers": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-size.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/audience-size.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental in AdCP 3.3. Platform-reported number of follower or subscriber accounts for this collection on publisher_domain (the audience-size wording about people does not apply). Counts accounts, not de-duplicated people, so buyers MUST NOT sum it across distribution entries or read it as reach. Use precision 'approximate' when the platform rounds publicly (for example, public subscriber counts); as_of is when the count last changed, not when it was last read: a refresh that leaves lower_bound, upper_bound and precision unchanged is not a change: it keeps the earlier as_of, moves no version token, and fires no webhook. Display and comparison only: this is not a targeting predicate and does not size a buyable audience. A seller serving or relaying it MUST list media_buy.collection_cards in experimental_features on get_adcp_capabilities."
@@ -12579,7 +12579,7 @@
           "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound."
         },
         "precision": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-size-precision.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-size-precision.json",
           "description": "How precisely lower_bound and upper_bound are reported."
         },
         "as_of": {
@@ -12692,7 +12692,7 @@
       "type": "object",
       "properties": {
         "readiness_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/execution-readiness-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/execution-readiness-status.json",
           "description": "Rollup of `requirements[].readiness_status`, derivable from it: the first of `setup_required`, `input-required`, `selection_required`, `unknown` that any requirement reports, else `ready`. The rollup is the most blocking state the seller could establish, so `unknown` is reported only when no requirement is definitely blocking and at least one could not be checked. Buyers needing detail MUST read `requirements[]`."
         },
         "requirements": {
@@ -12700,12 +12700,12 @@
           "maxItems": 100,
           "description": "Readiness of each declared `execution_requirements[]` entry, once each. A seller that did not evaluate one reports it `unknown` with `unknown_reason: not_evaluated`.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/execution-requirement-readiness.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/execution-requirement-readiness.json"
           },
           "minItems": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -12743,11 +12743,11 @@
       "type": "object",
       "properties": {
         "requirement": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-execution-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product-execution-requirement.json",
           "description": "The product's declared requirement, echoed. MUST deep-equal an entry of its current `execution_requirements[]`; no match means the buyer's product feed is stale."
         },
         "readiness_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/execution-readiness-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/execution-readiness-status.json",
           "description": "Readiness of this requirement. For `downstream_connection`, derived from `connection_state.status`: `connected` and `not_required` are `ready`; `missing`, `pending`, `expired`, `revoked` are `setup_required`; `unknown` is `unknown`. `selection_required` and `input-required` apply only to `event_source` and `catalog`."
         },
         "binding_field": {
@@ -12772,7 +12772,7 @@
               "description": "Human-readable name of the resource on the seller's platform."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
             }
           },
           "required": [
@@ -12799,7 +12799,7 @@
                 "description": "Human-readable name of the resource on the seller's platform."
               },
               "ext": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
               }
             },
             "required": [
@@ -12811,7 +12811,7 @@
           "uniqueItems": true
         },
         "connection_state": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/downstream-connection-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/downstream-connection-requirement.json",
           "description": "For `downstream_connection`, REQUIRED: the account's state for the connection the seller would use (its documented default when several are connected). Reuses `downstream-connection-requirement.json` as a state record; only `status`, `provider`, `connection_type`, `scope`, `authorization_url`, `authorization_instructions`, and `connection_id` are meaningful here. `missing`, `expired`, or `revoked` SHOULD carry `authorization_url` or `authorization_instructions`; `connection_id` only when safe to disclose to this account."
         },
         "unknown_reason": {
@@ -12828,11 +12828,11 @@
           "maxItems": 100,
           "description": "Actionable detail for a non-`ready` status. SHOULD be limited to the 3-5 most actionable items.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/diagnostic-issue.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/diagnostic-issue.json"
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

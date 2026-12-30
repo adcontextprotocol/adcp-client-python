@@ -49,11 +49,11 @@
       "description": "The request that changed."
     },
     "previous_state": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/account-request-state.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/account-request-state.json",
       "description": "State before this transition. Advisory."
     },
     "state": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/account-request-state.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/account-request-state.json",
       "description": "State after this transition. Advisory: receivers MUST re-read list_accounts (include_requests) for the authoritative request."
     },
     "changed_at": {
@@ -62,7 +62,7 @@
       "description": "When the seller recorded the transition."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

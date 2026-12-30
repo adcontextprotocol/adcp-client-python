@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -21,7 +21,7 @@
       "description": "Whether session was successfully terminated"
     },
     "session_status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/si-session-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/si-session-status.json",
       "description": "Resulting session state. 'complete' for handoff_transaction/handoff_complete, 'terminated' for user_exit/session_timeout/host_terminated."
     },
     "acp_handoff": {
@@ -75,14 +75,14 @@
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

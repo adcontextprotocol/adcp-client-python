@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
@@ -439,7 +439,7 @@
                 "description": "Unique identifier"
               },
               "asset_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/asset-content-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/asset-content-type.json",
                 "description": "Type of asset content"
               },
               "url": {
@@ -498,7 +498,7 @@
             "available_uses": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-use.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/right-use.json"
               }
             },
             "countries": {
@@ -553,7 +553,7 @@
                 "description": "Human-readable collection name"
               },
               "role": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/talent-role.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/talent-role.json",
                 "description": "This person's role on the collection"
               },
               "seller_agent_url": {
@@ -595,10 +595,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -619,15 +619,15 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

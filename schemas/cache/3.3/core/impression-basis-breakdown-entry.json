@@ -7,7 +7,7 @@
   "type": "object",
   "properties": {
     "impression_basis": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
       "description": "Tier the audience of these plays was estimated on."
     },
     "plays": {
@@ -26,7 +26,7 @@
       "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

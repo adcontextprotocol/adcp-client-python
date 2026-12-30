@@ -41,7 +41,7 @@
       "description": "Offering this obligation was resolved to. Present on obligations derived from a reporting subscription (media_buy.reporting_subscriptions), where the seller resolves the selector per account and buy; a resolution change is a cutover, so no period is owed under two offerings. Authoritative for this obligation's timing: its schedule alignment, anchor, and delivery_sla, and so expected_at. Buyers compute which periods are owed themselves but read timing from here."
     },
     "feed_purpose": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
     },
     "stub": {
       "type": "boolean",
@@ -65,10 +65,10 @@
       "type": "array",
       "maxItems": 1000,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
       },
       "uniqueItems": true,
-      "description": "Exact frozen media-buy denominator resolved for this period, including buys with zero rows. An empty array is the definitive zero-buy set; omission is never used to mean all, empty, or unknown."
+      "description": "Frozen period buy denominator, including zero-row buys and buys outside their flight. Revisions classify the latter not owed without waiving other constituents or changing obligation identity. Empty means no buys; omission never means all, empty, or unknown."
     },
     "scope_resolved_at": {
       "type": "string",
@@ -76,8 +76,8 @@
       "description": "Instant at which the configured scope was resolved and frozen for this obligation. For all_media_buys, include every caller-authorized account media buy whose effective flight overlaps the half-open period and was known by this cutoff. Later-created or backdated buys do not rewrite this obligation."
     },
     "coverage": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json",
-      "description": "Immutable effective coverage of the exact selected offering at this period boundary. Delivery health is evaluated separately over the covered denominator."
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json",
+      "description": "Frozen period coverage of the selected offering. Later not-owed revision evidence leaves the obligation denominator and coverage unchanged. Delivery health uses the covered denominator."
     },
     "period": {
       "type": "object",
@@ -108,7 +108,7 @@
       "format": "date-time"
     },
     "schedule": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-schedule.json",
       "description": "Resolved immutable schedule generation that created this obligation."
     },
     "destination_ref": {
@@ -119,10 +119,10 @@
       "description": "Immutable caller-owned destination generation selected by this account-authorized obligation. The account/configuration join\u2014not possession of this reusable reference\u2014authorizes disclosure. Present when and only when the obligation\u2019s configuration selects a managed-delivery offering; Core (API-delivered) obligations omit every destination and materialization field."
     },
     "required_finality": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-finality.json"
     },
     "reconciliation_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-reconciliation-mode.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-reconciliation-mode.json"
     },
     "reconciliation_status": {
       "type": "string",
@@ -135,7 +135,7 @@
       "description": "Consumer agreement state for the current required revision. A later superseding revision returns a receipt-required obligation to pending until that revision is accepted."
     },
     "health": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-health.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-health.json"
     },
     "production_status": {
       "type": "string",
@@ -209,7 +209,7 @@
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-status-issue.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-status-issue.json"
       }
     },
     "resource_retained_until": {

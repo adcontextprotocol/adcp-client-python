@@ -7,7 +7,7 @@
   "type": "object",
   "properties": {
     "kind": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/agent-onboarding-requirement-kind.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/agent-onboarding-requirement-kind.json"
     },
     "role": {
       "type": "string",
@@ -45,7 +45,7 @@
       "maxLength": 128
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

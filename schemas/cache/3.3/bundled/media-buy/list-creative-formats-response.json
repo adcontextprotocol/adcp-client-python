@@ -11625,6 +11625,14 @@
                             ],
                             "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
                           },
+                          "asset_source": {
+                            "type": "string",
+                            "enum": [
+                              "buyer_uploaded"
+                            ],
+                            "default": "buyer_uploaded",
+                            "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
+                          },
                           "width": {
                             "type": "integer",
                             "minimum": 1,
@@ -24689,6 +24697,14 @@
                                               ],
                                               "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
                                             },
+                                            "asset_source": {
+                                              "type": "string",
+                                              "enum": [
+                                                "buyer_uploaded"
+                                              ],
+                                              "default": "buyer_uploaded",
+                                              "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
+                                            },
                                             "width": {
                                               "type": "integer",
                                               "minimum": 1,
@@ -34705,7 +34721,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-12-03T16:46:33.155Z",
+    "generatedAt": "2026-12-20T00:37:05.587Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

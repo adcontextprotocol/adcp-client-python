@@ -81,7 +81,7 @@
       "description": "Buyer-safe resolution summary. Resolution may explain why no seller action was warranted; it does not prove the buyer agreed or waive a dispute."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

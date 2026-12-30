@@ -229,7 +229,7 @@
         {
           "properties": {
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
             },
             "operator": {
               "type": "string",
@@ -238,7 +238,7 @@
               "x-entity": "operator"
             },
             "operator_unit": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/operator-unit.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/operator-unit.json",
               "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters."
             },
             "currency": {
@@ -300,7 +300,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain."
         },
         "countries": {
@@ -372,7 +372,7 @@
     "external:core/reporting-coverage.json": {
       "title": "Reporting Coverage",
       "x-status": "experimental",
-      "description": "Exact reporting-support denominator for one offering at one evaluation boundary. Coverage is independent of freshness, finality, and delivery health. It prevents a covered subset from being represented as a complete media-buy or campaign total.",
+      "description": "Reporting support for one offering at one evaluation boundary, independent of freshness, finality and delivery health.",
       "type": "object",
       "properties": {
         "status": {
@@ -392,7 +392,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true,
           "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope."
@@ -401,7 +401,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -409,7 +409,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -417,7 +417,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -425,15 +425,18 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
+        },
+        "not_owed_media_buy_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/properties/unknown_media_buy_ids"
         },
         "package_ids": {
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true,
           "description": "Exact package denominator for the evaluated media buys."
@@ -442,7 +445,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -450,7 +453,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -458,9 +461,12 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
+        },
+        "not_owed_package_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/properties/unknown_package_ids"
         },
         "limitations": {
           "type": "array",
@@ -480,13 +486,13 @@
                 ]
               },
               "media_buy_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
               },
               "package_ids": {
                 "type": "array",
                 "maxItems": 1000,
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
                 },
                 "minItems": 1,
                 "uniqueItems": true
@@ -515,9 +521,9 @@
         "limitations"
       ],
       "x-adcp-validation": {
-        "partition": "The four media-buy classification arrays MUST be pairwise disjoint and their union MUST equal media_buy_ids. The three package classification arrays MUST be pairwise disjoint and their union MUST equal package_ids. Every limitation media_buy_id and package_id MUST belong to those denominators.",
-        "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
-        "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
+        "partition": "Buy and package classes MUST each partition their denominator (pairwise disjoint, exact union). Omitted not_owed_media_buy_ids and not_owed_package_ids are empty. Only revisions may use these exemptions (see reporting-revision.json, coverage). Limitations MUST name in-scope IDs.",
+        "status": "Ignore not-owed IDs for status only. The explicit empty denominator is full, including all not owed. Use full if every owed buy is fully covered and every owed package covered. Otherwise use partial for any covered package, fully covered media buy, or partially covered media buy. A partially covered media buy counts as a covered item when excluding none and unknown. With no coverage use unknown for any unknown item, else none (all unsupported).",
+        "aggregation": "Not owed contributes no row, measured zero, or control total. Metrics over covered_package_ids are partial unless full; never label them complete buy/campaign totals. Do not weaken the selected definition."
       },
       "additionalProperties": true,
       "$defs": {
@@ -553,7 +559,7 @@
           "x-entity": "reporting_offering"
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering.json#/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -566,7 +572,7 @@
         "standard_dimensions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-dimension.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-dimension.json"
           },
           "maxItems": 16,
           "uniqueItems": true,
@@ -588,7 +594,7 @@
           "description": "Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest."
         },
         "dimension_systems": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dimension-systems.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-dimension-systems.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them."
@@ -663,7 +669,7 @@
             "primary_keys": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonicalization-contract.json#/$defs/ReportingPrimaryKey"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-canonicalization-contract.json#/$defs/ReportingPrimaryKey"
               },
               "minItems": 1,
               "uniqueItems": true,
@@ -708,20 +714,20 @@
           "additionalProperties": true
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule-offering.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-schedule-offering.json",
           "description": "Period and availability SLA this offering can honor. For example, PT1H with snapshot finality explicitly advertises hourly provisional snapshots; a separate P1D official offering advertises daily finalized reporting."
         },
         "supported_finality": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-finality.json"
           },
           "minItems": 1,
           "uniqueItems": true,
           "description": "Finality classes available under this exact report definition, schedule, and delivery method. snapshot is an explicit provisional capability, not inferred from poll frequency. Use separate atomic offerings when snapshot and official schedules or methods differ."
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-reconciliation-mode.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-reconciliation-mode.json",
           "description": "Receipt contract included in this atomic offering. Billing offerings MUST require consumer_receipt."
         },
         "method": {
@@ -729,7 +735,7 @@
           "description": "Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.",
           "properties": {
             "pattern": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/$defs/ReportingDeliveryPattern"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-offering.json#/$defs/ReportingDeliveryPattern"
             },
             "transport": {
               "type": "string",
@@ -738,7 +744,7 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
             },
             "destination_modes": {
               "type": "array",
@@ -806,7 +812,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dataset-share-destination.json#/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-dataset-share-destination.json#/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -831,7 +837,7 @@
             "reader_compatibility": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-resource.json#/$defs/ReportingReaderCompatibilityItem"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-resource.json#/$defs/ReportingReaderCompatibilityItem"
               },
               "uniqueItems": true,
               "maxItems": 32
@@ -1069,14 +1075,14 @@
       "type": "object",
       "properties": {
         "metro": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json",
           "description": "Metro system of the metro breakdown, such as nielsen_dma. Required on an offering whose standard_dimensions include metro."
         },
         "postal_area": {
           "type": "array",
           "description": "Countries and their postal systems in the postal_area breakdown, each a valid country-local pairing from postal-country-system.json, the same pairing geo-delivery-metrics.json and postal targeting use. Required on an offering whose standard_dimensions include postal_area.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-country-system.json"
           },
           "minItems": 1,
           "maxItems": 16,
@@ -1108,7 +1114,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         },
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/postal-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/postal-system.json",
           "description": "Country-local postal code system."
         }
       },
@@ -1306,7 +1312,7 @@
           "type": "array",
           "maxItems": 32,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonicalization-contract.json#/$defs/ReportingPrimaryKey"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-canonicalization-contract.json#/$defs/ReportingPrimaryKey"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -1483,7 +1489,7 @@
           "maxLength": 64
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule.json#/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-schedule.json#/$defs/ReportingScheduleAlignment"
         },
         "period_anchor_policy": {
           "type": "string",
@@ -1719,7 +1725,7 @@
           "description": "Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M."
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule.json#/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-schedule.json#/$defs/ReportingScheduleAlignment"
         },
         "period_anchor": {
           "type": "string",
@@ -1909,10 +1915,10 @@
               "description": "Storage transport such as s3, gcs, azure_blob, sftp, or https_put (experimental in 3.3). A transport names how immutable objects are written. Delivering rows inline in a request body, without objects and a manifest, is not file_transfer; that is reporting_webhook."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-write-destination.json"
             },
             "format": {
               "type": "string",
@@ -1952,10 +1958,10 @@
               "description": "Sharing transport such as delta_sharing, snowflake_secure_sharing, or bigquery_authorized_view."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dataset-share-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-dataset-share-destination.json"
             }
           },
           "required": [
@@ -1983,10 +1989,10 @@
               "description": "Warehouse or transfer transport such as bigquery, snowflake, databricks_sql, or gam_bigquery_transfer."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-delivery-method.json#/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-write-destination.json"
             }
           },
           "required": [
@@ -2153,7 +2159,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dataset-share-destination.json#/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-dataset-share-destination.json#/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -2231,7 +2237,7 @@
           "description": "Non-secret provider-native object, relation, or share identifier. MUST NOT contain an activation URL, signed URL, bearer token, password, private key, or embedded credential."
         },
         "native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-native-version-ref.json"
         },
         "manifest_version": {
           "type": "string",
@@ -2261,7 +2267,7 @@
           "maxItems": 100,
           "description": "Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-resource.json#/$defs/ReportingReaderCompatibilityItem"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-resource.json#/$defs/ReportingReaderCompatibilityItem"
           },
           "uniqueItems": true
         }

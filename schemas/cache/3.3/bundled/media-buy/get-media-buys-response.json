@@ -12300,6 +12300,14 @@
                           },
                           "uniqueItems": true
                         },
+                        "not_owed_media_buy_ids": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "$ref": "#/definitions/ReportingMediaBuyId"
+                          },
+                          "uniqueItems": true
+                        },
                         "package_ids": {
                           "type": "array",
                           "maxItems": 1000,
@@ -12326,6 +12334,14 @@
                           "uniqueItems": true
                         },
                         "unknown_package_ids": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "$ref": "#/definitions/ReportingPackageId"
+                          },
+                          "uniqueItems": true
+                        },
+                        "not_owed_package_ids": {
                           "type": "array",
                           "maxItems": 1000,
                           "items": {
@@ -12386,9 +12402,9 @@
                         "limitations"
                       ],
                       "x-adcp-validation": {
-                        "partition": "The four media-buy classification arrays MUST be pairwise disjoint and their union MUST equal media_buy_ids. The three package classification arrays MUST be pairwise disjoint and their union MUST equal package_ids. Every limitation media_buy_id and package_id MUST belong to those denominators.",
-                        "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
-                        "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
+                        "partition": "Buy and package classes MUST each partition their denominator (pairwise disjoint, exact union). Omitted not_owed_media_buy_ids and not_owed_package_ids are empty. Only revisions may use these exemptions (see reporting-revision.json, coverage). Limitations MUST name in-scope IDs.",
+                        "status": "Ignore not-owed IDs for status only. The explicit empty denominator is full, including all not owed. Use full if every owed buy is fully covered and every owed package covered. Otherwise use partial for any covered package, fully covered media buy, or partially covered media buy. A partially covered media buy counts as a covered item when excluding none and unknown. With no coverage use unknown for any unknown item, else none (all unsupported).",
+                        "aggregation": "Not owed contributes no row, measured zero, or control total. Metrics over covered_package_ids are partial unless full; never label them complete buy/campaign totals. Do not weaken the selected definition."
                       },
                       "additionalProperties": true
                     },
@@ -28152,6 +28168,14 @@
                                     ],
                                     "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
                                   },
+                                  "asset_source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "buyer_uploaded"
+                                    ],
+                                    "default": "buyer_uploaded",
+                                    "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
+                                  },
                                   "width": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -41217,6 +41241,14 @@
                                                         }
                                                       ],
                                                       "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
+                                                    },
+                                                    "asset_source": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "buyer_uploaded"
+                                                      ],
+                                                      "default": "buyer_uploaded",
+                                                      "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
                                                     },
                                                     "width": {
                                                       "type": "integer",
@@ -55466,6 +55498,14 @@
                                     ],
                                     "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
                                   },
+                                  "asset_source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "buyer_uploaded"
+                                    ],
+                                    "default": "buyer_uploaded",
+                                    "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
+                                  },
                                   "width": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -68532,6 +68572,14 @@
                                                       ],
                                                       "description": "Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic."
                                                     },
+                                                    "asset_source": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "buyer_uploaded"
+                                                      ],
+                                                      "default": "buyer_uploaded",
+                                                      "description": "Where the rendered creative comes from. Same production-source axis as `image.json#asset_source`, restricted here to `buyer_uploaded` (the default): a display tag is buyer-supplied markup or a buyer-served ad-request URL, so the seller never renders, records or synthesizes it. The other shared values (`publisher_host_recorded`, `seller_pre_rendered_from_brief`, `seller_human_designed`, `agent_synthesized`, `publisher_owned_reference`) have no defined behavior on `display_tag`. Omitting the field means `buyer_uploaded`, so an option that omits it matches a projection that sets it explicitly (for example the `display_html` reference projection). The `slots` declaration is the binding contract for what the buyer ships; `asset_source` is informational."
+                                                    },
                                                     "width": {
                                                       "type": "integer",
                                                       "minimum": 1,
@@ -81088,8 +81136,8 @@
         "collection_catalog.bulk_change": "Experimental (media_buy.collection_catalog) account-anchored fire. Sent instead of per-card events when one operation touches more than 5% of the collection card catalog or more than 100 cards, whichever is smaller, such as a scheduled follower-count sweep. Payload: `wholesale-feed-webhook.json` carrying a `collection_catalog.bulk_change` event with a summary, approximate count, repair recommendation, and `applies_to`; no cards. Receivers replace the card mirror from a complete unfiltered `list_collections` read without `if_collections_version`. Separate from `wholesale_feed.bulk_change`, whose subscribers never receive it. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
         "capabilities.changed": "Agent-anchored fire. Sent when the seller's advertised `get_adcp_capabilities` document materially changes. Fires per subscriber against each caller-scoped agent `notification_configs[]` entry managed through `sync_principal` or `sync_agent_notification_configs` whose `event_types` includes this value. Payload: `capabilities-changed-webhook.json`. The payload does not include the full capability document; receivers SHOULD re-run `get_adcp_capabilities`, compare `adcp.capability_changes.capabilities_version` or `last_modified` when present, and update their cache from that fresh response. **notification_id**: stable per material capability revision; re-emissions of the same revision reuse the id, and a later material revision receives a new id.",
         "reporting.delivery_ready": "Experimental account-anchored readiness doorbell, managed-delivery tier only (it names a materialization at a destination; Core configurations never fire it). Fires after one immutable reporting materialization is observable through the intended consumer path. Payload: `reporting-delivery-ready-webhook.json`; it carries identities and readiness metadata, never report rows or credentials. Receivers repair missed, duplicate, or out-of-order fires through `get_reporting_status`. **notification_id**: stable per reporting_materialization_id reaching its ready state across re-emissions; a new retry/materialization receives a new id.",
-        "reporting.status_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires when an obligation or configuration health state transitions in either direction \u2014 waiting to delayed, delayed to action_required, and recovery back to healthy or complete \u2014 including purely clock-driven transitions that no positive doorbell would ever announce. Payload: `reporting-status-changed-webhook.json`; it carries identifiers, the new health, and stable issue ids, never report rows. Push is optional in every tier: polling `get_reporting_status` remains the authoritative recovery path, and receivers repair every fire through it. **notification_id**: stable per (reporting_obligation_id or delivery_config_id, health transition); re-emissions reuse the id, and a later distinct transition receives a new id.",
-        "reporting.ledger_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires for each newly committed revision or post-official adjustment whether or not obligation health changes. Payload: `reporting-ledger-changed-webhook.json`; it carries the immutable record identity but no rows or credentials. Receivers repair missed, duplicate, or out-of-order fires from their own durable get_reporting_status changes_after checkpoint. **notification_id**: stable per reporting_revision_id or reporting_adjustment_id; re-emissions reuse it.",
+        "reporting.status_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires when an obligation or configuration health state transitions in either direction \u2014 waiting to delayed, delayed to action_required, and recovery back to healthy or complete \u2014 including purely clock-driven transitions that no positive doorbell would ever announce. A seller SHOULD NOT fire it when the only health change is an empty first snapshot moving an obligation from waiting to healthy or complete: a snapshot revision with row_count 0 when no earlier revision of the same logical slice was ever committed. Firstness comes from the slice's commit history, not the presence of supersedes_reporting_revision_id; control totals do not determine emptiness. Every other health transition still fires, including a failure, recovery, non-empty first revision, or any later revision that changes health. Payload: `reporting-status-changed-webhook.json`; it carries identifiers, the new health, and stable issue ids, never report rows. Push is optional in every tier: polling `get_reporting_status` remains the authoritative recovery path, and receivers repair every fire through it. **notification_id**: stable per (reporting_obligation_id or delivery_config_id, health transition); re-emissions reuse the id, and a later distinct transition receives a new id.",
+        "reporting.ledger_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires for each newly committed revision or post-official adjustment whether or not obligation health changes. A seller SHOULD NOT fire it for an empty first snapshot: a snapshot revision with row_count 0 when no earlier revision of the same logical slice was ever committed. Firstness comes from the slice's commit history, not the presence of supersedes_reporting_revision_id; control totals do not determine emptiness. Receivers learn about empty periods by reading. Payload: `reporting-ledger-changed-webhook.json`; it carries the immutable record identity but no rows or credentials. Receivers repair missed, duplicate, or out-of-order fires from their own durable get_reporting_status changes_after checkpoint. **notification_id**: stable per reporting_revision_id or reporting_adjustment_id; re-emissions reuse it.",
         "principal.changed": "Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, a change to the accepted declarations intersection, or a reporting subscription change (accounts_unauthorized changing, a coverage exception opening or closing, or the subscription moving to action_required). Not fired for the caller's own mutations \u2014 the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id.",
         "proposal.created": "Experimental (media_buy.open_opportunities) account-anchored invalidation. Sent when the seller creates a later proposal for an opportunity under the buyer's later_proposals consent, after the creating task completed. A seller offer against an accepted media buy is not a later proposal and uses the buy-scoped sibling `proposal.offered` (media_buy.seller_offers); `media_buy_update` is out of scope for later proposals. Never sent for proposals returned in a task response, and never delivered to a task's push_notification_config. Payload: `proposal-created-webhook.json`, identifiers only; the payload is not the proposal, and receivers MUST read the snapshot with `list_proposals` before refining, accepting, or declining it. **anchor**: account. **notification_id**: equals `proposal_id`; a proposal is created once, so retries and deliberate re-emissions reuse it. **repair key**: `proposal_id` within the account, read through `list_proposals`. **classification**: invalidation.",
         "account_request.changed": "Experimental (account.requests) caller-anchored invalidation: a seller-driven change to one of the caller's account requests. **anchor**: caller. **notification_id**: per request transition; re-emissions reuse it. **repair key**: `request_id` via `list_accounts (include_requests)`. **classification**: invalidation.",
@@ -82918,7 +82966,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-12-03T16:46:33.155Z",
+    "generatedAt": "2026-12-20T00:37:05.587Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

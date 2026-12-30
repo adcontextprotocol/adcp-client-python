@@ -30,11 +30,11 @@
           "const": "file_transfer"
         },
         "transport": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/cloud-storage-protocol.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/cloud-storage-protocol.json",
           "description": "Storage protocol."
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor whose rails are used."
         }
       },
@@ -55,7 +55,7 @@
           "const": "dataset_query"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor whose rails are used."
         }
       },
@@ -80,7 +80,7 @@
           "const": "clean_room"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor whose rails are used."
         }
       },
@@ -100,7 +100,7 @@
           "const": "platform_distribution"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor whose rails are used."
         }
       },

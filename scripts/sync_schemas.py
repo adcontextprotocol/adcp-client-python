@@ -263,6 +263,9 @@ def load_release_pin(version: str) -> dict | None:
     # Keep the exact identity in the audited pin; no wildcard or fallback.
     if re.fullmatch(r"3\.2\.[0-9]+", version):
         allowed_identities.add(release_workflow + "3.2.x")
+    # Stable 3.3 patches come from the 3.3 maintenance workflow; 3.3.0 came from main.
+    if re.fullmatch(r"3\.3\.[1-9][0-9]*", version):
+        allowed_identities.add(release_workflow + "3.3.x")
     if (
         pin.get("version") != version
         or pin.get("bundle_url") != f"https://adcontextprotocol.org/protocol/{version}.tgz"

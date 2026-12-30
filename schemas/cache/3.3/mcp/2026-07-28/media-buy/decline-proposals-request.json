@@ -137,7 +137,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -157,7 +157,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -206,7 +206,7 @@
           "description": "Immutable proposal ID returned by request_proposals or refine_proposals."
         },
         "reason": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/proposal-decline-reason.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/proposal-decline-reason.json"
         },
         "detail": {
           "type": "string",
@@ -304,7 +304,7 @@
           "description": "How seriously the buyer is evaluating supply in this cycle."
         },
         "planning_horizon": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/date-range.json",
           "description": "Inclusive calendar range in which the buyer expects the campaign to run."
         },
         "response_deadline": {
@@ -364,7 +364,7 @@
             "min_interval": {
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
                 },
                 {
                   "not": {

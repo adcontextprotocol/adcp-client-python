@@ -6,7 +6,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     },
     {
       "if": {
@@ -52,7 +52,7 @@
   "x-mutates-state": true,
   "properties": {
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account-ref.json",
       "description": "Account that owns these creatives."
     },
     "creatives": {
@@ -61,20 +61,20 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-asset.json"
           },
           {
             "type": "object",
             "properties": {
               "revision_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-revision-id.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-revision-id.json",
                 "description": "Optional buyer-assigned identity for this exact input-content state. Buyers may send it to any 3.2 peer; creative.supports_revisions gates reliance on immutability, echo, readback, and delivery correlation, not whether the open request shape may carry the field. Within a supporting seller, a revision_id is immutable under one creative_id: reusing it with different canonical revision content MUST fail with CREATIVE_REVISION_CONTENT_MISMATCH. Metadata and assignment fields excluded from revision content may change without minting a new revision."
               },
               "localization": {
                 "description": "Sync-only materialized-localization mutation. The top-level assets are the source variant; optional locale_fallbacks declare buyer-approved language-family substitutions, and default_locale_variant_id selects the final serving fallback. An object transactionally replaces the source assets and complete locale set, omission preserves existing localization only when the top-level source assets are unchanged, and null removes localization. This field never requests translation or generation. Receivers MUST advertise get_adcp_capabilities creative.localization before accepting it.",
                 "anyOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-localization.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-localization.json"
                   },
                   {
                     "type": "null"
@@ -335,14 +335,14 @@
                 "type": "array",
                 "maxItems": 100,
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assignment-tracker.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assignment-tracker.json"
                 },
                 "minItems": 1,
                 "description": "Additional measurement trackers for this creative on this package only, fired alongside the creative's own trackers without changing the library creative, its revision, or its approval. Requires creative.supports_assignment_trackers: true; buyers MUST NOT send this field otherwise and unsupported agents MUST reject it with UNSUPPORTED_FEATURE. The seller MUST fire every accepted tracker at its declared event or reject the assignment through existing assignment errors; trackers MUST NOT be silently dropped. Creative and assignment trackers together count against the effective format's tracker-slot limits, including canonical params.slots[].max and legacy repeatable-group max_count. Each assignment tracker consumes one compatible tracker-slot occurrence without moving creative assets (impression_tracker takes impression, click_tracker takes click, viewability_tracker takes viewable_* and audible_video_complete, any other pixel_tracker slot takes any event); reject if no allocation satisfies each slot's event and count constraints. These limits apply only when the effective format declares at least one tracker slot: a format that declares none makes no slot-limit claim, and the seller still fires every accepted tracker or rejects the assignment. Each accepted occurrence fires once per logical event; identical URLs are not deduplicated. A supplied list replaces the prior assignment tracker list. Omission on an additive upsert preserves existing assignment trackers. To clear them, atomically unassign then assign without this field, retaining any other authored assignment settings. Empty arrays and null are not accepted.",
                 "x-added-in": "3.3.0"
               },
               "landing_page_url": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-bearing-url.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/macro-bearing-url.json",
                 "description": "Override the creative's click-through destination for this creative on this package only, without changing the library creative. The override applies to every click-through destination for this assignment, including per-state destinations; partial application MUST be rejected. AdCP macros follow the same rules as the creative's own click-through without declarations, retaining existing 3.x compatibility behavior. Declarations on the original creative assets do not transfer to this URL. Requires creative.supports_assignment_landing_page: true; buyers MUST NOT send this field otherwise and sellers without the capability MUST reject it with UNSUPPORTED_FEATURE. The seller MUST serve the override or reject the assignment through existing assignment errors, including when an embedded HTML, JavaScript, or VAST click cannot be overridden. Creative approval remains valid; destination review applies to the assignment. Omission on an additive upsert preserves an existing override. To restore inheritance, atomically unassign then assign without this field; null is not accepted.",
                 "x-added-in": "3.3.0"
               },
@@ -365,7 +365,7 @@
                 "x-added-in": "3.3.0",
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment-ref.json"
                 },
                 "minItems": 1,
                 "maxItems": 500,
@@ -482,7 +482,7 @@
                 "x-added-in": "3.3.0",
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment-ref.json"
                 },
                 "minItems": 1,
                 "maxItems": 500,
@@ -634,19 +634,19 @@
       "description": "When true, rehearse this sync_creatives operation without applying it. Validates the actual trafficking request in the seller's current context, including library upsert semantics, creative IDs, assignments, account-scoped gates, and seller policies, then returns what would be created/updated/deleted. This is distinct from validate_input, which only validates manifest structure against canonical/product format targets."
     },
     "validation_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/validation-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/validation-mode.json",
       "default": "strict",
       "description": "Validation strictness. 'strict' fails entire sync on any validation error. 'lenient' processes valid creatives and reports errors."
     },
     "push_notification_config": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
       "description": "Optional webhook configuration for async sync notifications. The agent will send a webhook when sync completes if the operation takes longer than immediate response time (typically for large bulk operations or manual approval/HITL)."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

@@ -7,7 +7,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     },
     {
       "not": {
@@ -58,7 +58,7 @@
           ]
         },
         "pagination": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-request.json"
         }
       },
       "required": [
@@ -68,10 +68,10 @@
       "additionalProperties": true
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "additionalProperties": true,

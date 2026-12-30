@@ -6,7 +6,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -30,7 +30,7 @@
               "consumer_status": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-consumer-status.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-consumer-status.json"
                   },
                   {
                     "required": [
@@ -57,7 +57,7 @@
               "consumer_status": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-consumer-status.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-consumer-status.json"
                   },
                   {
                     "required": [
@@ -91,7 +91,7 @@
               "errors": {
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
                 },
                 "minItems": 1,
                 "maxItems": 16
@@ -110,10 +110,10 @@
       "maxItems": 100
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

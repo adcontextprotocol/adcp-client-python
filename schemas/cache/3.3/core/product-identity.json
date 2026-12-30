@@ -38,7 +38,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/match-key.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/match-key.json"
           },
           {
             "not": {

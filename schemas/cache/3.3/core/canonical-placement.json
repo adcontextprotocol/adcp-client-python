@@ -99,7 +99,7 @@
           "$ref": "#/definitions/CanonicalDoohScreenResolution"
         },
         "motion": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/dooh-motion-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/dooh-motion-type.json",
           "description": "Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements."
         },
         "location": {
@@ -107,7 +107,7 @@
           "x-added-in": "3.3.0"
         },
         "impression_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier the seller plans to estimate this placement's audience on, so a buyer can compare and filter products before buying. A product mixing screens on different tiers declares it per placement. Delivery reports the realised tiers, which can include the seller's model on a sensor-equipped screen while its sensor is not reporting. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
@@ -165,7 +165,7 @@
       "description": "For publisher_ref, the adagents.json publisher namespace. For seller_inline, optional inventory-publisher attribution only."
     },
     "seller_agent": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/seller-agent-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/seller-agent-ref.json",
       "description": "Defining sales agent for seller_inline identity. Recommended for new declarations; optional only to preserve legacy product-context placements."
     },
     "name": {
@@ -192,14 +192,14 @@
     "format_options": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-option.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-format-option.json"
       },
       "minItems": 1
     },
     "video_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/video-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/video-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -207,7 +207,7 @@
     "audio_distribution_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-distribution-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audio-distribution-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -215,7 +215,7 @@
     "sponsored_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sponsored-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/sponsored-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -223,7 +223,7 @@
     "social_placement_surfaces": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/social-placement-surface.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/social-placement-surface.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -235,7 +235,7 @@
         "type": "object",
         "properties": {
           "type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/identifier-types.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/identifier-types.json"
           },
           "value": {
             "type": "string"

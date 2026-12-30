@@ -49,7 +49,7 @@
       "uniqueItems": true
     },
     "billed_quantity": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-control-total.json",
       "description": "Quantity this line bills, in the control-total value and unit shape (for example impressions or spots). The name matches a control total of the referenced revisions' pinned report definition, and all referenced revisions share one report definition when billed_quantity is present. The value MUST be non-negative; direction is carried by invoice_kind."
     },
     "amount": {

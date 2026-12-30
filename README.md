@@ -383,8 +383,8 @@ Guides: [seller](docs/reporting-subscriptions-seller.md) · [buyer](docs/reporti
 
 ## AdCP version support
 
-SDK 10 is built against **AdCP 3.3.0**, the AdCP 3.3 general-availability
-release, and keeps canonical creatives the primary Python contract. It
+SDK 10 is built against **AdCP 3.3.7**, a maintenance release of AdCP 3.3,
+and keeps canonical creatives the primary Python contract. It
 negotiates AdCP 3.0, 3.1, 3.2 and 3.3. On the wire, 3.3 is `"3.3"`, because
 `adcp_version` carries release precision only. `"3.3-rc.3"`, the last 3.3 release
 candidate, is a deprecated alias of `"3.3"` (removed in 11.0), like
@@ -398,7 +398,7 @@ intentionally independent:
 import adcp
 
 adcp.get_adcp_sdk_version()   # SDK package version, e.g. "10.0.0"
-adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.3.0"
+adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.3.7"
 ```
 
 Client calls and server handlers use current application models while the SDK
@@ -433,7 +433,7 @@ the SDK's supported versions in the error details.
 - **[Migrating from SDK 6 to 7](https://github.com/adcontextprotocol/adcp-client-python/blob/main/MIGRATION_v6_to_v7.md)** - Breaking API, security, concurrency, and webhook changes
 - **[Migrating from SDK 7 to 8](https://github.com/adcontextprotocol/adcp-client-python/blob/main/MIGRATION_v7_to_v8.md)** - Secure webhook defaults and telemetry changes
 - **[Migrating from SDK 8 to 9](MIGRATION_v8_to_v9.md)** - Strict validation, HTTP security and reporting caller ownership
-- **[Migrating from SDK 9 to 10](MIGRATION_v9_to_v10.md)** - AdCP 3.3.0: every breaking change with its adopter action, type-level changes and the two `TaskStatus` enums
+- **[Migrating from SDK 9 to 10](MIGRATION_v9_to_v10.md)** - AdCP 3.3: every breaking change with its adopter action, type-level changes and the two `TaskStatus` enums
 - **[Migrating from AdCP 3.1 to 3.2](MIGRATION_ADCP_3.1_TO_3.2.md)** - Compact lifecycle adoption and old/new compatibility matrix
 - **[Durable legacy purchase continuations](docs/legacy-purchase-continuations.md)** - Safe products-only compatibility redemption and crash recovery
 - **[Media-buy lifecycle coordinator](docs/media-buy-lifecycle-coordinator.md)** - Negotiated catalog-to-purchase workflow across AdCP 3.0, 3.1, and 3.2; remaining buyer parity is tracked in [#1154](https://github.com/adcontextprotocol/adcp-client-python/issues/1154)

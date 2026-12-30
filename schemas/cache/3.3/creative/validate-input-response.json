@@ -10,7 +10,7 @@
     "results": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/validate-input-result.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/creative/validate-input-result.json"
       },
       "description": "Per-target validation results."
     }
@@ -18,7 +18,7 @@
   "additionalProperties": true,
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ]
 }

@@ -154,7 +154,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1version-envelope.json"
         }
       ],
       "properties": {
@@ -163,16 +163,16 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1task-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1task-id.json"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1task-message.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1task-message.json"
         },
         "timestamp": {
           "type": "string",
@@ -183,10 +183,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -450,7 +450,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -469,7 +469,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1webhook-signing-profile.json",
           "x-added-in": "3.3.0"
         }
       },
@@ -504,7 +504,7 @@
       "type": "object",
       "properties": {
         "identifier": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1identifier.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1identifier.json"
         },
         "record_id": {
           "type": "string"
@@ -531,7 +531,7 @@
                 "type": "string"
               },
               "status": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1feature-check-status.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1feature-check-status.json"
               },
               "policy_id": {
                 "type": "string"
@@ -569,10 +569,10 @@
           }
         },
         "authorization": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:property~1authorization-result.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:property~1authorization-result.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -586,7 +586,7 @@
       "type": "object",
       "properties": {
         "type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1identifier-types.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/property/validate-property-delivery-response.json#/$defs/external:enums~1identifier-types.json"
         },
         "value": {
           "type": "string"

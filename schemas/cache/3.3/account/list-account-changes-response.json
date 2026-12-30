@@ -6,7 +6,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "discriminator": {
@@ -58,7 +58,7 @@
       "type": "array",
       "description": "Matching changes in oldest-first total account order. Timestamps are descriptive and do not define this order.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-change.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account-change.json"
       },
       "maxItems": 100
     },
@@ -182,14 +182,14 @@
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "additionalProperties": true,

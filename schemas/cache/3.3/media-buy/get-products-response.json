@@ -5,15 +5,17 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     },
     {
+      "description": "reason and suggestions are the GetProductsRejected explanation, so they MUST NOT appear on the completed or failed bodies this document defines. The guard names those statuses rather than every status except rejected: in-flight statuses (submitted, working, input-required, auth-required, canceled, unknown) are governed by their status-specific schemas, and get-products-async-response-input-required.json declares its own reason and suggestions.",
       "if": {
         "properties": {
           "status": {
-            "not": {
-              "const": "rejected"
-            }
+            "enum": [
+              "completed",
+              "failed"
+            ]
           }
         },
         "required": [
@@ -49,7 +51,7 @@
         ]
       },
       "then": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/get-products-rejected.json"
       }
     }
   ],
@@ -58,11 +60,11 @@
       "type": "array",
       "description": "Array of matching products",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product.json"
       }
     },
     "targeting_resolution": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-targeting-resolution.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/get-products-targeting-resolution.json",
       "description": "Request-level confirmation of structured hard targeting inferred from the brief. Sellers MUST include this when their structured interpretation of hard prose materially affects product eligibility, pricing, or forecasting; otherwise inclusion is a best practice. Omitted when no hard targeting was inferred from the brief."
     },
     "extensions": {
@@ -101,25 +103,25 @@
       "type": "array",
       "description": "Optional legacy proposed media plans. When the request carries media_buy_frequency_cap, every returned proposal echoes the bound value as proposal.frequency_cap. Buyers may refine or execute a committed proposal by ID.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/proposal.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/proposal.json"
       }
     },
     "errors": {
       "type": "array",
       "description": "Task-specific errors and warnings (e.g., product filtering issues)",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       }
     },
     "reason": {
       "type": "string",
       "minLength": 1,
       "maxLength": 2000,
-      "description": "Buyer-facing market explanation required only on the GetProductsRejected arm. MAY be sanitized to protect confidential seller rules. Plain text only."
+      "description": "Buyer-facing market explanation required on the GetProductsRejected arm and forbidden on completed or failed responses; in-flight statuses (for example input-required, whose envelope carries a reason code) follow their status-specific schemas. MAY be sanitized to protect confidential seller rules. Plain text only."
     },
     "suggestions": {
       "type": "array",
-      "description": "Actionable alternatives available only on the GetProductsRejected arm.",
+      "description": "Actionable alternatives available on the GetProductsRejected arm. MUST NOT appear on a completed or failed response; in-flight statuses (for example input-required) follow their status-specific schemas.",
       "maxItems": 20,
       "items": {
         "type": "string",
@@ -263,7 +265,7 @@
           "estimated_wait": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
               }
             ],
             "description": "How much additional time is expected to resolve this scope. Allows the buyer to decide whether to make a new attempt with a larger time_budget; its presence is not an automatic-retry instruction."
@@ -360,7 +362,7 @@
       ]
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-response.json",
       "description": "Cursor metadata for paginated get_products responses. In brief/refine mode, continuation pages bound returned products[] for the seller's curated or refined answer; proposals may accompany a page as plan metadata but are not independently counted by this pagination envelope, and pagination does not convert the response into an exhaustive feed contract. In wholesale mode, continuation pages walk the wholesale product feed."
     },
     "wholesale_feed_version": {
@@ -399,10 +401,10 @@
       "description": "When true, this response contains simulated data from sandbox mode."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "if": {
@@ -439,7 +441,7 @@
       ]
     },
     "then": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/media-buy/get-products-rejected.json"
     },
     "else": {
       "if": {
@@ -459,11 +461,23 @@
         ]
       },
       "else": {
-        "description": "Standard response: products[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.",
-        "required": [
-          "products",
-          "cache_scope"
-        ]
+        "if": {
+          "properties": {
+            "status": {
+              "const": "completed"
+            }
+          }
+        },
+        "then": {
+          "description": "Standard response (status completed, or status absent): products[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.",
+          "required": [
+            "products",
+            "cache_scope"
+          ]
+        },
+        "else": {
+          "description": "In-flight or non-result response (submitted, working, input-required, auth-required, canceled, unknown): no product result exists yet, or none will be produced, so this document requires neither products[] nor cache_scope. These statuses are governed by their status-specific schemas (get_products async_response_schemas, core/async-response-data.json)."
+        }
       }
     }
   },

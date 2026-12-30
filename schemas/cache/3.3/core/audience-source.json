@@ -15,7 +15,7 @@
           "const": "dataset"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Data-sharing platform hosting the shared object."
         },
         "locator": {
@@ -52,7 +52,7 @@
           "const": "platform_segment"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Distribution platform delivering the segment."
         },
         "segment_ref": {

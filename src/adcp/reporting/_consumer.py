@@ -336,19 +336,39 @@ def classify_content_mismatch(
       missing buy is the coarser failure: reporting the package shortfall of a
       revision that is missing a whole buy describes a symptom, not the cause.
 
+    A media buy or package the revision's own coverage lists as not owed (it
+    was outside its flight for the period) needs no row and no metric value.
+    An ID the revision also places in another class is not exempt.
+
     Returns ``None`` rather than raising when nothing is wrong, so a caller can
     use it as the condition for filing ``received``.
     """
     frozen_buys = _ids(obligation.media_buy_ids)
     present_buys = set(reading.media_buy_ids)
-    if any(buy not in present_buys for buy in frozen_buys):
+    exempt_buys = _not_owed(
+        revision,
+        "not_owed_media_buy_ids",
+        (
+            "fully_covered_media_buy_ids",
+            "partially_covered_media_buy_ids",
+            "unsupported_media_buy_ids",
+            "unknown_media_buy_ids",
+        ),
+    )
+    if any(buy not in present_buys and buy not in exempt_buys for buy in frozen_buys):
         return "scope_media_buy_missing"
 
-    covered = _ids(getattr(obligation.coverage, "covered_package_ids", None))
-    if covered and not set(covered) <= set(reading.package_ids):
+    covered = set(_ids(getattr(obligation.coverage, "covered_package_ids", None)))
+    covered -= _not_owed(
+        revision,
+        "not_owed_package_ids",
+        ("covered_package_ids", "unsupported_package_ids", "unknown_package_ids"),
+    )
+    if not covered <= set(reading.package_ids):
         return "coverage_short"
 
-    if definition is not None:
+    nothing_owed = bool(exempt_buys) and set(frozen_buys) <= exempt_buys and not present_buys
+    if definition is not None and not nothing_owed:
         present_metrics = set(reading.metric_names)
         if any(name not in present_metrics for name in definition.metric_names):
             return "metric_missing"
@@ -375,8 +395,16 @@ def classify_content_mismatch(
         if any(not (start <= _utc(value) < end) for value in reading.time_dimension_values):
             return "period_mismatch"
 
-    del revision  # Identity is asserted by the caller's recomputed digest.
     return None
+
+
+def _not_owed(revision: ReportingRevision, name: str, other_classes: tuple[str, ...]) -> set[str]:
+    """IDs ``revision`` classifies as not owed, and classifies no other way."""
+    coverage = getattr(revision, "coverage", None)
+    exempt = set(_ids(getattr(coverage, name, None)))
+    for other in other_classes:
+        exempt.difference_update(_ids(getattr(coverage, other, None)))
+    return exempt
 
 
 @dataclass(frozen=True)

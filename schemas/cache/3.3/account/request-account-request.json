@@ -8,15 +8,15 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     }
   ],
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_major_version"
     },
     "idempotency_key": {
       "type": "string",
@@ -48,7 +48,7 @@
       "description": "Change requests only (with account_id and change fields): whether the seller may answer by opening a separate account that carries the requested change, leaving this account unchanged (resolution: created). When false or absent, a seller that would accept the change only as a separate account rejects the request with ACCOUNT_CHANGE_REQUIRES_NEW_ACCOUNT instead. It never permits changing or retiring the named account, and it is ignored when opening an account."
     },
     "brand": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json",
       "description": "Advertiser identity. Required to open an account. Sellers matching on brand use domain and brand_id; countries is an attribute. With account_id, send brand only to change countries; domain and brand_id must equal the account's."
     },
     "operator": {
@@ -58,7 +58,7 @@
       "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, not a subdomain of it. When the brand operates directly, the brand's domain. The seller verifies it against the brand's authorized_operators and, where grants are supported, the operator's grant to the calling agent, and MAY refuse an operator that is neither a registrable domain nor the brand's domain, treating reserved .example names as account-ref.json says. Required unless account_id is sent."
     },
     "operator_unit": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/operator-unit.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/operator-unit.json",
       "description": "Optional operator-owned business unit or seat. An account attribute; name is display metadata."
     },
     "currency": {
@@ -77,22 +77,22 @@
       "description": "Request a sandbox account. An account attribute: a sandbox request does not match a production account."
     },
     "billing": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/billing-party.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/billing-party.json",
       "description": "Requested invoiced party. A requested term, not account identity. The seller accepts it exactly or rejects the request; billing is never silently remapped."
     },
     "billing_entity": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/business-entity.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/business-entity.json",
       "description": "Requested business entity for the invoiced party. A requested term, not account identity. Bank details are write-only."
     },
     "payment_terms": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/payment-terms.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/payment-terms.json",
       "description": "Requested payment terms. A requested term, not account identity. The seller accepts them or rejects the request."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

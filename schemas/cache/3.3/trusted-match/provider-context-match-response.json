@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -51,7 +51,7 @@
       "maxItems": 100,
       "description": "Offers from this provider, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/trusted-match/offer.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/trusted-match/offer.json"
       }
     },
     "cache_ttl": {

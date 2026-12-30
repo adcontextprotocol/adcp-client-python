@@ -7,15 +7,15 @@
   "type": "object",
   "properties": {
     "vendor": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/vendor",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/vendor",
       "description": "Vendor of the row this entry describes. Matches the row's `vendor`."
     },
     "metric_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/metric_id",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/metric_id",
       "description": "Metric of the row this entry describes. Matches the row's `metric_id`."
     },
     "qualifier": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/qualifier",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/qualifier",
       "description": "The row's `qualifier`, repeated verbatim when the row carries one, so provenance joins on `(vendor, metric_id, qualifier)`. Omit when the row has none."
     },
     "mechanisms": {
@@ -23,7 +23,7 @@
       "maxItems": 32,
       "description": "Mechanisms whose events enter the row's value; not every mechanism the vendor operates, and not cross-check mechanisms. `mechanisms` is the union across the row's aggregation scope. A set: order carries no meaning and values MUST NOT repeat.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-mechanism.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-mechanism.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -33,7 +33,7 @@
       "description": "Whether the vendor deduplicated across all feeds behind the listed `mechanisms` (if only some, omit and describe in the methodology). `false` means a simple union, so overlap may be double-counted; senders MUST serialize an explicit `false`. Absent means unspecified, never `false`. SHOULD be omitted for a single feed. Says nothing about dedup level (household, person, device)."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

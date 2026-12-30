@@ -138,7 +138,7 @@
         "type": "object",
         "properties": {
           "event_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/event-type.json",
             "description": "The event type"
           },
           "event_source_id": {
@@ -176,7 +176,7 @@
     "reach_unit": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
         }
       ],
       "description": "Unit of measurement for the reach field. Aligns with the reach_unit declared on optimization goals and delivery forecasts. Required when reach is present to enable cross-platform comparison."
@@ -197,7 +197,7 @@
         "period": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
             }
           ],
           "description": "Duration of the measurement window. REQUIRED when `kind` is `period` or `rolling` \u2014 declares the snapshot length (e.g., `{\"interval\": 1, \"unit\": \"days\"}` for a daily snapshot) or the trailing-window length (e.g., `{\"interval\": 7, \"unit\": \"days\"}` for trailing-7-day rolling reach). When `kind` is `cumulative`, this field is implicit (campaign-to-date) and SHOULD be omitted."
@@ -276,7 +276,7 @@
             "description": "Continuous duration threshold in seconds an impression must meet to count as a view in this entry."
           },
           "basis": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/view-threshold-basis.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/view-threshold-basis.json",
             "description": "Whether the threshold clock runs on playback time or in-view time. Required because play-time and in-view counts at the same threshold are materially different numbers."
           },
           "views": {
@@ -285,7 +285,7 @@
             "description": "Count of views meeting this entry's threshold and basis."
           },
           "standard": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
             "description": "Viewability standard governing the in-view clock for this entry. RECOMMENDED when basis is 'in_view' (MRC and GroupM thresholds differ); not applicable to play_time entries."
           }
         },
@@ -327,7 +327,7 @@
           "description": "Per-row supplementary methodology notes for DOOH impression calculation (e.g., 'rotation-based; 6-second slot weighted by 70% audience overlap'). Free-form prose for context that doesn't fit the structured measurement-vendor surface. Canonical methodology declarations belong on the measurement vendor's `get_adcp_capabilities.measurement.metrics[]` block where they're discoverable once and inherited across delivery rows; this field is for row-specific context (a particular daypart's calculation, a venue-mix exception) rather than the seller's general methodology."
         },
         "impression_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of the row's `impressions` when every play in the row was estimated on that tier. SHOULD be present whenever a DOOH row reports `impressions`. When the row's plays were estimated on different tiers, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a row never carries both. A buyer filtering on this field therefore misses mixed rows and has to read the breakdown. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
@@ -346,15 +346,15 @@
           "description": "Experimental (media_buy.dooh_impression_basis). On rows whose impressions are, wholly or through an `impression_basis_breakdown` entry, `sensor_measured` or `hybrid`, the `vendor_metric_values[]` row the sensor audience derives from, joined on `(vendor, metric_id, qualifier)`. That row carries the coverage (`measurable_plays`) and the seller\u2013vendor relationship, and the vendor catalog the methodology. When `basis_metric` is present, a matching row MUST be present in the `vendor_metric_values[]` of the delivery row that carries this `dooh_metrics`. Totals and package rows MAY omit it when the rows below them carry it.",
           "properties": {
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/vendor",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/vendor",
               "description": "Vendor of the `vendor_metric_values[]` row. Matches the row's `vendor`."
             },
             "metric_id": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/metric_id",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/metric_id",
               "description": "Metric of the `vendor_metric_values[]` row. Matches the row's `metric_id`."
             },
             "qualifier": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/qualifier",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/qualifier",
               "description": "The row's `qualifier`, repeated verbatim when the row carries one. Omit when the row has none."
             }
           },
@@ -371,7 +371,7 @@
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.dooh_impression_basis). For a row that aggregates plays estimated on different tiers \u2014 a product mixing sensor-equipped screens and screens without a sensor, or a sensor-equipped screen whose fallback plays, estimated while its sensor was not reporting, are `seller_modeled` \u2014 one entry per tier present: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to the row's. Each entry of a parent row (totals, a package) MUST equal the sum of its child rows' entries for that tier, a single-tier child counting as one entry. A row never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same `basis_metric`), and plays and spend across tiers. Billing is unchanged: a CPM bills the row's total `impressions`, all tiers together. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/impression-basis-breakdown-entry.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/impression-basis-breakdown-entry.json"
           },
           "minItems": 2
         },
@@ -409,7 +409,7 @@
                 "minimum": 0
               },
               "impression_basis": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
                 "x-status": "experimental",
                 "x-added-in": "3.3.0",
                 "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of this venue's impressions, when it differs across venues of the row. Sellers MUST omit it on a venue whose plays were estimated on different tiers."
@@ -569,7 +569,7 @@
                 "description": "Date the attested event happened. For posted events this is the posting date \u2014 display terms customarily run from the average posting date across units."
               },
               "evidence": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-evidence.json",
                 "description": "Evidence artifact for this event (completion photograph); capture time and location ride the artifact"
               }
             },
@@ -623,7 +623,7 @@
           "description": "Methodology tier of circulation_delivered: audited (a third-party circulation audit figure, with the auditor named in the row-level measurement_source) or seller_modeled (the seller's own count or estimate). Tier, not provider, mirroring ooh_metrics.estimation_basis."
         },
         "evidence": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-evidence.json",
           "description": "Tearsheet or equivalent proof of insertion for this installment. Capture time and notes ride the artifact."
         }
       },
@@ -642,7 +642,7 @@
       },
       "properties": {
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor that produced these viewability values. Optional but RECOMMENDED so the row is self-describing \u2014 buyer agents reading delivery in isolation can attribute the numbers without joining back to `package.committed_metrics` or `package.performance_standards`. The vendor's `brand.json` `agents[type='measurement']` is the discovery anchor; the metric definitions live on the agent's `get_adcp_capabilities.measurement.metrics[]` block. Same shape as `vendor_metric_value.vendor` for symmetry across vendor-attested surfaces."
         },
         "measurable_impressions": {
@@ -736,7 +736,7 @@
           }
         },
         "standard": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
           "description": "Viewability measurement standard applied to these metrics. Governs the in-view threshold for `viewable_rate`, `viewed_seconds`, and both viewed-seconds distributions."
         }
       },
@@ -846,7 +846,7 @@
         "type": "object",
         "properties": {
           "action_source": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/action-source.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/action-source.json",
             "description": "Where the conversion occurred"
           },
           "event_source_id": {
@@ -875,7 +875,7 @@
       "type": "array",
       "description": "Reported values for vendor-defined metrics that the product's `reporting_capabilities.vendor_metrics` declared. Each entry carries the vendor (BrandRef), the metric identifier within the vendor's vocabulary, the value, optional unit, and `measurable_impressions` as the coverage denominator \u2014 vendor measurement is rarely 100% of delivered impressions, since vendors only score impressions where their SDK fires or their panel matches. When a declared vendor metric is omitted from this array, buyers infer no measurement happened (no integration). One row per `(vendor.domain, vendor.brand_id, metric_id, qualifier)` per reporting period \u2014 the same vendor metric MAY appear in multiple rows only when each carries a distinct qualifier (e.g., 7-day and 30-day attribution windows); sellers MUST de-duplicate before emission and MUST NOT emit two rows with the same tuple; buyers MAY treat duplicate rows as a seller-side conformance bug. The structured `vendor_metric_values` array is the recommended path for vendor metrics; `additionalProperties: true` on this parent object is preserved so existing free-form vendor emissions remain conformant during migration.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json"
       }
     },
     "vendor_metric_provenance": {
@@ -885,7 +885,7 @@
       "x-added-in": "3.3.0",
       "description": "Experimental (media_buy.measurement_provenance). Collection-mechanism provenance for rows of `vendor_metric_values` in this object, one entry per `(vendor, metric_id, qualifier)` and joined on that key. A sibling of the closed rows, not a field on them. Sellers that emit it declare `media_buy.measurement_provenance` in `experimental_features`. Omit when no row has provenance to report.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-provenance.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-provenance.json"
       },
       "minItems": 1
     }

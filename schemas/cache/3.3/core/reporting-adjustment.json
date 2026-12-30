@@ -61,7 +61,7 @@
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-control-total.json"
       },
       "minItems": 1,
       "uniqueItems": true,

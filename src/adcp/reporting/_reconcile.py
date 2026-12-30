@@ -315,6 +315,52 @@ def _coverage_is_full(coverage: BaseModel, media_buy_ids: Iterable[object]) -> b
     )
 
 
+def _revision_coverage_matches(revision: BaseModel, obligation: BaseModel) -> bool:
+    """Whether a revision keeps the obligation's coverage, apart from not-owed IDs.
+
+    A revision may move a fully covered buy or a covered package to not owed
+    (``core/reporting-revision.json``, ``coverage``). The obligation itself is
+    unchanged, so every other classification and both denominators must agree.
+    """
+    moved_buys = _identifiers(getattr(revision, "not_owed_media_buy_ids", None))
+    moved_packages = _identifiers(getattr(revision, "not_owed_package_ids", None))
+    if not moved_buys and not moved_packages:
+        empty = {"not_owed_media_buy_ids", "not_owed_package_ids"}
+        return _json(revision.model_dump(mode="json", exclude_none=True, exclude=empty)) == _json(
+            obligation.model_dump(mode="json", exclude_none=True, exclude=empty)
+        )
+
+    def ids(source: BaseModel, name: str) -> tuple[str, ...]:
+        return _identifiers(getattr(source, name, None))
+
+    return (
+        all(
+            ids(revision, name) == ids(obligation, name)
+            for name in (
+                "media_buy_ids",
+                "partially_covered_media_buy_ids",
+                "unsupported_media_buy_ids",
+                "unknown_media_buy_ids",
+                "package_ids",
+                "unsupported_package_ids",
+                "unknown_package_ids",
+            )
+        )
+        # Sorted concatenation also refuses an ID listed in both classes.
+        and sorted(ids(revision, "fully_covered_media_buy_ids") + moved_buys)
+        == list(ids(obligation, "fully_covered_media_buy_ids"))
+        and sorted(ids(revision, "covered_package_ids") + moved_packages)
+        == list(ids(obligation, "covered_package_ids"))
+        and _json(getattr(revision, "limitations", None))
+        == _json(getattr(obligation, "limitations", None))
+        # Not-owed IDs are ignored for status, so a full period stays full.
+        and (
+            _enum(getattr(obligation, "status", None)) != "full"
+            or _enum(getattr(revision, "status", None)) == "full"
+        )
+    )
+
+
 def _iso(value: str) -> str:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
 
@@ -1406,7 +1452,7 @@ def _select_current(
         or obligation.coverage.evaluated_at != obligation.scope_resolved_at
     ):
         reasons.append("REPORTING_COVERAGE_INCOMPLETE")
-    if _json(revision.coverage) != _json(obligation.coverage):
+    if not _revision_coverage_matches(revision.coverage, obligation.coverage):
         reasons.append("REVISION_COVERAGE_MISMATCH")
     if _enum(obligation.required_finality) == "official" and _enum(revision.finality) != "official":
         reasons.append("FINALITY_NOT_MET")

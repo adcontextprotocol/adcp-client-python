@@ -5,16 +5,16 @@
   "type": "object",
   "properties": {
     "review_sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-review-sla.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/creative-review-sla.json",
       "x-added-in": "3.3.0",
       "description": "Product-scoped time to an approved or rejected decision for accepted formats. Separate from the sync_creatives action SLA, which covers ingestion. Current buy actions resolve review_sla for applicable packages; absence means no review commitment."
     },
     "co_branding": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/co-branding-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/co-branding-requirement.json",
       "description": "Co-branding requirement"
     },
     "landing_page": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/landing-page-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/landing-page-requirement.json",
       "description": "Landing page requirements"
     },
     "templates_available": {

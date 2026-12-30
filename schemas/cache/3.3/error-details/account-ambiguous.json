@@ -8,7 +8,7 @@
     "candidates": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-candidate.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/account-candidate.json"
       },
       "minItems": 2,
       "maxItems": 50
