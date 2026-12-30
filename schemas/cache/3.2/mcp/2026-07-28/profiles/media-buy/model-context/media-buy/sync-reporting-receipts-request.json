@@ -55,7 +55,6 @@
     "account",
     "idempotency_key"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/version-envelope.json": {
       "type": "object",
@@ -464,8 +463,7 @@
       }
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

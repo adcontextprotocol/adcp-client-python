@@ -33,5 +33,5 @@
   "required": [
     "persistent_identifier"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

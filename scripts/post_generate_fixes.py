@@ -3152,8 +3152,8 @@ def fix_postal_union_arm_order() -> None:
     fields have defaults. When that arm appears first, a legacy payload such as
     ``{"system": "us_zip", ...}`` is accepted as native and serializes with an
     injected ``country`` that is incompatible with the retained fused system.
-    The legacy arm forbids extra fields, so putting it first is safe: native
-    payloads with ``country`` fall through to the native arm.
+    The legacy arm accepts only fused system tokens. Native system tokens
+    fall through to the native arm even when extension fields are allowed.
     """
     target = OUTPUT_DIR / "core" / "postal_area.py"
     if not target.exists():

@@ -81,7 +81,7 @@ _RESPONSE_PROTOCOL_RESIDUE = frozenset(
 #: (task, kind, schema path, the root classes the message validates into)
 _TaskMessage = tuple[str, str, str, tuple[type[BaseModel], ...]]
 
-_VERSION_ENVELOPE_REF = "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+_VERSION_ENVELOPE_REF = "https://adcontextprotocol.org/schemas/3.2.14/core/version-envelope.json"
 
 
 def _module_name(path: Path) -> str:
@@ -400,17 +400,16 @@ def test_version_normalization_refuses_a_schema_whose_arm_is_a_bare_ref() -> Non
 
     Measured when the rewrite was applied anyway: ``RefineProposalsResponse2`` went from 10
     fields to 9 and ``RequestProposalsResponse4`` from 16 to 15, both losing
-    ``adcp_version`` -- and both carry ``extra: forbid``, so a seller echoing the version on
-    the submitted arm would have been REJECTED where it previously validated. The two
-    schemas are refused instead, and the all-arms ancestry is 70/77 either way because that
-    submitted arm gains no ancestry from the rewrite.
+    ``adcp_version``. Since the 3.2.14 refresh an echo can survive as an extra, but it
+    still needs the declared field for validation and static typing. The submitted arm
+    gains no ancestry from the rewrite.
     """
     with_ref_arm = {
         "type": "object",
         "anyOf": [
             {"required": ["results"]},
             {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/compact-task-submitted.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.14/core/compact-task-submitted.json"
             },
         ],
         "properties": {

@@ -130,5 +130,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

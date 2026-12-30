@@ -1,9 +1,4 @@
-"""The signed AdCP 3.2.7 release is the live default and retains historical bundles.
-
-Release identity values below come from the signed 3.2.7 release and its
-``schemas/releases/3.2.7.json`` pin. Until they are filled in, every test that
-depends on them fails loudly instead of passing vacuously.
-"""
+"""The signed AdCP 3.2.14 release is the live default and retains historical bundles."""
 
 from __future__ import annotations
 
@@ -11,6 +6,7 @@ import hashlib
 import json
 from copy import deepcopy
 from importlib.resources import files
+from pathlib import Path
 
 import pytest
 from jsonschema.validators import validator_for
@@ -21,31 +17,23 @@ from adcp.exceptions import ConfigurationError
 from adcp.reporting.feed import InMemoryReportingFeedStore
 from adcp.reporting.receipts import ReportingReceiptHandler
 from adcp.server.mcp_tools import MCPToolSet
-from adcp.types import OptimizationGoal
+from adcp.types import ListProductsResponse, OptimizationGoal
 from adcp.validation import schema_loader
 
-VERSION = "3.2.7"
+VERSION = "3.2.14"
 WIRE_VERSION = "3.2"
-_TODO = "TODO: fill from the signed 3.2.7 release"
-# v3.2.7 tag commit (schemas/releases/3.2.7.json source_commit).
-SOURCE = "8d1d3244b2ef33e1aeb6cfc0d332dbd79125955e"
-# SHA-256 of https://adcontextprotocol.org/protocol/3.2.7.tgz.
-BUNDLE = "01c913f1d4771f153c5a0de39450797efbef4145b6c535dd177f10b8df43f47d"
+# v3.2.14 tag commit (schemas/releases/3.2.14.json source_commit).
+SOURCE = "08cd93dd7f7004a29cf282fb17892614c1b458b5"
+# SHA-256 of https://adcontextprotocol.org/protocol/3.2.14.tgz.
+BUNDLE = "c1140c9ad577b428780ccbb6861c101d15fa9322e9792c6b8e2610809123820b"
 # SHA-256 of test-vectors/reporting-summary/complete-summary.json.
 SUMMARY_SHA = "b72eabbc00b70c1993d53140a2427ac3208e224107c66659f5f25545fb2314e0"
-# Counts from _compliance/3.2.7 after the pinned sync.
-MANIFEST_FILE_COUNT: int | None = 4239
-PROVENANCE_FILE_COUNT: int | None = 225
-PROVENANCE_SCHEMA_COUNT: int | None = 1625
-SUMMARY_CASE_COUNT: int | None = 22
+# Counts from _compliance/3.2.14 after the pinned sync.
+MANIFEST_FILE_COUNT = 4240
+PROVENANCE_FILE_COUNT = 225
+PROVENANCE_SCHEMA_COUNT = 1625
+SUMMARY_CASE_COUNT = 22
 ROOT = files("adcp").joinpath("_compliance", VERSION)
-
-
-def _pinned(value):
-    """Fail loudly while a release identity value is still a placeholder."""
-    if value is None or (isinstance(value, str) and value.startswith("TODO")):
-        pytest.fail(f"3.2.7 release identity placeholder not filled in: {value!r}")
-    return value
 
 
 def test_current_pin_and_historical_roots():
@@ -65,16 +53,18 @@ def test_current_pin_and_historical_roots():
 
 def test_signed_release_and_package_bytes():
     provenance = json.loads(ROOT.joinpath("provenance.json").read_bytes())
-    assert provenance["release"]["source_commit"] == _pinned(SOURCE)
-    assert provenance["release"]["artifacts"][VERSION + ".tgz"]["sha256"] == _pinned(BUNDLE)
+    pin = Path(__file__).resolve().parents[1] / "schemas" / "releases" / f"{VERSION}.json"
+    assert provenance["release"] == json.loads(pin.read_bytes())
+    assert provenance["release"]["source_commit"] == SOURCE
+    assert provenance["release"]["artifacts"][VERSION + ".tgz"]["sha256"] == BUNDLE
     assert provenance["release"]["certificate_identity"] == (
         "https://github.com/adcontextprotocol/adcp/.github/workflows/release.yml@refs/heads/3.2.x"
     )
     manifest = json.loads(ROOT.joinpath("bundle-manifest.json").read_bytes())
     assert manifest["adcp_version"] == manifest["published_version"] == VERSION
-    assert manifest["file_count"] == _pinned(MANIFEST_FILE_COUNT)
-    assert len(provenance["files"]) == _pinned(PROVENANCE_FILE_COUNT)
-    assert len(provenance["schemas"]) == _pinned(PROVENANCE_SCHEMA_COUNT)
+    assert manifest["file_count"] == MANIFEST_FILE_COUNT
+    assert len(provenance["files"]) == PROVENANCE_FILE_COUNT
+    assert len(provenance["schemas"]) == PROVENANCE_SCHEMA_COUNT
     for relative, expected in provenance["files"].items():
         body = ROOT.joinpath(relative).read_bytes()
         assert len(body) == expected["bytes"], relative
@@ -100,9 +90,9 @@ def test_signed_reporting_summary_vectors_on_live_schema(relative):
     summary_bytes = ROOT.joinpath(
         "test-vectors/reporting-summary/complete-summary.json"
     ).read_bytes()
-    assert hashlib.sha256(summary_bytes).hexdigest() == _pinned(SUMMARY_SHA)
+    assert hashlib.sha256(summary_bytes).hexdigest() == SUMMARY_SHA
     summary = json.loads(summary_bytes)
-    assert len(summary["cases"]) == _pinned(SUMMARY_CASE_COUNT)
+    assert len(summary["cases"]) == SUMMARY_CASE_COUNT
     validator = schema_loader.get_named_validator(relative, version=VERSION)
     assert validator is not None
     for case in summary["cases"]:
@@ -121,6 +111,51 @@ def test_signed_reporting_summary_vectors_on_live_schema(relative):
                 assert operation["op"] in {"add", "replace"}
                 parent[parts[-1]] = deepcopy(operation["value"])
         assert validator.is_valid(payload) is case["valid"], (relative, case["name"])
+
+
+def test_compact_response_preserves_version_echo_and_extensions():
+    payload = {
+        "outcome": "listed",
+        "products": [],
+        "feed_version": "feed-1",
+        "cache_scope": "public",
+        "adcp_version": WIRE_VERSION,
+        "future_field": {"value": 1},
+    }
+    validator = schema_loader.get_named_validator("media-buy/list-products-response.json")
+    assert validator is not None
+    validator.validate(payload)
+    response = TypeAdapter(ListProductsResponse).validate_json(json.dumps(payload))
+    assert response.model_dump(mode="json", exclude_unset=True) == payload
+
+
+@pytest.mark.parametrize("tool", ["buy-products", "accept-proposal", "control-media-buy"])
+def test_failed_response_allows_extensions_but_rejects_success_fields(tool):
+    validator = schema_loader.get_named_validator(f"media-buy/{tool}-response.json")
+    assert validator is not None
+    payload = {
+        "status": "failed",
+        "errors": [{"code": "INVALID_REQUEST", "message": "Invalid request"}],
+        "adcp_version": WIRE_VERSION,
+        "future_field": True,
+    }
+    validator.validate(payload)
+    assert not validator.is_valid({**payload, "media_buy_id": "mb-1"})
+    assert not validator.is_valid({**payload, "warnings": []})
+
+
+def test_notification_readback_allows_extensions_but_rejects_credentials():
+    validator = schema_loader.get_named_validator("core/agent-notification-config-state.json")
+    assert validator is not None
+    auth = {"schemes": ["Bearer"], "future_field": True}
+    state = {
+        "subscriber_id": "buyer",
+        "url": "https://buyer.example/notifications",
+        "event_types": ["capabilities.changed"],
+        "authentication": auth,
+    }
+    validator.validate(state)
+    assert not validator.is_valid({**state, "authentication": {**auth, "credentials": "secret"}})
 
 
 def test_viewable_rate_requires_a_standard_and_bounded_rate():

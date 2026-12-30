@@ -632,9 +632,8 @@ def _has_bare_ref_root_arm(schema: dict) -> bool:
 
     Measured: applying the rewrite anyway cost ``RefineProposalsResponse2`` and
     ``RequestProposalsResponse4`` their ``adcp_version`` outright (10 fields to 9, 16 to 15),
-    and both carry ``extra: forbid``, so a buyer echoing the version on the submitted arm
-    would have been REJECTED where it previously validated. Those two arms are
-    ``core/compact-task-submitted.json``, which composes no envelope of its own.
+    so a version echo on the submitted arm would lose its type and validation. Those
+    two arms are ``core/compact-task-submitted.json``, which composes no envelope of its own.
     """
     for key in ("anyOf", "oneOf"):
         arms = schema.get(key)

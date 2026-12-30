@@ -35,7 +35,7 @@
         "value",
         "value_type"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "DecimalReportingControlTotal",
@@ -68,7 +68,7 @@
         "value",
         "value_type"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

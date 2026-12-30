@@ -67,7 +67,6 @@
     "idempotency_key",
     "configuration"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:enums/principal-kind.json": {
       "enum": [
@@ -431,8 +430,7 @@
       "type": "string"
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

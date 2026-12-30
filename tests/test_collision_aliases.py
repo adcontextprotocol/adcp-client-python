@@ -274,8 +274,7 @@ def test_distinct_variants_are_distinct_classes() -> None:
     # TmpxMacro: emitted macro/value pairs vs registered macro-name strings.
     assert a.IdentityMatchTmpxMacro is not a.ProviderRegistrationTmpxMacro
 
-    # Compact proposal guidance requires currency and forbids unknown fields;
-    # the legacy proposal shape keeps currency optional and allows extensions.
+    # Compact proposal guidance requires currency. The legacy shape keeps it optional.
     assert a.CanonicalProposalTotalBudgetGuidance is not a.LegacyProposalTotalBudgetGuidance
     assert a.RefineProposalsTotalBudgetGuidance is not a.LegacyProposalTotalBudgetGuidance
 

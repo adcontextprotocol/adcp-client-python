@@ -11,11 +11,9 @@
       "$ref": "#/$defs/external:core~1context.json"
     }
   },
-  "additionalProperties": true,
   "$defs": {
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }
