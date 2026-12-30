@@ -30,7 +30,7 @@ from adcp.decisioning.observed_modes import (
     record_resolved_account_mode,
 )
 from adcp.decisioning.types import Account
-from adcp.server.base import ToolContext
+from adcp.server import ToolContext, handle_test_controller, list_test_controller_scenarios
 from adcp.server.test_controller import (
     INSECURE_ALLOW_ALL,
     TestControllerStore,
@@ -78,6 +78,48 @@ def _force_status_params() -> dict[str, Any]:
         "scenario": "force_account_status",
         "params": {"account_id": "acc_1", "status": "disabled"},
     }
+
+
+@pytest.mark.asyncio
+async def test_public_scenarios_match_discovery_for_store_class_and_instance() -> None:
+    class Store(_StubStore):
+        def __init__(self, tenant: str) -> None:
+            self.tenant = tenant
+
+    scenarios = list_test_controller_scenarios(Store)
+    assert scenarios == ["force_account_status"]
+    store = Store("seller")
+    assert list_test_controller_scenarios(store) == scenarios
+    result = await handle_test_controller(
+        store, {"scenario": "list_scenarios", "account": {"sandbox": True}}, validate_schema=True
+    )
+    assert result == {"success": True, "scenarios": scenarios}
+
+
+@pytest.mark.asyncio
+async def test_public_dispatch_checks_sandbox_before_schema() -> None:
+    # The partial envelope omits the account required by the wire schema.
+    store = _store()
+    params = _force_status_params()
+    params["params"]["status"] = "suspended"
+    denied = await handle_test_controller(store, params, validate_schema=True)
+    assert denied["error"] == "FORBIDDEN"
+
+    def resolve(ref: dict[str, Any] | None, *, auth_info: Any = None) -> Account:
+        return Account(id="acc_1", mode="sandbox", _mode_explicit=True)
+
+    invalid = await handle_test_controller(
+        store, params, account_resolver=resolve, validate_schema=True
+    )
+    assert invalid["error"] == "INVALID_PARAMS"
+    accepted = await handle_test_controller(store, params, account_resolver=resolve)
+    assert accepted["current_state"] == "suspended"
+
+    params["account"] = {"sandbox": True}
+    validated = await handle_test_controller(
+        store, params, account_resolver=resolve, validate_schema=True
+    )
+    assert validated == accepted
 
 
 # ---------------------------------------------------------------------------
@@ -477,7 +519,7 @@ async def test_resolver_receives_auth_info_from_context() -> None:
     )
     ctx = ToolContext(metadata={"adcp.auth_info": auth})
 
-    result = await _handle_test_controller(
+    result = await handle_test_controller(
         _store(),
         _force_status_params(),
         context=ctx,
