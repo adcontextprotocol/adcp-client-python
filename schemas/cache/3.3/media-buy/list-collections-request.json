@@ -7,15 +7,15 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     }
   ],
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_major_version"
     },
     "idempotency_key": {
       "type": "string",
@@ -25,12 +25,12 @@
       "description": "Optional replay key accepted uniformly on read calls."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "account": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-account-ref.json"
         }
       ],
       "description": "Optional account scope. Only the set of collections visible to the caller may vary by account; the content of a copy for a given (publisher_domain, collection_id) never does. Without account the response is cache_scope public."
@@ -39,7 +39,7 @@
       "type": "array",
       "description": "Optional selectors, the same shape as a product's collections, so a buyer can pass a product's selectors through unchanged. A selector with collection_ids is a key lookup; a selector with only publisher_domain means every collection of that publisher that this seller represents. At most 100 collection_ids in total across all selectors; sellers reject more with VALIDATION_ERROR. A key that is unknown or not visible to the caller is omitted from the response without a per-key error. Omit to browse the whole catalog.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-selector.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-selector.json"
       },
       "minItems": 1,
       "maxItems": 100
@@ -53,7 +53,7 @@
           "maxItems": 32,
           "description": "Include only collections of these kinds. Same semantics as kinds in collection/collection-list-filters.json.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-kind.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -81,7 +81,7 @@
           "minItems": 1
         },
         "genre_taxonomy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/genre-taxonomy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/genre-taxonomy.json",
           "description": "Taxonomy for genre filter values. When present, genres_include and genres_exclude values are taxonomy IDs."
         },
         "statuses": {
@@ -89,7 +89,7 @@
           "maxItems": 32,
           "description": "Include only collections with any of these statuses.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-status.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-status.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -99,7 +99,7 @@
           "maxItems": 256,
           "description": "Include only collections whose language matches any of these BCP 47 language ranges under RFC 4647 basic filtering, compared case-insensitively: 'en' matches 'en' and 'en-US', but 'en-US' does not match 'en'.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/locale-tag.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -117,7 +117,7 @@
                 "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
               },
               "brand_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json"
               }
             },
             "required": [
@@ -149,7 +149,7 @@
       "additionalProperties": true
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-request.json",
       "description": "Cursor pagination (default 50, maximum 100 per page). The cursor is outside the collections_version scope. Order is seller-defined and stable within one collections_version; if a later page returns a different collections_version, restart from the first page."
     },
     "if_collections_version": {
@@ -159,7 +159,7 @@
       "description": "Opaque collections_version from a prior list_collections response for the same scope: the canonicalized collections selectors and filters (arrays compared as sets, pagination.cursor excluded), plus account identity when that response's cache_scope was account. When it matches, the seller returns outcome unchanged without collections. A token from a different scope is a mismatch and gets a full listed response. Unrelated to feed_version and wholesale_feed_version. A webhook-fed mirror repairing after a gap sends its last applied version, never a newer webhook version."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "additionalProperties": true,

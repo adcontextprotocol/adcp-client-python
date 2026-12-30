@@ -18,7 +18,7 @@
       "type": "array",
       "maxItems": 10000,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/trust/v1/trust.json#/definitions/acknowledgement"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/trust/v1/trust.json#/definitions/acknowledgement"
       }
     },
     "next": {

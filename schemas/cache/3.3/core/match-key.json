@@ -7,11 +7,11 @@
   "type": "object",
   "properties": {
     "uid_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/uid-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/uid-type.json",
       "description": "Identifier type. Match keys draw from uid-type only; supported_identifier_types is not a match-key source."
     },
     "vendor": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
       "description": "Graph or resolution vendor that produces this key at the declared scopes. Required when uid_type is other, when scopes include households, and when a maid or publisher_first_party key lists individuals: those scopes always come from a graph, so the graph is named."
     },
     "scopes": {
@@ -20,7 +20,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
           },
           {
             "not": {
@@ -37,7 +37,7 @@
       "type": "array",
       "description": "Purposes this key supports at the declared scopes.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/match-key-use.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/match-key-use.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -46,13 +46,13 @@
       "type": "array",
       "description": "Seller-wide declarations only: property types on which this key resolves. Omit to mean every property type the seller sells. Product-level keys inherit the product's property types.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/property-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/property-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

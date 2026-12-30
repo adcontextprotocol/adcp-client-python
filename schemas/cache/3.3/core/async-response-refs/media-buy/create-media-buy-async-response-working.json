@@ -5,10 +5,10 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-working.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-working.json"
     }
   ],
   "properties": {
@@ -33,10 +33,10 @@
       "description": "Current step number"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "additionalProperties": true

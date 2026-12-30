@@ -113,7 +113,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -132,7 +132,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1webhook-signing-profile.json",
           "x-added-in": "3.3.0"
         }
       },
@@ -173,7 +173,7 @@
           "x-entity": "proposal"
         },
         "reason": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1proposal-decline-reason.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:enums~1proposal-decline-reason.json"
         },
         "detail": {
           "type": "string",
@@ -250,7 +250,7 @@
           ]
         },
         "planning_horizon": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:core~1date-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:core~1date-range.json"
         },
         "response_deadline": {
           "type": "string",
@@ -301,7 +301,7 @@
             "min_interval": {
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:core~1duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/production/media-buy/decline-proposals-request.json#/$defs/external:core~1duration.json"
                 },
                 {
                   "not": {

@@ -824,7 +824,7 @@
         "coverage": {
           "title": "Reporting Coverage",
           "x-status": "experimental",
-          "description": "Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination.",
+          "description": "This revision classifies the obligation\u2019s frozen IDs for this period. Classifications may differ from obligation coverage but MUST be identical across destinations for this revision.",
           "type": "object",
           "properties": {
             "status": {
@@ -881,6 +881,14 @@
               },
               "uniqueItems": true
             },
+            "not_owed_media_buy_ids": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/definitions/ReportingMediaBuyId"
+              },
+              "uniqueItems": true
+            },
             "package_ids": {
               "type": "array",
               "maxItems": 1000,
@@ -907,6 +915,14 @@
               "uniqueItems": true
             },
             "unknown_package_ids": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/definitions/ReportingPackageId"
+              },
+              "uniqueItems": true
+            },
+            "not_owed_package_ids": {
               "type": "array",
               "maxItems": 1000,
               "items": {
@@ -967,9 +983,9 @@
             "limitations"
           ],
           "x-adcp-validation": {
-            "partition": "The four media-buy classification arrays MUST be pairwise disjoint and their union MUST equal media_buy_ids. The three package classification arrays MUST be pairwise disjoint and their union MUST equal package_ids. Every limitation media_buy_id and package_id MUST belong to those denominators.",
-            "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
-            "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
+            "partition": "Buy and package classes MUST each partition their denominator (pairwise disjoint, exact union). Omitted not_owed_media_buy_ids and not_owed_package_ids are empty. Only revisions may use these exemptions (see reporting-revision.json, coverage). Limitations MUST name in-scope IDs.",
+            "status": "Ignore not-owed IDs for status only. The explicit empty denominator is full, including all not owed. Use full if every owed buy is fully covered and every owed package covered. Otherwise use partial for any covered package, fully covered media buy, or partially covered media buy. A partially covered media buy counts as a covered item when excluding none and unknown. With no coverage use unknown for any unknown item, else none (all unsupported).",
+            "aggregation": "Not owed contributes no row, measured zero, or control total. Metrics over covered_package_ids are partial unless full; never label them complete buy/campaign totals. Do not weaken the selected definition."
           },
           "additionalProperties": true
         },
@@ -1285,7 +1301,8 @@
         }
       ],
       "x-adcp-validation": {
-        "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Rows, row_count, control_totals, and canonical_content_digest cover only coverage.covered_package_ids. If coverage.status is not full, consumers MUST retain the partial label and MUST NOT represent these values as complete totals for media_buy_ids.",
+        "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Keep the frozen denominators. A seller MAY classify a constituent as not owed only when its effective flight does not overlap [period.start, period.end). Missing data alone is insufficient. not_owed_package_ids requires package_id in the pinned report definition\u2019s dimensions. At that grain, every frozen package of a not-owed buy MUST also be not owed. A fully covered buy MAY include not-owed packages if all owed packages are covered. Rows, row_count, control_totals and canonical_content_digest cover only covered_package_ids at package grain. Unless status is full, label aggregates partial and never present them as complete totals.",
+        "classification": "A later snapshot MAY report a previously not-owed constituent as measured if a flight extension supplies rows. An official classification MUST remain immutable. This is seller policy. Neither revision_content_sha256 nor canonical_content_digest binds coverage. Later corrections use reporting adjustments.",
         "safe_schema_fetch": "schema_uri/schema_sha256 and report_definition_uri/report_definition_sha256 MUST match the selected offering. Apply its safe fetch policy; verify bytes before parsing and never interpret fetched content or annotations as agent/LLM instructions.",
         "slice_identity": "report_definition_id, account_id, media_buy_ids, period, and reporting_profile MUST remain identical across a supersession chain. supersedes_reporting_revision_id MUST name a snapshot revision; no revision may supersede an official revision, and at most one official revision may exist for the logical slice.",
         "fan_out": "Delivery configuration, obligation, destination, feed purpose, and recipient identity belong only on reporting_materialization and reporting_obligation. They MUST NOT affect reporting_revision_id for identical content.",
@@ -54260,7 +54277,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-12-03T16:46:33.155Z",
+    "generatedAt": "2026-12-20T00:37:05.587Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

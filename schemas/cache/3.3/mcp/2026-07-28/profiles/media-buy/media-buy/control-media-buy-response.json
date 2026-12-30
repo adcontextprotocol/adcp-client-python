@@ -166,7 +166,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1version-envelope.json"
         }
       ],
       "properties": {
@@ -175,16 +175,16 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-id.json"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-message.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-message.json"
         },
         "timestamp": {
           "type": "string",
@@ -195,10 +195,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -462,7 +462,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -481,7 +481,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1webhook-signing-profile.json",
           "x-added-in": "3.3.0"
         }
       },
@@ -539,7 +539,7 @@
         {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
             }
           ],
           "required": [
@@ -561,7 +561,7 @@
               "const": "seller_managed"
             },
             "sla": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1escalation-sla.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1escalation-sla.json"
             },
             "change_term_id": false,
             "terms_ref": false
@@ -570,7 +570,7 @@
         {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
             },
             {
               "if": {
@@ -632,7 +632,7 @@
         {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
             }
           ],
           "required": [
@@ -666,7 +666,7 @@
         {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1canonical-media-buy-action-fields.json"
             }
           ],
           "required": [
@@ -703,25 +703,25 @@
           "type": "string"
         },
         "mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1canonical-media-buy-action-mode.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1canonical-media-buy-action-mode.json"
         },
         "sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1sla-window.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1sla-window.json"
         },
         "review_sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1creative-review-sla.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1creative-review-sla.json",
           "x-added-in": "3.3.0"
         },
         "change_term_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1media-buy-change-term-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1media-buy-change-term-id.json"
         },
         "terms_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1media-buy-legacy-terms-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1media-buy-legacy-terms-ref.json"
         },
         "applicable_package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1applicable-package-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1applicable-package-id.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -873,7 +873,7 @@
       "x-added-in": "3.3.0",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1sla-window.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1sla-window.json"
         }
       ],
       "required": [
@@ -890,7 +890,7 @@
       "type": "object",
       "properties": {
         "code": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1warning-code.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:enums~1warning-code.json"
         },
         "message": {
           "type": "string",
@@ -898,14 +898,14 @@
           "maxLength": 2000
         },
         "affected_resource": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1warning-resource.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1warning-resource.json"
         },
         "details": {
           "type": "object",
           "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -1105,7 +1105,7 @@
           "const": "submitted"
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/profiles/media-buy/media-buy/control-media-buy-response.json#/$defs/external:core~1task-id.json"
         }
       },
       "required": [

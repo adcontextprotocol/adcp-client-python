@@ -12,10 +12,10 @@
         "type": "object",
         "properties": {
           "change": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-change-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/creative-change-kind.json"
           },
           "serving": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/live-update-serving-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/live-update-serving-mode.json"
           },
           "on_rejection": {
             "type": "string",

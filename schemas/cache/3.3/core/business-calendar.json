@@ -12,7 +12,7 @@
       "maxLength": 128
     },
     "timezone": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/iana-timezone.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/iana-timezone.json"
     },
     "valid_from": {
       "type": "string",

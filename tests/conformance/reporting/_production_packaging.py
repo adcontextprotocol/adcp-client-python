@@ -59,8 +59,8 @@ SCHEMAS = (
 # The pinned bundle key: a stable release collapses to MAJOR.MINOR (3.3); a
 # prerelease kept its full identifier (3.3.0-rc.3).
 RETAINED_SCHEMA_VERSIONS = ("3.3",)
-# The packaged compliance tree keeps the exact release (src/adcp/_compliance/3.3.0).
-RETAINED_COMPLIANCE_RELEASES = ("3.3.0",)
+# The packaged compliance trees keep the exact releases (src/adcp/_compliance/3.3.7).
+RETAINED_COMPLIANCE_RELEASES = ("3.3.0", "3.3.7")
 
 
 def production_schema_hashes():

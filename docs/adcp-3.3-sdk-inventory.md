@@ -22,7 +22,7 @@ it adopted the bundle, and what is left to the codegen/wire-fidelity (2) and
 
 | Item | Detail | SDK status |
 | --- | --- | --- |
-| Wire pin | `src/adcp/ADCP_VERSION` is `3.3.0`, the GA release (was `3.3.0-beta.0`, then `3.3.0-beta.1` through `3.3.0-beta.6`, `3.3.0-rc.0` and `3.3.0-rc.3`; see sections 11 to 19); bundle key `3.3` (a stable release collapses to `MAJOR.MINOR`, `resolve_bundle_key`). The 3.2 cache stays synced from the signed 3.2.4 release as a preview bundle (`PREVIEW_VERSIONS`), beside 3.1.27. | done (1) |
+| Wire pin | `src/adcp/ADCP_VERSION` is `3.3.7` (section 20; was the `3.3.0` GA release, and before that `3.3.0-beta.0`, then `3.3.0-beta.1` through `3.3.0-beta.6`, `3.3.0-rc.0` and `3.3.0-rc.3`; see sections 11 to 19); bundle key `3.3` (a stable release collapses to `MAJOR.MINOR`, `resolve_bundle_key`). The 3.2 cache stays synced from the signed 3.2.4 release as a preview bundle (`PREVIEW_VERSIONS`), beside 3.1.27. | done (1) |
 | Advertised versions | `COMPATIBLE_ADCP_VERSIONS = ("3.0", "3.1", "3.2", "3.3")`; `get_supported_adcp_versions()` advertised the exact prerelease while the pin was one, never a stable `3.3`, so buyers opted into the prerelease they validated against (DR-0024). With the GA pin it advertises `3.3`. Full set: `3.0, 3.1, 3.2, 3.3, 3.2-rc.7`. | done (1) |
 | Negotiation | `negotiate_version` matches prereleases exactly. The client's outgoing conversion treats the SDK's served prerelease as its line (`is_convertible_version`), so a 3.3-beta.0 buyer still negotiates down to a 3.1 or 3.2 seller. | done (1) |
 | Translation | `convert_payload` steps 3.3-beta.0 ↔ 3.2 ↔ 3.1 ↔ 3.0 through the bundled schemas; the 3.3 step uses the `3.3.0-beta.0` bundle. Downgrades go through `_require_target_valid`, so a converted payload the older schema refuses fails as `ADCPVersionConversionError` (#1621 / #1630). | done (1); per-field rules below are (3) |
@@ -412,3 +412,22 @@ adcontextprotocol/adcp#8913 (PR #8951), #8625 (PR #8876), #8512, #8956,
 | `SIGNAL_NOT_FOUND` scope (#8956) | Covers `signal_id` only; an unresolvable `signal_agent_segment_id` is `REFERENCE_NOT_FOUND`. | `SignalsPlatform.activate_signal`'s docstring names `REFERENCE_NOT_FOUND` |
 | `format_kind` projection scope (#7929) | Projection of a newer `format_kind` applies to product format declarations only; elsewhere a newer kind is a tolerated enum value. | description only |
 | Bundled enum hoisting (#9167) | `bundled/` schemas keep call-site annotations on hoisted enums and hoist inside `definitions`. | `bundled/protocol/get_adcp_capabilities_response.py` regains field descriptions; no type change |
+
+## 20. 3.3.7 maintenance delta
+
+Adopted from the signed `3.3.7` bundle (pinned in `schemas/releases/3.3.7.json`,
+source commit `950ae7c43acf5a7b9481dff99b53f1a784c346c4` from the Fulcio
+certificate, signed by `release.yml@refs/heads/3.3.x`; the `v3.3.7` tag,
+`d84c3354`, is its "Version Packages" descendant; bundle sha256
+`33ae73c3fa3d8b4ca6534cd5809edbd33c77006ebdae31106fe750fd2cef40f1`). This is
+the whole 3.3.0 to 3.3.7 schema delta; storyboard changes are not listed.
+
+| Item | Detail | SDK status |
+| --- | --- | --- |
+| Wire pin | `3.3.7` / `3.3`; bundle key `3.3`. The 3.3.0 compliance tree and release pin stay in the wheel and sdist. | done |
+| In-flight `get_products` / `get_signals` responses (3.3.3, #9353) | The response schemas constrain only `completed` and `failed` bodies. | schemas synced; loosening only |
+| `display_tag.asset_source` (3.3.5, #9368) | Declared, with `buyer_uploaded` as the only value and the default. Another value is now refused. | generated |
+| Empty first snapshot (3.3.4, 3.3.5) | A seller SHOULD NOT fire `reporting.ledger_changed` or `reporting.status_changed` for it. | already implemented; the signed notification vectors now run |
+| Not-owed revision coverage (3.3.7) | A revision may list buys and packages outside their flight as not owed. Buyers check coverage and missing IDs over owed constituents only. | seller side already implemented; `classify_content_mismatch` and buyer reconciliation now honour it |
+| Account-timezone billing stub vector (3.3.3) | A timezone change on a billing feed owes a stub period. | already implemented; the vector runs |
+| Served-release echo and unsigned-seller signing text (3.3.2, 3.3.5) | Clarifications; no schema change. | no change |

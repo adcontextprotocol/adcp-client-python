@@ -16,7 +16,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [
@@ -38,7 +38,7 @@
           "const": "seller_managed"
         },
         "sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/escalation-sla.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/escalation-sla.json"
         },
         "change_term_id": false,
         "terms_ref": false
@@ -47,7 +47,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-media-buy-action-fields.json"
         },
         {
           "if": {
@@ -109,7 +109,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [
@@ -143,7 +143,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [

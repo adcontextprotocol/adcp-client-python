@@ -16,7 +16,7 @@
       "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound."
     },
     "precision": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-size-precision.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-size-precision.json",
       "description": "How precisely lower_bound and upper_bound are reported."
     },
     "as_of": {

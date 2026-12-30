@@ -61,7 +61,7 @@
               "description": "Delivery pattern (see core/signal-delivery-method.json). tmp_identity_match is not one."
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
               "description": "Rails vendor to require; omit to pin the pattern only."
             }
           },

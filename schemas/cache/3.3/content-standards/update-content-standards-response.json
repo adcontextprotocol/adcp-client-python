@@ -4,7 +4,7 @@
   "description": "Response from updating a content standards configuration",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
@@ -22,10 +22,10 @@
           "description": "ID of the updated standards configuration"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -46,7 +46,7 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           },
           "description": "Errors that occurred during the update",
           "minItems": 1
@@ -56,10 +56,10 @@
           "description": "If scope change conflicts with another configuration, the ID of the conflicting standards"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

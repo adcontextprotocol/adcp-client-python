@@ -1,0 +1,26 @@
+{
+  "version": "3.3.7",
+  "source_commit": "950ae7c43acf5a7b9481dff99b53f1a784c346c4",
+  "release_url": "https://github.com/adcontextprotocol/adcp/releases/tag/v3.3.7",
+  "bundle_url": "https://adcontextprotocol.org/protocol/3.3.7.tgz",
+  "certificate_identity": "https://github.com/adcontextprotocol/adcp/.github/workflows/release.yml@refs/heads/3.3.x",
+  "certificate_oidc_issuer": "https://token.actions.githubusercontent.com",
+  "artifacts": {
+    "3.3.7.tgz": {
+      "bytes": 28025179,
+      "sha256": "33ae73c3fa3d8b4ca6534cd5809edbd33c77006ebdae31106fe750fd2cef40f1"
+    },
+    "3.3.7.tgz.crt": {
+      "bytes": 2476,
+      "sha256": "f9d6031adf5cea0a54ecb193e746c10aa3166082cab031e51cbb8dfa4b451075"
+    },
+    "3.3.7.tgz.sha256": {
+      "bytes": 76,
+      "sha256": "1758a9e1bf1f27caf55a3377c600918e750caed1223d633fda0c2837a8fe0782"
+    },
+    "3.3.7.tgz.sig": {
+      "bytes": 96,
+      "sha256": "1023ab5683b57a4a016f42e1d1a67ed0145ef1e9cc10458392af1edf2667febe"
+    }
+  }
+}

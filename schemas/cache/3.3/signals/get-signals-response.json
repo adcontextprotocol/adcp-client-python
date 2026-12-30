@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -16,20 +16,20 @@
         "type": "object",
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-listing.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-listing.json"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-definition-enrichment.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-definition-enrichment.json"
           }
         ],
         "properties": {
           "signal_id": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-id.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-id.json",
             "description": "DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older Signals Protocol clients.",
             "deprecated": true
           },
           "signal_ref": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-ref.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-ref.json",
             "description": "Canonical signal reference for discovery, activation, and media-buy targeting. Provider-published signals use scope 'data_provider'. Source-native custom signals that are not published in adagents.json signals[] use scope 'signal_source'. Product-local refs are only meaningful when the response is explicitly scoped to a product context."
           },
           "signal_agent_segment_id": {
@@ -46,7 +46,7 @@
             "description": "Detailed signal description"
           },
           "value_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/signal-value-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/signal-value-type.json",
             "description": "The data type of this signal's values (binary, categorical, numeric)"
           },
           "categories": {
@@ -76,7 +76,7 @@
             "additionalProperties": true
           },
           "signal_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/signal-catalog-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/signal-catalog-type.json",
             "description": "Commercial/provenance type of signal (marketplace, custom, owned)"
           },
           "data_provider": {
@@ -91,11 +91,11 @@
             "deprecated": true
           },
           "coverage_forecast": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-coverage-forecast.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-coverage-forecast.json",
             "description": "Optional forecast-shaped signal availability guidance. When present, this is authoritative for signal-level discovery coverage. Use this to disclose the denominator, bucket semantics, not-present bucket, aggregate present bucket, and per-value coverage distribution for the signal."
           },
           "signal_status": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/signal-status.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/signal-status.json",
             "x-status": "experimental",
             "x-added-in": "3.3.0",
             "description": "Construction readiness of this signal: 'processing' (still being built, for example a custom or lookalike segment derived from a seed audience), 'ready', or 'failed'. Absent means 'ready', so agents that do not build segments on demand are unchanged. Agents MUST NOT report is_live: true or return an activation_key for a signal that is not 'ready'. Buyers SHOULD NOT call activate_signal for, or target in create_media_buy, a signal whose signal_status is 'processing' or 'failed'. Agents that emit 'processing' or 'failed' and return wholesale_feed_version MUST change it when a signal's signal_status changes; the rule binds only agents that emit those values. Distinct from the response's top-level status discriminator. Experimental (x-status: experimental): part of the signals.signal_lifecycle surface \u2014 agents that emit signal_status MUST list signals.signal_lifecycle in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice. See docs/signals/tasks/get_signals for the re-read and Submitted-arm rules."
@@ -112,14 +112,14 @@
             "type": "array",
             "description": "Array of deployment targets",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/deployment.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/deployment.json"
             }
           },
           "pricing_options": {
             "type": "array",
             "description": "Pricing options available for this signal when it has an incremental price. The buyer selects one and passes its pricing_option_id in report_usage or package-level signal_targeting_groups for billing verification. Omit when pricing is unavailable to the caller, bundled into the destination product, or has no incremental cost.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-pricing-option.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-pricing-option.json"
             },
             "minItems": 1
           }
@@ -151,7 +151,7 @@
       "maxItems": 1000,
       "description": "Experimental (signals.pricing_groups). Signal-agent default rules for how fees of signals sharing a pricing_group combine. Product-scoped signal_targeting_rules.signal_pricing_group_rules override these for the same pricing_group. A group with no rule is charged 'each'.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-pricing-group-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-pricing-group-rule.json"
       },
       "minItems": 1,
       "x-status": "experimental",
@@ -161,12 +161,12 @@
       "type": "array",
       "description": "Task-specific errors and warnings (e.g., signal discovery or pricing issues)",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
       }
     },
     "incomplete": {
       "type": "array",
-      "description": "Declares what the agent could not finish within the caller's time_budget or due to internal limits. Each entry identifies a scope that is missing or partial. Absent when the response is fully complete.",
+      "description": "Declares what the agent could not finish within its own time or resource limits (for example, an internal query timeout or an unavailable upstream source). get_signals has no caller-supplied time budget; the agent sets these limits. Each entry identifies a scope that is missing or partial. Absent when the response is fully complete.",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -178,7 +178,7 @@
               "pricing",
               "wholesale_feed"
             ],
-            "description": "'signals': not all matching signals were returned. 'pricing': signals returned but pricing is absent or unconfirmed. 'wholesale_feed': in wholesale mode, full feed enumeration could not complete in the time budget."
+            "description": "'signals': not all matching signals were returned. 'pricing': signals returned but pricing is absent or unconfirmed. 'wholesale_feed': in wholesale mode, full feed enumeration could not complete within the agent's limits."
           },
           "description": {
             "type": "string",
@@ -187,10 +187,10 @@
           "estimated_wait": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
               }
             ],
-            "description": "How much additional time would resolve this scope. Allows the caller to decide whether to retry with a larger time_budget."
+            "description": "How much additional time the agent estimates would resolve this scope. Allows the caller to decide whether, and when, to repeat the request."
           }
         },
         "required": [
@@ -232,17 +232,17 @@
       "description": "Present and `true` ONLY on wholesale-mode responses when the request carried if_wholesale_feed_version (and/or if_pricing_version) matching the agent's current version for the caller's cache_scope, in which case signals[] MUST be omitted; wholesale_feed_version (echoed), cache_scope (echoed), and pricing_version (echoed when used) MUST still be present. Callers receiving unchanged: true MUST NOT mutate their local wholesale signals mirror. **One shape per state:** agents MUST NOT emit `unchanged: false` \u2014 the absence of the field IS the signal that the response carries signals. **Cross-scope isolation:** the comparator that decides `unchanged` MUST be keyed on `(cache_scope, wholesale_feed_version)`, not on the token value alone. An agent MUST NOT emit `unchanged: true` when it resolves the request to a different `cache_scope` than the one whose token the caller echoed in `if_wholesale_feed_version` (and/or `if_pricing_version`): because the token is scope-keyed, a value minted for `cache_scope: 'public'` cannot match the agent's current token for `cache_scope: 'account'` (or vice-versa), so such a request MUST return the full feed for the resolved scope with that scope's own token."
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-response.json"
     },
     "sandbox": {
       "type": "boolean",
       "description": "When true, this response contains simulated data from sandbox mode."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "if": {
@@ -285,11 +285,23 @@
       ]
     },
     "else": {
-      "description": "Standard response: signals[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.",
-      "required": [
-        "signals",
-        "cache_scope"
-      ]
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "description": "Standard response (status completed, or status absent): signals[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.",
+        "required": [
+          "signals",
+          "cache_scope"
+        ]
+      },
+      "else": {
+        "description": "In-flight or non-result response (submitted, working, input-required, auth-required, canceled, unknown): no signal result exists yet, or none will be produced, so this document requires neither signals[] nor cache_scope. get_signals defines no rejected body, so a rejected status falls here too. These statuses are governed by their status-specific schemas (get_signals async_response_schemas, core/async-response-data.json)."
+      }
     }
   },
   "additionalProperties": true

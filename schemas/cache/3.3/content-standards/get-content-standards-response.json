@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
@@ -14,15 +14,15 @@
       "description": "Success response - returns the content standards configuration",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/content-standards.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/content-standards/content-standards.json"
         }
       ],
       "properties": {
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       }
     },
@@ -36,14 +36,14 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

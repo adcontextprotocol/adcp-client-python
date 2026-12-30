@@ -12,13 +12,13 @@
   "type": "object",
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json#/properties/adcp_major_version"
     },
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-account-ref.json"
     },
     "media_buy_id": {
       "type": "string",
@@ -27,10 +27,10 @@
       "x-entity": "media_buy"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     },
     "idempotency_key": {
       "type": "string",
@@ -79,7 +79,7 @@
       "maxLength": 4096
     },
     "push_notification_config": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
       "description": "Uniform SDK envelope field. Does not subscribe to issue state changes; use get_media_buy_issue to observe acknowledgement and resolution."
     }
   },
@@ -113,7 +113,7 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
     }
   ]
 }

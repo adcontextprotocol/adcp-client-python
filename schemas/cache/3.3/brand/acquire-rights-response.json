@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -31,7 +31,7 @@
           "x-entity": "rights_holder_brand"
         },
         "terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/brand/rights-terms.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/brand/rights-terms.json",
           "description": "Agreed contractual terms"
         },
         "generation_credentials": {
@@ -39,7 +39,7 @@
           "maxItems": 100,
           "description": "Scoped credentials for generating rights-cleared content",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/generation-credential.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/generation-credential.json"
           }
         },
         "restrictions": {
@@ -71,7 +71,7 @@
           "additionalProperties": true
         },
         "approval_webhook": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
           "description": "Authenticated webhook for submitting creatives for approval. POST a creative-approval-request to the URL using the provided authentication. The response is a creative-approval-response."
         },
         "usage_reporting_url": {
@@ -82,7 +82,7 @@
         "rights_constraint": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/rights-constraint.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/rights-constraint.json"
             },
             {
               "required": [
@@ -96,10 +96,10 @@
           "description": "Pre-built rights constraint for embedding in creative manifests. Populated from the agreed terms \u2014 the buyer does not need to construct it manually."
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -154,10 +154,10 @@
           "description": "Expected time for approval decision (e.g., '48h', '3 business days')"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -205,10 +205,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -231,15 +231,15 @@
           "type": "array",
           "maxItems": 100,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [

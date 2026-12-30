@@ -95,7 +95,7 @@
           "description": "ISO 8601 duration matched exactly against the offering's schedule.period_duration."
         },
         "required_finality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-finality.json"
         },
         "alignment": {
           "type": "string",
@@ -110,7 +110,7 @@
         "dimensions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-dimension.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-dimension.json"
           },
           "minItems": 1,
           "maxItems": 16,
@@ -127,7 +127,7 @@
           "description": "exact selects the offering whose dimension set equals dimensions; native dimensions that do not map to the vocabulary count as distinct, so package by device does not equal package. finest selects the single offering with the most mapped dimensions among those including every selector dimension. Ties under exact and finest go to the lowest offering_id in byte order. all selects every offering including every selector dimension, each with its own obligations. Defaults to exact when dimensions is present and finest when it is absent. With match exact and no dimensions, every candidate qualifies and the lowest offering_id wins. Matching reads each offering's standard_dimensions and unmapped_dimensions. Billing subscriptions MUST use exact with dimensions, so a billing feed's breakdown never depends on which offerings happen to exist."
         },
         "dimension_systems": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dimension-systems.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-dimension-systems.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Optional. Narrows a metro or postal_area breakdown to the systems named here: an offering matches only when its dimension_systems.metro equals this metro, and its dimension_systems.postal_area includes every entry here. A metro key requires metro in dimensions, and a postal_area key requires postal_area in dimensions. Omit a key to accept any system for that dimension."
@@ -152,7 +152,7 @@
       }
     },
     "reconciliation_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-reconciliation-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-reconciliation-mode.json",
       "description": "Matched against the offering. A billing subscription uses consumer_receipt."
     },
     "replace_account_configs": {

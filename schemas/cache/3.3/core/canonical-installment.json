@@ -13,7 +13,7 @@
       "x-entity": "installment"
     },
     "collection_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-ref.json",
       "description": "Canonical parent collection identity. Required: the canonical surface has no single-namespace shorthand, so every installment names the publisher domain and collection ID that scope its installment_id. The referenced collection MUST be one the enclosing product's collections selectors name."
     },
     "name": {
@@ -37,7 +37,7 @@
       "description": "When the installment airs or publishes (ISO 8601)"
     },
     "status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/installment-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/installment-status.json",
       "description": "Lifecycle status of the installment"
     },
     "duration_seconds": {
@@ -55,7 +55,7 @@
       "description": "When this installment data expires and should be re-queried. Buyers should re-query before committing budget to a product with tentative installments."
     },
     "content_rating": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/content-rating.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/content-rating.json",
       "description": "Installment-specific content rating. Overrides the collection's baseline content_rating when present."
     },
     "topics": {
@@ -69,7 +69,7 @@
       "minItems": 1
     },
     "special": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/special.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/special.json",
       "description": "Installment-specific event context. When present, this installment is anchored to a real-world event. Overrides the collection-level special when present."
     },
     "guest_talent": {
@@ -77,16 +77,16 @@
       "maxItems": 100,
       "description": "Installment-specific guests and talent. Additive to the collection's recurring talent.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/talent.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/talent.json"
       },
       "minItems": 1
     },
     "ad_inventory": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ad-inventory-config.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ad-inventory-config.json",
       "description": "Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use the product's placements."
     },
     "deadlines": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-deadlines.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/installment-deadlines.json",
       "description": "Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery."
     },
     "derivative_of": {
@@ -95,11 +95,11 @@
       "description": "When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.",
       "properties": {
         "installment_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment-ref.json",
           "description": "The source installment this content is derived from."
         },
         "type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/derivative-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/derivative-type.json",
           "description": "What kind of derivative content this is"
         }
       },
@@ -110,7 +110,7 @@
       "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

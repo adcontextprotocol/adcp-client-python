@@ -35,7 +35,7 @@
             "x-entity": "creative"
           },
           "reason": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-merge-rejection-reason.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/creative-merge-rejection-reason.json"
           }
         },
         "required": [

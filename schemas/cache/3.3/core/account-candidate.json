@@ -16,7 +16,7 @@
       "maxLength": 255
     },
     "brand": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-key.json"
     },
     "operator": {
       "type": "string",

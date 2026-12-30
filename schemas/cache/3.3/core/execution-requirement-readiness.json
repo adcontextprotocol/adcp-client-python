@@ -5,11 +5,11 @@
   "type": "object",
   "properties": {
     "requirement": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-execution-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/product-execution-requirement.json",
       "description": "The product's declared requirement, echoed. MUST deep-equal an entry of its current `execution_requirements[]`; no match means the buyer's product feed is stale."
     },
     "readiness_status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/execution-readiness-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/execution-readiness-status.json",
       "description": "Readiness of this requirement. For `downstream_connection`, derived from `connection_state.status`: `connected` and `not_required` are `ready`; `missing`, `pending`, `expired`, `revoked` are `setup_required`; `unknown` is `unknown`. `selection_required` and `input-required` apply only to `event_source` and `catalog`."
     },
     "binding_field": {
@@ -34,7 +34,7 @@
           "description": "Human-readable name of the resource on the seller's platform."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -61,7 +61,7 @@
             "description": "Human-readable name of the resource on the seller's platform."
           },
           "ext": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
           }
         },
         "required": [
@@ -73,7 +73,7 @@
       "uniqueItems": true
     },
     "connection_state": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/downstream-connection-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/downstream-connection-requirement.json",
       "description": "For `downstream_connection`, REQUIRED: the account's state for the connection the seller would use (its documented default when several are connected). Reuses `downstream-connection-requirement.json` as a state record; only `status`, `provider`, `connection_type`, `scope`, `authorization_url`, `authorization_instructions`, and `connection_id` are meaningful here. `missing`, `expired`, or `revoked` SHOULD carry `authorization_url` or `authorization_instructions`; `connection_id` only when safe to disclose to this account."
     },
     "unknown_reason": {
@@ -90,11 +90,11 @@
       "maxItems": 100,
       "description": "Actionable detail for a non-`ready` status. SHOULD be limited to the 3-5 most actionable items.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/diagnostic-issue.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/diagnostic-issue.json"
       }
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

@@ -19,7 +19,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/notification-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/notification-type.json"
           },
           {
             "not": {
@@ -54,7 +54,7 @@
         "schemes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/auth-scheme.json"
           },
           "minItems": 1,
           "maxItems": 1
@@ -75,7 +75,7 @@
       "default": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

@@ -88,6 +88,11 @@ def test_audited_pin_uses_exact_source_and_certificate(published_release):
         ("3.2.12", "feature/release", False),
         ("3.1.27", "untrusted", False),
         ("3.1.27-beta.0", "3.1.x", False),
+        ("3.3.7", "3.3.x", True),
+        ("3.3.7", "main", True),
+        ("3.3.0", "3.3.x", False),
+        ("3.3.7", "3.2.x", False),
+        ("3.3.0-rc.3", "3.3.x", False),
     ],
 )
 def test_audited_pin_binds_maintenance_identity_to_release_line(

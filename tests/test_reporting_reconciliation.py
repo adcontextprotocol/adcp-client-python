@@ -2173,3 +2173,71 @@ async def test_cancellation_during_a_restart_is_not_turned_into_a_read_error(
         await walk
     assert client.submits == int(after_submit)
     assert client.cursors == [None, "page-2"] * (1 + after_submit) + [None]
+
+
+class _NotOwedCoreClient(_CoreClient):
+    """The seller's revision classifies ``buy-1`` as outside its flight."""
+
+    def __init__(self, changes: dict[str, object]) -> None:
+        self.changes = changes
+
+    async def get_reporting_status(
+        self, request: GetReportingStatusRequest
+    ) -> TaskResult[GetReportingStatusResponse]:
+        result = await super().get_reporting_status(request)
+        response = result.data.model_dump(mode="json", exclude_unset=True)
+        response["revisions"][0]["coverage"].update(self.changes)
+        return TaskResult(
+            status=TaskStatus.COMPLETED,
+            data=GetReportingStatusResponse.model_validate(response),
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "changes, definitive",
+    [
+        (
+            {
+                "fully_covered_media_buy_ids": ["buy-2"],
+                "not_owed_media_buy_ids": ["buy-1"],
+                "evaluated_at": "2026-09-02T00:00:00Z",
+            },
+            True,
+        ),
+        ({"not_owed_media_buy_ids": []}, True),
+        # Listed as not owed and still as covered.
+        ({"not_owed_media_buy_ids": ["buy-1"]}, False),
+        # Dropped from covered without being classified as not owed.
+        ({"fully_covered_media_buy_ids": ["buy-2"]}, False),
+    ],
+    ids=["not-owed", "empty-exemption", "both-classes", "unclassified"],
+)
+async def test_core_reconciliation_checks_coverage_over_owed_constituents(
+    changes: dict[str, object], definitive: bool
+) -> None:
+    result = await reconcile_reporting_core(
+        _NotOwedCoreClient(changes),
+        GetReportingStatusRequest.model_validate(
+            {
+                "account": {"account_id": "account-1"},
+                "view": "periods",
+                "period": {"start": PERIOD["start"], "end": PERIOD["end"]},
+            }
+        ),
+        expected_periods=[
+            ExpectedReportingPeriod(
+                "billing-feed",
+                1,
+                "billing-v1",
+                "billing",
+                "billing-v1",
+                ("buy-1", "buy-2"),
+                PERIOD["start"],
+                PERIOD["end"],
+            )
+        ],
+        now=datetime.fromisoformat("2026-09-03T00:00:00+00:00"),
+    )
+    assert result.obligations[0].definitive is definitive
+    assert ("REVISION_COVERAGE_MISMATCH" in result.obligations[0].reasons) is not definitive

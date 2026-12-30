@@ -10,7 +10,7 @@
       "const": "video_brief"
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
       "description": "Provenance metadata for this asset, overriding manifest-level provenance."
     }
   },
@@ -19,7 +19,7 @@
   ],
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/video-brief.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/creative/video-brief.json"
     }
   ],
   "additionalProperties": true

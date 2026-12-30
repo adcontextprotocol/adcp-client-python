@@ -150,7 +150,7 @@ with the issue that tracks it, and the list only shrinks:
   explicit `supported_versions` (for example `["3.0", "3.1", "3.2", "3.3"]`)
   to refuse it. A client that negotiates with a seller advertising
   `3.3-rc.3` speaks 3.3 to it under that alias and validates its responses
-  against the 3.3.0 schemas, including bounds rc.3 lacked (strict by default,
+  against the pinned 3.3 schemas, including bounds rc.3 lacked (strict by default,
   warn under `ADCP_ENV=production`). A server adds its own aliases with
   `serve(version_aliases=...)`; see "Serve extra wire versions" in
   `docs/handler-authoring.md`. Direct schema-loader calls using full historical

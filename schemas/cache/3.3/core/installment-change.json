@@ -14,7 +14,7 @@
       "description": "A product the source proposal purchases, or one that product_changes includes in the same request. The seller checks this membership before it resolves installment_ref, so an unauthorized caller never causes reference resolution."
     },
     "installment_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/canonical-installment-ref.json",
       "description": "Installment the action applies to. An omit names one in the product's installments. An include names an installment of a collection the product's collections name. A reference the seller cannot resolve fails the request at task level with REFERENCE_NOT_FOUND, not as an unsatisfied change."
     },
     "action": {

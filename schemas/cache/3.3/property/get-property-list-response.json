@@ -5,23 +5,23 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/protocol-envelope.json"
     }
   ],
   "properties": {
     "list": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/property/property-list.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/property/property-list.json",
       "description": "The property list metadata (always returned)"
     },
     "identifiers": {
       "type": "array",
       "description": "Resolved identifiers that passed filters (if resolve=true). Cache these locally for real-time use.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json"
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/pagination-response.json"
     },
     "resolved_at": {
       "type": "string",
@@ -39,15 +39,15 @@
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json"
         }
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   },
   "required": [

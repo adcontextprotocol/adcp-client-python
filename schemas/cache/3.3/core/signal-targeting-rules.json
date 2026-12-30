@@ -52,7 +52,7 @@
       "type": "array",
       "description": "Optional product-scoped overrides for specific ProductSignalTargetingOption.selection_group values. Use this when one product has mixed behavior, such as fixed seller-applied suppressions, a required pick-one include tier, optional buyer-selected exclusions, or heterogeneous targeting planes that must be represented as separate ANDed clauses. Rules apply only to options whose selection_group matches. When selection_group_rules are present, each packages[].targeting_overlay.signal_targeting_groups child group MUST contain signals from exactly one selection_group and one targeting_mode, and buyers MUST send at most one child group for each (selection_group, targeting_mode) pair. Sellers MUST reject duplicate, mixed, or collapsed groups that combine distinct selection_group_rules into the same child group.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-selection-group-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-selection-group-rule.json"
       },
       "minItems": 1
     },
@@ -61,7 +61,7 @@
       "maxItems": 100,
       "description": "Experimental (signals.pricing_groups). Product-scoped rules for how fees of signals sharing a pricing_group combine; they override get_signals signal_pricing_group_rules for the same pricing_group. A group with no rule is charged 'each', so a seller opts in to 'highest' explicitly. Ungrouped signals are always 'each'.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-pricing-group-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/signal-pricing-group-rule.json"
       },
       "minItems": 1,
       "x-status": "experimental",

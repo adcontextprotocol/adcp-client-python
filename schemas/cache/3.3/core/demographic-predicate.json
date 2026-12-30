@@ -5,10 +5,10 @@
   "type": "object",
   "properties": {
     "age": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-age-range.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-age-range.json"
     },
     "gender": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-gender.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/demographic-gender.json",
       "x-status": "experimental",
       "x-added-in": "3.3.0",
       "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only."

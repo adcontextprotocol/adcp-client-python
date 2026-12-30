@@ -629,7 +629,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1version-envelope.json"
         }
       ],
       "properties": {
@@ -639,19 +639,19 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1task-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1task-id.json",
           "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1task-message.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1task-message.json",
           "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
         },
         "timestamp": {
@@ -665,11 +665,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -1107,7 +1107,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -1127,7 +1127,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -1235,7 +1235,7 @@
         {
           "properties": {
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1brand-ref.json",
               "description": "Brand reference identifying the advertiser. domain and optional brand_id identify the brand; countries is an account attribute that acts as a lookup filter."
             },
             "operator": {
@@ -1245,7 +1245,7 @@
               "x-entity": "operator"
             },
             "operator_unit": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-unit.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-unit.json",
               "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters."
             },
             "currency": {
@@ -1329,7 +1329,7 @@
           "x-max-length-4.0": 253
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains."
         },
         "countries": {
@@ -1393,7 +1393,7 @@
           "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1assets~1image-asset.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1assets~1image-asset.json",
               "description": "Override logo asset."
             },
             "colors": {
@@ -1536,7 +1536,7 @@
           "x-max-length-4.0": 512
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1provenance.json",
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         }
       },
@@ -1554,7 +1554,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1digital-source-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1digital-source-type.json",
           "description": "IPTC-aligned classification of AI involvement in producing this content"
         },
         "synthetic_depiction": {
@@ -1667,7 +1667,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1embedded-provenance-method.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1embedded-provenance-method.json",
                 "description": "How provenance data is carried within the content"
               },
               "standard": {
@@ -1722,7 +1722,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1watermark-media-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1watermark-media-type.json",
                 "description": "Media category of the watermarked content"
               },
               "provider": {
@@ -1752,7 +1752,7 @@
                 "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1c2pa-watermark-action.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1c2pa-watermark-action.json",
                 "description": "C2PA action classification for this watermark"
               },
               "embedded_at": {
@@ -1808,7 +1808,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1disclosure-persistence.json",
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1disclosure-persistence.json",
                         "description": "How long the disclosure must persist during content playback or display"
                       },
                       "min_duration_ms": {
@@ -1820,13 +1820,13 @@
                         "type": "array",
                         "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
                       }
                     }
                   }
@@ -1891,7 +1891,7 @@
           "x-max-items-4.0": 4
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
         }
       }
     },
@@ -2053,7 +2053,7 @@
               "description": "The seller is reviewing the requested transition."
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json",
               "description": "Complete desired operator identity submitted by the buyer."
             },
             "requested_at": {
@@ -2083,7 +2083,7 @@
               "description": "The seller rejected the transition and retained the current canonical identity."
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json",
               "description": "Complete desired operator identity submitted by the buyer."
             },
             "requested_at": {
@@ -2121,7 +2121,7 @@
           "x-entity": "operator"
         },
         "operator_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-unit.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-unit.json",
           "description": "Optional operator-owned business unit, agency seat, or platform account. Its id participates in account identity; name is mutable display metadata. Omission from a complete desired replacement means the account should have no operator unit."
         }
       },
@@ -2145,10 +2145,10 @@
               "const": "would_apply"
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
             },
             "impacts": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/nonblocking_impacts"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/nonblocking_impacts"
             }
           },
           "required": [
@@ -2167,10 +2167,10 @@
               "const": "would_require_approval"
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
             },
             "impacts": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/nonblocking_impacts"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/nonblocking_impacts"
             }
           },
           "required": [
@@ -2189,10 +2189,10 @@
               "const": "blocked"
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1operator-identity.json"
             },
             "impacts": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/blocked_impacts"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/blocked_impacts"
             },
             "blockers": {
               "type": "array",
@@ -2256,7 +2256,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/impact"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/impact"
               },
               {
                 "properties": {
@@ -2278,7 +2278,7 @@
           "type": "array",
           "description": "Account areas evaluated for a blocked change. At least one impact identifies the blocking area.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/impact"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1account-identity-change-preview.json/$defs/impact"
           },
           "contains": {
             "type": "object",
@@ -2453,7 +2453,7 @@
           "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -2652,7 +2652,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -2670,7 +2670,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the entry as a per-account validation failure with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at it. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         },
@@ -2680,7 +2680,7 @@
           "description": "When false, the seller persists the configuration but suppresses fires. Use to pause a noisy subscriber without losing the registration. Sellers MUST NOT skip persisting the entry when `active: false` \u2014 the buyer's next `sync_accounts` MUST observe the same array, otherwise the buyer cannot distinguish pause from drop. Paused configs may skip only the outbound proof challenge while inactive; sellers MUST still enforce URL parsing, HTTPS, hostname normalization, and reserved-range rejection at write time. Reactivation requires full SSRF validation with connect pinning plus proof-of-control for any tuple without current valid proof."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -2813,10 +2813,10 @@
       "type": "object",
       "properties": {
         "configuration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-config.json"
         },
         "state": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-config-state.json/$defs/ReportingDeliveryConfigLifecycleState"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-config-state.json/$defs/ReportingDeliveryConfigLifecycleState"
         },
         "destination_ref": {
           "type": "string",
@@ -2848,7 +2848,7 @@
           "description": "End of historical access to a producer-hosted share/resource for a still-authorized principal after voluntary deactivation. Inapplicable to data already written into a buyer-owned destination."
         },
         "current_coverage": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json",
           "description": "Current effective product/package coverage for the selected offering and resolved account. This setup-time view may change as media buys or provider capabilities change; each period obligation later freezes its own authoritative coverage."
         },
         "setup": {
@@ -2890,7 +2890,7 @@
           "type": "array",
           "maxItems": 100,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-status-issue.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-status-issue.json"
           },
           "minItems": 1
         }
@@ -3043,7 +3043,7 @@
           "description": "Whether new reporting obligations should use this configuration. Inactive configurations remain visible for historical resolution."
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -3072,7 +3072,7 @@
               "type": "array",
               "maxItems": 1000,
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -3091,11 +3091,11 @@
           "description": "Whether every package in the resolved media-buy scope must support the exact selected offering. full fails closed when any package is unsupported or unknown. allow_partial permits publication only for the explicitly covered package denominator; every revision and status response still exposes partial coverage and MUST NOT present covered-subset totals as whole-buy totals."
         },
         "required_finality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-finality.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-finality.json",
           "description": "Finality the durable path must ultimately provide. Snapshot delivery may still precede an official requirement."
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
           "description": "Whether producer-side delivery evidence is sufficient or the selected consumer must submit an authenticated matching receipt. A seller-authoritative billing feed MUST use consumer_receipt."
         },
         "authoritative_party": {
@@ -3108,10 +3108,10 @@
           "description": "Reserved: which party's count of this feed is authoritative. seller (the default, and the only value any 3.2 seller accepts) means the seller produces every revision and the consumer may only attest to what it consumed. consumer is reserved for the buyer-deposited billing revision task scoped to a later minor; until that task exists sellers MUST reject it with UNSUPPORTED_FEATURE. Reserving the field now keeps a future buyer-basis billing feed additive instead of breaking the billing-feed constraints. See https://github.com/adcontextprotocol/adcp/issues/7440."
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json"
         },
         "method": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json"
         },
         "revocation_effective_at": {
           "type": "string",
@@ -3216,7 +3216,7 @@
           "x-entity": "reporting_offering"
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -3229,7 +3229,7 @@
         "standard_dimensions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-dimension.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-dimension.json"
           },
           "maxItems": 16,
           "uniqueItems": true,
@@ -3251,7 +3251,7 @@
           "description": "Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest."
         },
         "dimension_systems": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dimension-systems.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dimension-systems.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them."
@@ -3326,7 +3326,7 @@
             "primary_keys": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
               },
               "minItems": 1,
               "uniqueItems": true,
@@ -3371,20 +3371,20 @@
           "additionalProperties": true
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule-offering.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule-offering.json",
           "description": "Period and availability SLA this offering can honor. For example, PT1H with snapshot finality explicitly advertises hourly provisional snapshots; a separate P1D official offering advertises daily finalized reporting."
         },
         "supported_finality": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-finality.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1reporting-finality.json"
           },
           "minItems": 1,
           "uniqueItems": true,
           "description": "Finality classes available under this exact report definition, schedule, and delivery method. snapshot is an explicit provisional capability, not inferred from poll frequency. Use separate atomic offerings when snapshot and official schedules or methods differ."
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
           "description": "Receipt contract included in this atomic offering. Billing offerings MUST require consumer_receipt."
         },
         "method": {
@@ -3392,7 +3392,7 @@
           "description": "Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.",
           "properties": {
             "pattern": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
             },
             "transport": {
               "type": "string",
@@ -3401,7 +3401,7 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination_modes": {
               "type": "array",
@@ -3469,7 +3469,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -3494,7 +3494,7 @@
             "reader_compatibility": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
               },
               "uniqueItems": true,
               "maxItems": 32
@@ -3732,14 +3732,14 @@
       "type": "object",
       "properties": {
         "metro": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1metro-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1metro-system.json",
           "description": "Metro system of the metro breakdown, such as nielsen_dma. Required on an offering whose standard_dimensions include metro."
         },
         "postal_area": {
           "type": "array",
           "description": "Countries and their postal systems in the postal_area breakdown, each a valid country-local pairing from postal-country-system.json, the same pairing geo-delivery-metrics.json and postal targeting use. Required on an offering whose standard_dimensions include postal_area.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1postal-country-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1postal-country-system.json"
           },
           "minItems": 1,
           "maxItems": 16,
@@ -3771,7 +3771,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         },
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1postal-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:enums~1postal-system.json",
           "description": "Country-local postal code system."
         }
       },
@@ -3969,7 +3969,7 @@
           "type": "array",
           "maxItems": 32,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -4146,7 +4146,7 @@
           "maxLength": 64
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor_policy": {
           "type": "string",
@@ -4382,7 +4382,7 @@
           "description": "Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M."
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor": {
           "type": "string",
@@ -4572,10 +4572,10 @@
               "description": "Storage transport such as s3, gcs, azure_blob, sftp, or https_put (experimental in 3.3). A transport names how immutable objects are written. Delivering rows inline in a request body, without objects and a manifest, is not file_transfer; that is reporting_webhook."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-write-destination.json"
             },
             "format": {
               "type": "string",
@@ -4615,10 +4615,10 @@
               "description": "Sharing transport such as delta_sharing, snowflake_secure_sharing, or bigquery_authorized_view."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
             }
           },
           "required": [
@@ -4646,10 +4646,10 @@
               "description": "Warehouse or transfer transport such as bigquery, snowflake, databricks_sql, or gam_bigquery_transfer."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-write-destination.json"
             }
           },
           "required": [
@@ -4816,7 +4816,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -4894,7 +4894,7 @@
           "description": "Non-secret provider-native object, relation, or share identifier. MUST NOT contain an activation URL, signed URL, bearer token, password, private key, or embedded credential."
         },
         "native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-native-version-ref.json"
         },
         "manifest_version": {
           "type": "string",
@@ -4924,7 +4924,7 @@
           "maxItems": 100,
           "description": "Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
           },
           "uniqueItems": true
         }
@@ -4998,7 +4998,7 @@
     "external:core/reporting-coverage.json": {
       "title": "Reporting Coverage",
       "x-status": "experimental",
-      "description": "Exact reporting-support denominator for one offering at one evaluation boundary. Coverage is independent of freshness, finality, and delivery health. It prevents a covered subset from being represented as a complete media-buy or campaign total.",
+      "description": "Reporting support for one offering at one evaluation boundary, independent of freshness, finality and delivery health.",
       "type": "object",
       "properties": {
         "status": {
@@ -5018,7 +5018,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true,
           "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope."
@@ -5027,7 +5027,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -5035,7 +5035,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -5043,7 +5043,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -5051,15 +5051,18 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
+        },
+        "not_owed_media_buy_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/properties/unknown_media_buy_ids"
         },
         "package_ids": {
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true,
           "description": "Exact package denominator for the evaluated media buys."
@@ -5068,7 +5071,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -5076,7 +5079,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -5084,9 +5087,12 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
+        },
+        "not_owed_package_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/properties/unknown_package_ids"
         },
         "limitations": {
           "type": "array",
@@ -5106,13 +5112,13 @@
                 ]
               },
               "media_buy_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
               },
               "package_ids": {
                 "type": "array",
                 "maxItems": 1000,
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
                 },
                 "minItems": 1,
                 "uniqueItems": true
@@ -5141,9 +5147,9 @@
         "limitations"
       ],
       "x-adcp-validation": {
-        "partition": "The four media-buy classification arrays MUST be pairwise disjoint and their union MUST equal media_buy_ids. The three package classification arrays MUST be pairwise disjoint and their union MUST equal package_ids. Every limitation media_buy_id and package_id MUST belong to those denominators.",
-        "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
-        "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
+        "partition": "Buy and package classes MUST each partition their denominator (pairwise disjoint, exact union). Omitted not_owed_media_buy_ids and not_owed_package_ids are empty. Only revisions may use these exemptions (see reporting-revision.json, coverage). Limitations MUST name in-scope IDs.",
+        "status": "Ignore not-owed IDs for status only. The explicit empty denominator is full, including all not owed. Use full if every owed buy is fully covered and every owed package covered. Otherwise use partial for any covered package, fully covered media buy, or partially covered media buy. A partially covered media buy counts as a covered item when excluding none and unknown. With no coverage use unknown for any unknown item, else none (all unsupported).",
+        "aggregation": "Not owed contributes no row, measured zero, or control total. Metrics over covered_package_ids are partial unless full; never label them complete buy/campaign totals. Do not weaken the selected definition."
       },
       "additionalProperties": true,
       "$defs": {
@@ -5199,7 +5205,7 @@
           ]
         },
         "severity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-status-issue.json/$defs/ReportingStatusSeverity"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-status-issue.json/$defs/ReportingStatusSeverity"
         },
         "opened_at": {
           "type": "string",
@@ -5285,13 +5291,13 @@
           "minimum": 1
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "media_buy_ids": {
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -5300,7 +5306,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/mcp/2026-07-28/account/sync-accounts-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "minItems": 1,
           "uniqueItems": true

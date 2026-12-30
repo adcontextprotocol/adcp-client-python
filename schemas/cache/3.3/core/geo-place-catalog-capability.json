@@ -29,7 +29,7 @@
       "x-max-items-4.0": 32
     },
     "resolver": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-resolver.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/geo-place-resolver.json"
     }
   },
   "required": [

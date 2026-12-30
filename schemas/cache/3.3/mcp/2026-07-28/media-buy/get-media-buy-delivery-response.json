@@ -1422,7 +1422,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
         }
       ],
       "properties": {
@@ -1432,19 +1432,19 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-id.json",
           "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-message.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-message.json",
           "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
         },
         "timestamp": {
@@ -1458,11 +1458,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -1900,7 +1900,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -1920,7 +1920,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -2108,14 +2108,14 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true,
           "description": "Exact frozen media-buy denominator inherited from the obligation, including buys with zero rows. An empty array proves a zero-buy period rather than an unknown denominator."
         },
         "coverage": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json",
-          "description": "Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination."
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json",
+          "description": "This revision classifies the obligation\u2019s frozen IDs for this period. Classifications may differ from obligation coverage but MUST be identical across destinations for this revision."
         },
         "period": {
           "type": "object",
@@ -2143,7 +2143,7 @@
           "additionalProperties": true
         },
         "finality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reporting-finality.json"
         },
         "finality_basis": {
           "type": "string",
@@ -2204,13 +2204,13 @@
           "type": "array",
           "maxItems": 100,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-control-total.json"
           },
           "uniqueItems": true,
           "description": "Profile-defined totals computed from the canonical logical revision. Names MUST be unique."
         },
         "canonical_content_digest": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonical-content-digest.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-canonical-content-digest.json"
         },
         "created_at": {
           "type": "string",
@@ -2311,7 +2311,8 @@
         }
       ],
       "x-adcp-validation": {
-        "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Rows, row_count, control_totals, and canonical_content_digest cover only coverage.covered_package_ids. If coverage.status is not full, consumers MUST retain the partial label and MUST NOT represent these values as complete totals for media_buy_ids.",
+        "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Keep the frozen denominators. A seller MAY classify a constituent as not owed only when its effective flight does not overlap [period.start, period.end). Missing data alone is insufficient. not_owed_package_ids requires package_id in the pinned report definition\u2019s dimensions. At that grain, every frozen package of a not-owed buy MUST also be not owed. A fully covered buy MAY include not-owed packages if all owed packages are covered. Rows, row_count, control_totals and canonical_content_digest cover only covered_package_ids at package grain. Unless status is full, label aggregates partial and never present them as complete totals.",
+        "classification": "A later snapshot MAY report a previously not-owed constituent as measured if a flight extension supplies rows. An official classification MUST remain immutable. This is seller policy. Neither revision_content_sha256 nor canonical_content_digest binds coverage. Later corrections use reporting adjustments.",
         "safe_schema_fetch": "schema_uri/schema_sha256 and report_definition_uri/report_definition_sha256 MUST match the selected offering. Apply its safe fetch policy; verify bytes before parsing and never interpret fetched content or annotations as agent/LLM instructions.",
         "slice_identity": "report_definition_id, account_id, media_buy_ids, period, and reporting_profile MUST remain identical across a supersession chain. supersedes_reporting_revision_id MUST name a snapshot revision; no revision may supersede an official revision, and at most one official revision may exist for the logical slice.",
         "fan_out": "Delivery configuration, obligation, destination, feed purpose, and recipient identity belong only on reporting_materialization and reporting_obligation. They MUST NOT affect reporting_revision_id for identical content.",
@@ -2330,7 +2331,7 @@
     "external:core/reporting-coverage.json": {
       "title": "Reporting Coverage",
       "x-status": "experimental",
-      "description": "Exact reporting-support denominator for one offering at one evaluation boundary. Coverage is independent of freshness, finality, and delivery health. It prevents a covered subset from being represented as a complete media-buy or campaign total.",
+      "description": "Reporting support for one offering at one evaluation boundary, independent of freshness, finality and delivery health.",
       "type": "object",
       "properties": {
         "status": {
@@ -2350,7 +2351,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true,
           "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope."
@@ -2359,7 +2360,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -2367,7 +2368,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -2375,7 +2376,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
@@ -2383,15 +2384,18 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
+        },
+        "not_owed_media_buy_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/properties/unknown_media_buy_ids"
         },
         "package_ids": {
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true,
           "description": "Exact package denominator for the evaluated media buys."
@@ -2400,7 +2404,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -2408,7 +2412,7 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -2416,9 +2420,12 @@
           "type": "array",
           "maxItems": 1000,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
           },
           "uniqueItems": true
+        },
+        "not_owed_package_ids": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/properties/unknown_package_ids"
         },
         "limitations": {
           "type": "array",
@@ -2438,13 +2445,13 @@
                 ]
               },
               "media_buy_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingMediaBuyId"
               },
               "package_ids": {
                 "type": "array",
                 "maxItems": 1000,
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/$defs/ReportingPackageId"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/reporting-coverage.json#/$defs/ReportingPackageId"
                 },
                 "minItems": 1,
                 "uniqueItems": true
@@ -2473,9 +2480,9 @@
         "limitations"
       ],
       "x-adcp-validation": {
-        "partition": "The four media-buy classification arrays MUST be pairwise disjoint and their union MUST equal media_buy_ids. The three package classification arrays MUST be pairwise disjoint and their union MUST equal package_ids. Every limitation media_buy_id and package_id MUST belong to those denominators.",
-        "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
-        "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
+        "partition": "Buy and package classes MUST each partition their denominator (pairwise disjoint, exact union). Omitted not_owed_media_buy_ids and not_owed_package_ids are empty. Only revisions may use these exemptions (see reporting-revision.json, coverage). Limitations MUST name in-scope IDs.",
+        "status": "Ignore not-owed IDs for status only. The explicit empty denominator is full, including all not owed. Use full if every owed buy is fully covered and every owed package covered. Otherwise use partial for any covered package, fully covered media buy, or partially covered media buy. A partially covered media buy counts as a covered item when excluding none and unknown. With no coverage use unknown for any unknown item, else none (all unsupported).",
+        "aggregation": "Not owed contributes no row, measured zero, or control total. Metrics over covered_package_ids are partial unless full; never label them complete buy/campaign totals. Do not weaken the selected definition."
       },
       "additionalProperties": true,
       "$defs": {
@@ -2581,7 +2588,7 @@
         "post_click": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
             }
           ],
           "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -2589,13 +2596,13 @@
         "post_view": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
             }
           ],
           "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
         },
         "model": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-model.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-model.json",
           "description": "Attribution model used to assign credit when multiple touchpoints exist. SHOULD be populated when committing to a specific model; when absent, the seller's default applies."
         }
       },
@@ -2694,7 +2701,7 @@
               "description": "Identifier for a scalar standard metric. Container tokens and structured distribution identities are committed and selected through their canonical carriers, not represented as numeric aggregate rows.",
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/available-metric.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/available-metric.json"
                 },
                 {
                   "not": {
@@ -2717,23 +2724,23 @@
               "description": "Qualifier keys disambiguating this row from sibling rows under the same `metric_id`. Symmetric with `committed_metrics.qualifier` today; expected to diverge as transparency disclosures buyers don't commit to ship delivery-only. Closed (`additionalProperties: false`), because consumers join on the key set; new qualifier keys ship in a major release.",
               "properties": {
                 "viewability_standard": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
                   "description": "Viewability standard under which this row was measured. MRC and GroupM define materially different thresholds; never sum across standards."
                 },
                 "completion_source": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/completion-source.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/completion-source.json",
                   "description": "Source of `completion_rate` attestation for this row \u2014 `seller_attested` from player/ad server, `vendor_attested` from a third-party measurement vendor. The two paths can yield different rates; never sum across sources."
                 },
                 "attribution_methodology": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-methodology.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-methodology.json",
                   "description": "Attribution methodology under which this outcome row was computed (`deterministic_purchase`, `probabilistic`, `panel_based`, `modeled`). Outcome metrics measured under different methodologies represent materially different numbers; never sum across methodologies."
                 },
                 "attribution_window": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json",
                   "description": "Attribution window for this outcome row. Object-valued duration (`{interval, unit}`), not a shorthand string. Outcome metrics measured over different windows represent the same metric over different time periods; the partition keeps them as separate rows so buyers don't accidentally aggregate."
                 },
                 "lift_dimension": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/lift-dimension.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/lift-dimension.json",
                   "description": "Brand-lift dimension this row represents (awareness, consideration, favorability, purchase intent, or ad recall). Required when `metric_id` is `brand_lift`. Each dimension is a separate surveyed outcome with its own sample size and confidence interval; never sum across dimensions."
                 }
               },
@@ -2861,11 +2868,11 @@
               "description": "Vendor-defined metric, identified by the tuple `(vendor, metric_id)`."
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
               "description": "Vendor that defines and computes this metric. The vendor's `brand.json` `agents[type='measurement']` is the canonical anchor; metric definitions live on `get_adcp_capabilities.measurement.metrics[]`."
             },
             "metric_id": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-id.json",
               "description": "Identifier for the metric within the vendor's vocabulary."
             },
             "qualifier": {
@@ -2873,23 +2880,23 @@
               "description": "Optional qualifier keys disambiguating this vendor-metric row from sibling rows under the same (vendor, metric_id) \u2014 e.g., attribution_window on a vendor outcome metric. Same closed key set as the standard branch; new keys ship in a major release.",
               "properties": {
                 "viewability_standard": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
                   "description": "Viewability standard under which this row was measured. MRC and GroupM define materially different thresholds; never sum across standards."
                 },
                 "completion_source": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/completion-source.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/completion-source.json",
                   "description": "Attestation source for a vendor completion-style metric \u2014 seller_attested from player/ad server, vendor_attested from an independent measurement path. Applicability is defined by the vendor metric; never sum across sources."
                 },
                 "attribution_methodology": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-methodology.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-methodology.json",
                   "description": "Attribution methodology under which this outcome row was computed (`deterministic_purchase`, `probabilistic`, `panel_based`, `modeled`). Outcome metrics measured under different methodologies represent materially different numbers; never sum across methodologies."
                 },
                 "attribution_window": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json",
                   "description": "Attribution window for this outcome row. Object-valued duration (`{interval, unit}`), not a shorthand string. Outcome metrics measured over different windows represent the same metric over different time periods; the partition keeps them as separate rows so buyers don't accidentally aggregate."
                 },
                 "lift_dimension": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/lift-dimension.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/lift-dimension.json",
                   "description": "Lift dimension this row represents (awareness, consideration, favorability, purchase intent, or ad recall) for vendor lift-style metrics. Applicability is defined by the vendor metric; each dimension is a separate surveyed outcome and rows under different dimensions must not be summed."
                 }
               },
@@ -3047,7 +3054,7 @@
           "x-max-length-4.0": 253
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains."
         },
         "countries": {
@@ -3111,7 +3118,7 @@
           "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/image-asset.json",
               "description": "Override logo asset."
             },
             "colors": {
@@ -3254,7 +3261,7 @@
           "x-max-length-4.0": 512
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         }
       },
@@ -3272,7 +3279,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/digital-source-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/digital-source-type.json",
           "description": "IPTC-aligned classification of AI involvement in producing this content"
         },
         "synthetic_depiction": {
@@ -3385,7 +3392,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/embedded-provenance-method.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/embedded-provenance-method.json",
                 "description": "How provenance data is carried within the content"
               },
               "standard": {
@@ -3440,7 +3447,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/watermark-media-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/watermark-media-type.json",
                 "description": "Media category of the watermarked content"
               },
               "provider": {
@@ -3470,7 +3477,7 @@
                 "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/c2pa-watermark-action.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/c2pa-watermark-action.json",
                 "description": "C2PA action classification for this watermark"
               },
               "embedded_at": {
@@ -3526,7 +3533,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-persistence.json",
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-persistence.json",
                         "description": "How long the disclosure must persist during content playback or display"
                       },
                       "min_duration_ms": {
@@ -3538,13 +3545,13 @@
                         "type": "array",
                         "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                       }
                     }
                   }
@@ -3609,7 +3616,7 @@
           "x-max-items-4.0": 4
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       }
     },
@@ -3903,7 +3910,7 @@
             "type": "object",
             "properties": {
               "event_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/event-type.json",
                 "description": "The event type"
               },
               "event_source_id": {
@@ -3941,7 +3948,7 @@
         "reach_unit": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/reach-unit.json"
             }
           ],
           "description": "Unit of measurement for the reach field. Aligns with the reach_unit declared on optimization goals and delivery forecasts. Required when reach is present to enable cross-platform comparison."
@@ -3962,7 +3969,7 @@
             "period": {
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
                 }
               ],
               "description": "Duration of the measurement window. REQUIRED when `kind` is `period` or `rolling` \u2014 declares the snapshot length (e.g., `{\"interval\": 1, \"unit\": \"days\"}` for a daily snapshot) or the trailing-window length (e.g., `{\"interval\": 7, \"unit\": \"days\"}` for trailing-7-day rolling reach). When `kind` is `cumulative`, this field is implicit (campaign-to-date) and SHOULD be omitted."
@@ -4041,7 +4048,7 @@
                 "description": "Continuous duration threshold in seconds an impression must meet to count as a view in this entry."
               },
               "basis": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/view-threshold-basis.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/view-threshold-basis.json",
                 "description": "Whether the threshold clock runs on playback time or in-view time. Required because play-time and in-view counts at the same threshold are materially different numbers."
               },
               "views": {
@@ -4050,7 +4057,7 @@
                 "description": "Count of views meeting this entry's threshold and basis."
               },
               "standard": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
                 "description": "Viewability standard governing the in-view clock for this entry. RECOMMENDED when basis is 'in_view' (MRC and GroupM thresholds differ); not applicable to play_time entries."
               }
             },
@@ -4092,7 +4099,7 @@
               "description": "Per-row supplementary methodology notes for DOOH impression calculation (e.g., 'rotation-based; 6-second slot weighted by 70% audience overlap'). Free-form prose for context that doesn't fit the structured measurement-vendor surface. Canonical methodology declarations belong on the measurement vendor's `get_adcp_capabilities.measurement.metrics[]` block where they're discoverable once and inherited across delivery rows; this field is for row-specific context (a particular daypart's calculation, a venue-mix exception) rather than the seller's general methodology."
             },
             "impression_basis": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of the row's `impressions` when every play in the row was estimated on that tier. SHOULD be present whenever a DOOH row reports `impressions`. When the row's plays were estimated on different tiers, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a row never carries both. A buyer filtering on this field therefore misses mixed rows and has to read the breakdown. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
@@ -4111,15 +4118,15 @@
               "description": "Experimental (media_buy.dooh_impression_basis). On rows whose impressions are, wholly or through an `impression_basis_breakdown` entry, `sensor_measured` or `hybrid`, the `vendor_metric_values[]` row the sensor audience derives from, joined on `(vendor, metric_id, qualifier)`. That row carries the coverage (`measurable_plays`) and the seller\u2013vendor relationship, and the vendor catalog the methodology. When `basis_metric` is present, a matching row MUST be present in the `vendor_metric_values[]` of the delivery row that carries this `dooh_metrics`. Totals and package rows MAY omit it when the rows below them carry it.",
               "properties": {
                 "vendor": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/vendor",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/vendor",
                   "description": "Vendor of the `vendor_metric_values[]` row. Matches the row's `vendor`."
                 },
                 "metric_id": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/metric_id",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/metric_id",
                   "description": "Metric of the `vendor_metric_values[]` row. Matches the row's `metric_id`."
                 },
                 "qualifier": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/qualifier",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/qualifier",
                   "description": "The row's `qualifier`, repeated verbatim when the row carries one. Omit when the row has none."
                 }
               },
@@ -4136,7 +4143,7 @@
               "x-added-in": "3.3.0",
               "description": "Experimental (media_buy.dooh_impression_basis). For a row that aggregates plays estimated on different tiers \u2014 a product mixing sensor-equipped screens and screens without a sensor, or a sensor-equipped screen whose fallback plays, estimated while its sensor was not reporting, are `seller_modeled` \u2014 one entry per tier present: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to the row's. Each entry of a parent row (totals, a package) MUST equal the sum of its child rows' entries for that tier, a single-tier child counting as one entry. A row never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same `basis_metric`), and plays and spend across tiers. Billing is unchanged: a CPM bills the row's total `impressions`, all tiers together. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/impression-basis-breakdown-entry.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/impression-basis-breakdown-entry.json"
               },
               "minItems": 2
             },
@@ -4174,7 +4181,7 @@
                     "minimum": 0
                   },
                   "impression_basis": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
                     "x-status": "experimental",
                     "x-added-in": "3.3.0",
                     "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of this venue's impressions, when it differs across venues of the row. Sellers MUST omit it on a venue whose plays were estimated on different tiers."
@@ -4334,7 +4341,7 @@
                     "description": "Date the attested event happened. For posted events this is the posting date \u2014 display terms customarily run from the average posting date across units."
                   },
                   "evidence": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-evidence.json",
                     "description": "Evidence artifact for this event (completion photograph); capture time and location ride the artifact"
                   }
                 },
@@ -4388,7 +4395,7 @@
               "description": "Methodology tier of circulation_delivered: audited (a third-party circulation audit figure, with the auditor named in the row-level measurement_source) or seller_modeled (the seller's own count or estimate). Tier, not provider, mirroring ooh_metrics.estimation_basis."
             },
             "evidence": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-evidence.json",
               "description": "Tearsheet or equivalent proof of insertion for this installment. Capture time and notes ride the artifact."
             }
           },
@@ -4407,7 +4414,7 @@
           },
           "properties": {
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
               "description": "Vendor that produced these viewability values. Optional but RECOMMENDED so the row is self-describing \u2014 buyer agents reading delivery in isolation can attribute the numbers without joining back to `package.committed_metrics` or `package.performance_standards`. The vendor's `brand.json` `agents[type='measurement']` is the discovery anchor; the metric definitions live on the agent's `get_adcp_capabilities.measurement.metrics[]` block. Same shape as `vendor_metric_value.vendor` for symmetry across vendor-attested surfaces."
             },
             "measurable_impressions": {
@@ -4501,7 +4508,7 @@
               }
             },
             "standard": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json",
               "description": "Viewability measurement standard applied to these metrics. Governs the in-view threshold for `viewable_rate`, `viewed_seconds`, and both viewed-seconds distributions."
             }
           },
@@ -4611,7 +4618,7 @@
             "type": "object",
             "properties": {
               "action_source": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/action-source.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/action-source.json",
                 "description": "Where the conversion occurred"
               },
               "event_source_id": {
@@ -4640,7 +4647,7 @@
           "type": "array",
           "description": "Reported values for vendor-defined metrics that the product's `reporting_capabilities.vendor_metrics` declared. Each entry carries the vendor (BrandRef), the metric identifier within the vendor's vocabulary, the value, optional unit, and `measurable_impressions` as the coverage denominator \u2014 vendor measurement is rarely 100% of delivered impressions, since vendors only score impressions where their SDK fires or their panel matches. When a declared vendor metric is omitted from this array, buyers infer no measurement happened (no integration). One row per `(vendor.domain, vendor.brand_id, metric_id, qualifier)` per reporting period \u2014 the same vendor metric MAY appear in multiple rows only when each carries a distinct qualifier (e.g., 7-day and 30-day attribution windows); sellers MUST de-duplicate before emission and MUST NOT emit two rows with the same tuple; buyers MAY treat duplicate rows as a seller-side conformance bug. The structured `vendor_metric_values` array is the recommended path for vendor metrics; `additionalProperties: true` on this parent object is preserved so existing free-form vendor emissions remain conformant during migration.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json"
           }
         },
         "vendor_metric_provenance": {
@@ -4650,7 +4657,7 @@
           "x-added-in": "3.3.0",
           "description": "Experimental (media_buy.measurement_provenance). Collection-mechanism provenance for rows of `vendor_metric_values` in this object, one entry per `(vendor, metric_id, qualifier)` and joined on that key. A sibling of the closed rows, not a field on them. Sellers that emit it declare `media_buy.measurement_provenance` in `experimental_features`. Omit when no row has provenance to report.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-provenance.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-provenance.json"
           },
           "minItems": 1
         }
@@ -4767,11 +4774,11 @@
       "type": "object",
       "properties": {
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Vendor that produced this value. Matches a `vendor_metrics[].vendor` declaration on the product."
         },
         "metric_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-id.json",
           "description": "Identifier for the metric within the vendor's vocabulary. Matches a `vendor_metrics[].metric_id` declaration on the product."
         },
         "value": {
@@ -4807,7 +4814,7 @@
           "minimum": 0
         },
         "vendor_relationship": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/vendor-relationship.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/vendor-relationship.json",
           "description": "Optional echo of the product's `reporting_capabilities.vendor_metrics[].vendor_relationship` for this `(vendor, metric_id)`, so the delivery row is self-describing without joining back to the product (same reasoning as `viewability.vendor`). When present it MUST equal the declared value; buyers MAY resolve from the product declaration when absent. Absence on the row is *undeclared*, never `third_party`. A relationship disposition, not a trust ranking. Deliberately not a `qualifier` key: the relationship is constant across every row for a (seller, vendor) pair and does not partition rows, so it stays out of the `(vendor, metric_id, qualifier)` reconciliation join."
         },
         "qualifier": {
@@ -4815,19 +4822,19 @@
           "description": "Optional qualifier disambiguating this row from sibling rows for the same (vendor, metric_id) \u2014 e.g., the same vendor outcome metric reported under 7-day and 30-day attribution windows. Same closed key set as `committed-metric`. When the matching `committed_metrics` entry carries a qualifier, this row MUST carry the identical qualifier so reconciliation joins on `(vendor, metric_id, qualifier)`.",
           "properties": {
             "viewability_standard": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json"
             },
             "completion_source": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/completion-source.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/completion-source.json"
             },
             "attribution_methodology": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-methodology.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-methodology.json"
             },
             "attribution_window": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
             },
             "lift_dimension": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/lift-dimension.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/lift-dimension.json"
             }
           },
           "additionalProperties": false
@@ -4913,7 +4920,7 @@
       "type": "object",
       "properties": {
         "impression_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/impression-estimation-basis.json",
           "description": "Tier the audience of these plays was estimated on."
         },
         "plays": {
@@ -4932,7 +4939,7 @@
           "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -5031,15 +5038,15 @@
       "type": "object",
       "properties": {
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/vendor",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/vendor",
           "description": "Vendor of the row this entry describes. Matches the row's `vendor`."
         },
         "metric_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/metric_id",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/metric_id",
           "description": "Metric of the row this entry describes. Matches the row's `metric_id`."
         },
         "qualifier": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json#/properties/qualifier",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-value.json#/properties/qualifier",
           "description": "The row's `qualifier`, repeated verbatim when the row carries one, so provenance joins on `(vendor, metric_id, qualifier)`. Omit when the row has none."
         },
         "mechanisms": {
@@ -5047,7 +5054,7 @@
           "maxItems": 32,
           "description": "Mechanisms whose events enter the row's value; not every mechanism the vendor operates, and not cross-check mechanisms. `mechanisms` is the union across the row's aggregation scope. A set: order carries no meaning and values MUST NOT repeat.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-mechanism.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-mechanism.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -5057,7 +5064,7 @@
           "description": "Whether the vendor deduplicated across all feeds behind the listed `mechanisms` (if only some, omit and describe in the methodology). `false` means a simple union, so overlap may be double-counted; senders MUST serialize an explicit `false`. Absent means unspecified, never `false`. SHOULD be omitted for a single feed. Says nothing about dedup level (household, person, device)."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -5121,11 +5128,11 @@
           "description": "Projected lifetime spend for the package when its delivery ends, on the same lifetime basis as `projected_impressions`. Denominated in the package row's own `currency` (not the media-buy row currency) and, for `revenue_share`, computed the same way as the row's `spend`. Omit when the seller does not project spend."
         },
         "projected_end_state": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/delivery-projection-end-state.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/delivery-projection-end-state.json",
           "description": "The package-level judgment of where delivery lands, measured against the package's binding constraint: whichever of its goal or budget the package would reach first. The two projected totals are supporting numbers and are not classified independently. `on_pace`: the package is projected to reach the binding constraint at flight end, within the seller's tolerance. `complete`: the package is projected to reach it before flight end, with the undelivered share of the flight below the seller's materiality threshold, so it simply finishes early. `early_exhaustion`: the package is projected to reach it before flight end, with the undelivered share of the flight at or above the materiality threshold. `under_delivery`: the package is projected to fall short of the binding constraint at flight end by more than the seller's tolerance. There is no over-delivery state: a package projected to exceed its constraint is projected to reach it early. Tolerance and materiality are the seller's own thresholds, which it SHOULD also use for the `pacing_risk` indicator when it emits that indicator. They are not exposed, so buyers SHOULD NOT compare end states across sellers as if the thresholds matched. `complete` is a projected early finish, unrelated to `delivery_status: completed`. Clients on an older schema version SHOULD tolerate an unrecognized value."
         },
         "basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/delivery-projection-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/delivery-projection-basis.json",
           "description": "The class of method the seller used. Parameters of the method (window length, model name) go in `ext`. Clients on an older schema version SHOULD treat a value they do not recognize like `seller_defined`. `basis` names how the projection was sampled or modeled; it is not the commitment tier of `enums/forecast-method.json` (`estimate`, `modeled`, `guaranteed`), which describes how firmly a pre-purchase forecast is backed. A projection from actuals carries no delivery commitment at any `basis`."
         },
         "as_of": {
@@ -5134,7 +5141,7 @@
           "description": "ISO 8601 timestamp of the latest delivery data the projection was computed from. Independent of the row's `reporting_period` and may precede the response time because reporting lags. The projection MAY be recomputed when the row is superseded by a wider `measurement_window`; `is_final` on the row describes the actuals, not the projection. Buyers comparing two reads compare `as_of` first."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -5218,26 +5225,26 @@
               "const": "standard"
             },
             "metric_id": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/available-metric.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/available-metric.json"
             },
             "qualifier": {
               "type": "object",
               "description": "Mirrors the qualifier on `committed_metrics` so the missing entry preserves the contract distinction (e.g., flagging MRC viewability as missing when only GroupM was reported, vendor-attested completion as missing when only seller-attested was reported, or deterministic_purchase attribution as missing when only probabilistic was reported). MUST match the qualifier on the corresponding `committed_metrics` entry the missing flag refers to.",
               "properties": {
                 "viewability_standard": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json"
                 },
                 "completion_source": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/completion-source.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/completion-source.json"
                 },
                 "attribution_methodology": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-methodology.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-methodology.json"
                 },
                 "attribution_window": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
                 },
                 "lift_dimension": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/lift-dimension.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/lift-dimension.json"
                 }
               },
               "additionalProperties": false
@@ -5256,29 +5263,29 @@
               "const": "vendor"
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json"
             },
             "metric_id": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/vendor-metric-id.json"
             },
             "qualifier": {
               "type": "object",
               "description": "Mirrors the qualifier on the corresponding vendor-scope `committed_metrics` entry. MUST match that entry so reconciliation joins on (vendor, metric_id, qualifier).",
               "properties": {
                 "viewability_standard": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/viewability-standard.json"
                 },
                 "completion_source": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/completion-source.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/completion-source.json"
                 },
                 "attribution_methodology": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/attribution-methodology.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/attribution-methodology.json"
                 },
                 "attribution_window": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/duration.json"
                 },
                 "lift_dimension": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/lift-dimension.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/lift-dimension.json"
                 }
               },
               "additionalProperties": false
@@ -5298,7 +5305,7 @@
       "description": "A qualified standard delivery value reported at package grain. The qualifier is required and must be non-empty; unqualified spend remains on the package's flat spend field.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metric-aggregate.json#/oneOf/0"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metric-aggregate.json#/oneOf/0"
         },
         {
           "type": "object",
@@ -5328,7 +5335,7 @@
       "description": "Delivery metrics row for one catalog item within a package.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
@@ -5338,7 +5345,7 @@
               "description": "Catalog item identifier (e.g., SKU, GTIN, job_id, offering_id)"
             },
             "content_id_type": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/content-id-type.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/content-id-type.json",
               "description": "Identifier type for this content_id"
             }
           },
@@ -5426,7 +5433,7 @@
       "description": "Delivery metrics row for one creative within a package.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
@@ -5482,7 +5489,7 @@
       "description": "Delivery metrics row for one keyword and match-type pair within a package.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
@@ -5492,7 +5499,7 @@
               "description": "The targeted keyword"
             },
             "match_type": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/match-type.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/match-type.json"
             }
           },
           "required": [
@@ -5523,13 +5530,13 @@
       "description": "Delivery metrics row for one geographic area within a package.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "geo_level": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/geo-level.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/geo-level.json",
               "description": "Geographic level of this entry (country, region, metro, postal_area)"
             },
             "system": {
@@ -5626,7 +5633,7 @@
               "then": {
                 "properties": {
                   "system": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/metro-system.json"
                   }
                 },
                 "required": [
@@ -5653,12 +5660,12 @@
               "then": {
                 "anyOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/postal-country-system.json"
                   },
                   {
                     "properties": {
                       "system": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/legacy-postal-system.json"
                       }
                     },
                     "required": [
@@ -5711,7 +5718,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         },
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/postal-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/postal-system.json",
           "description": "Country-local postal code system."
         }
       },
@@ -6023,13 +6030,13 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "placement_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-identity.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-identity.json",
               "description": "Self-contained identity. publisher_ref resolves in adagents.json; seller_inline is scoped by seller_agent."
             },
             "placement_name": {
@@ -6093,7 +6100,7 @@
               "const": "seller_inline"
             },
             "seller_agent": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/seller-agent-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/seller-agent-ref.json",
               "description": "Sales agent that defines and maintains the inline placement namespace."
             },
             "placement_id": {
@@ -6151,7 +6158,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
@@ -6162,11 +6169,11 @@
               "description": "Publisher or platform authority that namespaces the operational identifier, including when the surface is not registered in adagents.json."
             },
             "identifier": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json",
               "description": "Primary operational identifier of the property that delivered. Required even when catalog enrichment is unavailable."
             },
             "property_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-ref.json",
               "description": "Canonical publisher-scoped catalog identity when the delivered property resolves to adagents.json. Its publisher_domain MUST equal the row's publisher_domain."
             },
             "property_name": {
@@ -6188,7 +6195,7 @@
       "type": "object",
       "properties": {
         "type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/identifier-types.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/identifier-types.json",
           "description": "Type of identifier"
         },
         "value": {
@@ -6324,7 +6331,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "property_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-id.json",
           "description": "Property ID from the publisher's adagents.json property catalog."
         }
       },
@@ -6352,13 +6359,13 @@
       "description": "Delivery metrics for one canonically identified collection.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "collection_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-ref.json"
             },
             "collection_name": {
               "type": "string",
@@ -6400,13 +6407,13 @@
       "description": "Delivery metrics for one canonically identified installment.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "installment_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/installment-ref.json"
             },
             "installment_name": {
               "type": "string",
@@ -6418,13 +6425,13 @@
               "description": "Convenience echo of the installment's scheduled publication or air time. A postponed installment keeps its installment_ref and gets a new scheduled_at."
             },
             "installment_status": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/installment-status.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/installment-status.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Lifecycle status of this installment. Absent means a delivery row, as in AdCP 3.2. A cancelled row carries no delivery metrics: it omits impressions, and spend reflects only what the accepted terms bill. A seller that declares cancelled in available_installment_statuses MUST report a sold installment that will not run as cancelled rather than drop the row. Metrics on a scheduled or tentative row are expectations, not delivery. Sellers MUST NOT send rows with scheduled, tentative, postponed, or cancelled to callers pinned below AdCP 3.3; a caller with no declared pin counts as below 3.3."
             },
             "publication": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-publication.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/installment-publication.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Proof the installment was published. Seller-reported evidence, not by itself a billing event: billing follows the accepted terms. Sellers SHOULD populate it for a digital installment (creator post, newsletter edition, podcast episode) reported as published. MUST be absent when installment_status is scheduled, tentative, postponed, cancelled, or live."
@@ -6466,7 +6473,7 @@
       "type": "object",
       "properties": {
         "collection_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-ref.json"
         },
         "installment_id": {
           "type": "string",
@@ -6523,17 +6530,17 @@
           "minItems": 1,
           "x-added-in": "3.3.0",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/published-post-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/published-post-asset.json"
           },
           "description": "Each place the installment was published. Cross-posts are separate entries. A buyer can pass an entry to sync_creatives for paid amplification."
         },
         "evidence": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-evidence.json",
           "x-added-in": "3.3.0",
           "description": "Optional capture or archive of the live post."
         },
         "verified_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "x-added-in": "3.3.0",
           "description": "Independent verifier of the publication. Absent means the record is seller-reported."
         }
@@ -6635,7 +6642,7 @@
           "additionalProperties": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this reference asset, overrides manifest-level provenance."
         }
       },
@@ -6666,13 +6673,13 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "collection_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-ref.json"
             },
             "collection_name": {
               "type": "string",
@@ -6684,11 +6691,11 @@
               "description": "Publisher or platform authority that namespaces the property identifier, including for an unregistered surface."
             },
             "identifier": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json",
               "description": "Operational identity of the property that delivered."
             },
             "property_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-ref.json",
               "description": "Canonical publisher-scoped catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain."
             },
             "property_name": {
@@ -6715,13 +6722,13 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
           "properties": {
             "installment_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/installment-ref.json"
             },
             "installment_name": {
               "type": "string",
@@ -6738,11 +6745,11 @@
               "description": "Publisher or platform authority that namespaces the property identifier, including for an unregistered surface."
             },
             "identifier": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json",
               "description": "Operational identity of the property that delivered the installment."
             },
             "property_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-ref.json",
               "description": "Canonical publisher-scoped catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain."
             },
             "property_name": {
@@ -6770,7 +6777,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/delivery-metrics.json"
         },
         {
           "type": "object",
@@ -6781,7 +6788,7 @@
               "x-entity": "placement"
             },
             "placement_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-identity.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/placement-identity.json",
               "description": "Required self-contained placement identity. Unlike the legacy-compatible by_placement dimension, the new by_placement_property dimension has no pre-3.2 row shape and always names the placement authority."
             },
             "placement_name": {
@@ -6794,11 +6801,11 @@
               "description": "Publisher or platform authority that namespaces the property identifier. This may differ from a publisher-catalog placement's publisher_domain."
             },
             "identifier": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/identifier.json",
               "description": "Primary operational identifier of the property that delivered."
             },
             "property_ref": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-ref.json",
               "description": "Canonical publisher-scoped property catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain."
             },
             "property_name": {

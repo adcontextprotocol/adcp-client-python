@@ -8,7 +8,7 @@
       "type": "array",
       "description": "Days of week this window applies to. Use multiple days for compact targeting (e.g., monday-friday in one object). For an overnight start_time/end_time window, each day names the day the window starts on.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/day-of-week.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/day-of-week.json"
       },
       "minItems": 1
     },
@@ -48,7 +48,7 @@
           "const": "inventory_local"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/iana-timezone.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/iana-timezone.json"
         }
       ]
     },

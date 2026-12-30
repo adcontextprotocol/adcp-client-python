@@ -4,7 +4,7 @@
   "x-added-in": "3.3.0",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/sla-window.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/sla-window.json"
     }
   ],
   "required": [

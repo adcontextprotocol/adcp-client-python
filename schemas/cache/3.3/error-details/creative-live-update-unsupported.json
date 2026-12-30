@@ -8,7 +8,7 @@
       "type": "array",
       "maxItems": 32,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-change-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/creative-change-kind.json"
       },
       "minItems": 1,
       "uniqueItems": true,

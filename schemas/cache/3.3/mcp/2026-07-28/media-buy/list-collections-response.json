@@ -171,7 +171,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/version-envelope.json"
         }
       ],
       "properties": {
@@ -181,19 +181,19 @@
           "x-max-length-4.0": 128
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-id.json",
           "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-message.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-message.json",
           "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
         },
         "timestamp": {
@@ -207,11 +207,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -649,7 +649,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -669,7 +669,7 @@
         },
         "signing_profile": {
           "x-status": "experimental",
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/webhook-signing-profile.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/webhook-signing-profile.json",
           "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
           "x-added-in": "3.3.0"
         }
@@ -711,7 +711,7 @@
       "type": "object",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection.json"
         },
         {
           "required": [
@@ -742,7 +742,7 @@
           "description": "Human-readable collection name"
         },
         "kind": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-kind.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-kind.json",
           "description": "What kind of content program this is. Helps agents interpret installments correctly. A channel collection represents the persistent programmed stream; its installments, when present, are scheduled airings or programming blocks. Defaults to 'series' when absent."
         },
         "description": {
@@ -765,11 +765,11 @@
           "description": "Primary language (BCP 47 tag, e.g., 'en', 'es-MX')"
         },
         "content_rating": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/content-rating.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/content-rating.json",
           "description": "Baseline content rating for the collection. Individual installments may override this."
         },
         "cadence": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-cadence.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-cadence.json",
           "description": "How frequently the collection releases new installments"
         },
         "season": {
@@ -777,18 +777,18 @@
           "description": "Current or most recent season identifier (e.g., '3', '2026', 'spring_2026'). A lightweight label \u2014 not a full season object."
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-status.json",
           "description": "Lifecycle status of the collection"
         },
         "production_quality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/production-quality.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/production-quality.json",
           "description": "Production quality tier. Seller-declared. Maps to OpenRTB content.prodq (professional=1, prosumer=2, ugc=3)."
         },
         "talent": {
           "type": "array",
           "description": "Hosts, recurring cast, creators associated with the collection. Each talent entry may link to the person's brand.json identity through brand_ref (typed) or brand_url.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/talent.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/talent.json"
           }
         },
         "images": {
@@ -797,7 +797,7 @@
           "minItems": 1,
           "maxItems": 10,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/image-asset.json"
           },
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -808,7 +808,7 @@
           "minItems": 1,
           "maxItems": 10,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/published-post-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/published-post-asset.json"
           },
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -822,22 +822,22 @@
           "x-added-in": "3.3.0"
         },
         "special": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/special.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/special.json",
           "description": "When present, this collection is a special \u2014 content anchored to a real-world event or occasion. Individual installments may override with their own event context."
         },
         "limited_series": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/limited-series.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/limited-series.json",
           "description": "When present, this collection is a limited series \u2014 a bounded run with a defined arc, installment count, and end date."
         },
         "distribution": {
           "type": "array",
           "description": "Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-distribution.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/collection-distribution.json"
           }
         },
         "deadline_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/deadline-policy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/deadline-policy.json",
           "description": "Default deadline rules for installments of this collection. Agents compute absolute deadlines from each installment's scheduled_at and these lead times. Installments with explicit deadlines override this policy. Only meaningful when installments carry scheduled_at; a continuously programmed channel collection without enumerated installments has no deadlines to derive."
         },
         "related_collections": {
@@ -853,7 +853,7 @@
                 "x-entity": "collection"
               },
               "relationship": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-relationship.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/collection-relationship.json",
                 "description": "How the collections are related"
               }
             },
@@ -870,7 +870,7 @@
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       },
       "required": [
@@ -904,7 +904,7 @@
       "type": "object",
       "properties": {
         "system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/content-rating-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/content-rating-system.json",
           "description": "Rating system used"
         },
         "rating": {
@@ -1008,7 +1008,7 @@
       "type": "object",
       "properties": {
         "role": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/talent-role.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/talent-role.json",
           "description": "Role of this person on the collection or installment"
         },
         "name": {
@@ -1016,7 +1016,7 @@
           "description": "Person's name as credited on the collection"
         },
         "brand_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-ref.json",
           "description": "Experimental (media_buy.collection_cards). Typed link to this person's brand in brand.json, for example a rights-holder brand with right_type talent. When brand_ref and brand_url are both present they MUST identify the same brand (brand_url's host equals brand_ref.domain), and brand_ref wins. Only domain and brand_id are read here; other brand_ref fields are ignored. The link is one-sided: buyers SHOULD treat it as confirmed only when that brand's get_brand_identity collections lists the same {publisher_domain, collection_id} back.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -1072,7 +1072,7 @@
           "x-max-length-4.0": 253
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/brand-id.json",
           "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains."
         },
         "countries": {
@@ -1136,7 +1136,7 @@
           "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/assets/image-asset.json",
               "description": "Override logo asset."
             },
             "colors": {
@@ -1279,7 +1279,7 @@
           "x-max-length-4.0": 512
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         }
       },
@@ -1297,7 +1297,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/digital-source-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/digital-source-type.json",
           "description": "IPTC-aligned classification of AI involvement in producing this content"
         },
         "synthetic_depiction": {
@@ -1410,7 +1410,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/embedded-provenance-method.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/embedded-provenance-method.json",
                 "description": "How provenance data is carried within the content"
               },
               "standard": {
@@ -1465,7 +1465,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/watermark-media-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/watermark-media-type.json",
                 "description": "Media category of the watermarked content"
               },
               "provider": {
@@ -1495,7 +1495,7 @@
                 "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/c2pa-watermark-action.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/c2pa-watermark-action.json",
                 "description": "C2PA action classification for this watermark"
               },
               "embedded_at": {
@@ -1551,7 +1551,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-persistence.json",
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-persistence.json",
                         "description": "How long the disclosure must persist during content playback or display"
                       },
                       "min_duration_ms": {
@@ -1563,13 +1563,13 @@
                         "type": "array",
                         "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                       }
                     }
                   }
@@ -1634,7 +1634,7 @@
           "x-max-items-4.0": 4
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
         }
       }
     },
@@ -1835,7 +1835,7 @@
           "additionalProperties": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/provenance.json",
           "description": "Provenance metadata for this reference asset, overrides manifest-level provenance."
         }
       },
@@ -1866,7 +1866,7 @@
           "description": "Name of the event (e.g., 'Olympics 2028', 'Super Bowl LXI')"
         },
         "category": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/special-category.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/special-category.json",
           "description": "Category of the event"
         },
         "starts": {
@@ -1957,7 +1957,7 @@
           "type": "array",
           "description": "Publisher-scoped property IDs from publisher_domain's adagents.json that carry this collection. For owner-sold channel inventory, these identify the host apps without requiring the host to publish channel-owner placement definitions.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/property-id.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -1969,7 +1969,7 @@
             "type": "object",
             "properties": {
               "type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distribution-identifier-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/distribution-identifier-type.json",
                 "description": "Type of distribution identifier"
               },
               "value": {
@@ -1986,7 +1986,7 @@
           "minItems": 1
         },
         "followers": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-size.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/audience-size.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental in AdCP 3.3. Platform-reported number of follower or subscriber accounts for this collection on publisher_domain (the audience-size wording about people does not apply). Counts accounts, not de-duplicated people, so buyers MUST NOT sum it across distribution entries or read it as reach. Use precision 'approximate' when the platform rounds publicly (for example, public subscriber counts); as_of is when the count last changed, not when it was last read: a refresh that leaves lower_bound, upper_bound and precision unchanged is not a change: it keeps the earlier as_of, moves no version token, and fires no webhook. Display and comparison only: this is not a targeting predicate and does not size a buyable audience. A seller serving or relaying it MUST list media_buy.collection_cards in experimental_features on get_adcp_capabilities."
@@ -2112,7 +2112,7 @@
           "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound."
         },
         "precision": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-size-precision.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/audience-size-precision.json",
           "description": "How precisely lower_bound and upper_bound are reported."
         },
         "as_of": {

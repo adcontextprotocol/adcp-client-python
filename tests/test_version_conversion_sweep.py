@@ -34,7 +34,7 @@ FIXTURE_FILES = {
     "3.2": ("version_conversion_sweep.json",),
     "3.3": ("version_conversion_sweep_3_3.json", "version_conversion_sweep.json"),
 }
-COMPLIANCE = {"3.2": "3.2.4", "3.3": "3.3.0"}
+COMPLIANCE = {"3.2": "3.2.4", "3.3": "3.3.7"}
 
 #: (case id, target) -> pointer of the intentional structured error, per source.
 EXPECTED_STRUCTURED_ERRORS: dict[str, dict[tuple[str, str], str]] = {

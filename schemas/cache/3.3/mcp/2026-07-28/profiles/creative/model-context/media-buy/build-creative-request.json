@@ -7336,6 +7336,11 @@
       ],
       "properties": {
         "slots": {},
+        "asset_source": {
+          "enum": [
+            "buyer_uploaded"
+          ]
+        },
         "width": {
           "type": "integer"
         },

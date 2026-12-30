@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "digital_source_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/digital-source-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/digital-source-type.json",
       "description": "IPTC-aligned classification of AI involvement in producing this content"
     },
     "synthetic_depiction": {
@@ -118,7 +118,7 @@
         "type": "object",
         "properties": {
           "method": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/embedded-provenance-method.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/embedded-provenance-method.json",
             "description": "How provenance data is carried within the content"
           },
           "standard": {
@@ -173,7 +173,7 @@
         "type": "object",
         "properties": {
           "media_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/watermark-media-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/watermark-media-type.json",
             "description": "Media category of the watermarked content"
           },
           "provider": {
@@ -203,7 +203,7 @@
             "additionalProperties": true
           },
           "c2pa_action": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/c2pa-watermark-action.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/c2pa-watermark-action.json",
             "description": "C2PA action classification for this watermark"
           },
           "embedded_at": {
@@ -259,7 +259,7 @@
                 "minProperties": 1,
                 "properties": {
                   "persistence": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-persistence.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-persistence.json",
                     "description": "How long the disclosure must persist during content playback or display"
                   },
                   "min_duration_ms": {
@@ -271,13 +271,13 @@
                     "type": "array",
                     "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-position.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/enums/disclosure-position.json"
                     },
                     "minItems": 1,
                     "uniqueItems": true
                   },
                   "ext": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
                   }
                 }
               }
@@ -342,7 +342,7 @@
       "x-max-items-4.0": 4
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/ext.json"
     }
   }
 }

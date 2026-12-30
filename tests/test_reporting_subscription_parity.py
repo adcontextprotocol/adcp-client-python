@@ -2,8 +2,7 @@
 
 ``tests/fixtures/reporting_subscriptions/spec/`` vendors
 ``static/compliance/source/test-vectors/reporting-subscriptions/`` from the spec
-repository at :data:`SPEC_COMMIT` (3.3.0-rc.3: adcp#8718, #8717, #8724 and
-the ``dimension_systems`` selector cases of #9049), pinned below by SHA-256. Each
+repository at :data:`SPEC_COMMIT` (3.3.7), pinned below by SHA-256. Each
 case gives the buyer-side input and either the exact owed rows, derived from
 the spec text its ``spec_refs`` cite and reproduced by an independent
 reference model, or the input error. Both SDKs must produce identical periods,
@@ -22,11 +21,17 @@ import zoneinfo
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from adcp.reporting._timestamp import aware_timestamp
+from adcp.reporting.ledger.notification_events import adjustment_event, revision_event
+from adcp.reporting.outbox.status import (
+    StatusRevisionTransition,
+    _empty_first_snapshot_is_only_health_change,
+)
 from adcp.reporting.subscriptions import (
     CoverageInputError,
     SubscriptionAuthorization,
@@ -38,12 +43,12 @@ from adcp.reporting.subscriptions import (
 )
 
 SPEC = Path(__file__).parent / "fixtures" / "reporting_subscriptions" / "spec"
-#: adcontextprotocol/adcp commit the vendored files come from: the signed
-#: 3.3.0-rc.3 source; the 3.3.0 release ships the same bytes. The other four
-#: files are unchanged since 3.3.0-beta.4.
-SPEC_COMMIT = "6043df676d2176a19c8d69923a654234c83f70cb"
+#: adcontextprotocol/adcp commit the vendored files come from: the signed 3.3.7
+#: source. Only ``vectors.json`` changed since 3.3.0-rc.3; the other four files
+#: are unchanged since 3.3.0-beta.4.
+SPEC_COMMIT = "950ae7c43acf5a7b9481dff99b53f1a784c346c4"
 PINNED = {
-    "vectors.json": "6446d9b4015b9d7857936bf6680460f933aa210bb807a939cc3d1e692a408524",
+    "vectors.json": "487b14de1a2b2691ad62d074b35db5a829683d5c518a17f33a57a5040cef7038",
     "case.schema.json": "afd4b40477ff9446e01053c9b9d5df8da7624f741549621423ed454d1d8c580c",
     "error-codes.json": "fb0556b2f49f5a9d268bbb58de469053fe442f9c7c02f2c208b5c16f4cef9145",
     "reason-codes.json": "4dde895f26665daef2c39b7cefc94a8a317a5562f504d81e90f5e03264d2b484",
@@ -421,3 +426,62 @@ def test_issue_1769_a_non_candidate_offering_without_standard_dimensions_is_igno
     extra.pop("standard_dimensions", None)
     input_["offerings"].append(extra)
     assert _starts(input_) == BASELINE_STARTS
+
+
+def _record_revision(record: dict[str, Any]) -> Any:
+    return SimpleNamespace(
+        account_id="account-1",
+        reporting_revision_id="rpr_1",
+        finality=record["finality"],
+        row_count=record["row_count"],
+        supersedes_reporting_revision_id=record.get("supersedes_reporting_revision_id"),
+    )
+
+
+@pytest.mark.parametrize("case", VECTORS["ledger_notification_cases"], ids=lambda case: case["id"])
+def test_spec_ledger_notification_vectors(case: dict[str, Any]) -> None:
+    now = aware_timestamp("2026-09-02T00:00:00Z")
+    record = case["record"]
+    if record["kind"] == "adjustment":
+        adjustment: Any = SimpleNamespace(
+            account_id="account-1",
+            reporting_adjustment_id="rpa_1",
+            adjusts_reporting_revision_id="rpr_1",
+        )
+        event = adjustment_event(adjustment, now, consumer_id="consumer-1")
+    else:
+        event = revision_event(
+            _record_revision(record),
+            now,
+            consumer_id="consumer-1",
+            first_revision=case["slice_commit_count_before"] == 0,
+        )
+    assert (event is not None) is (case["expected"] == "fire")
+
+
+@pytest.mark.parametrize("case", VECTORS["status_notification_cases"], ids=lambda case: case["id"])
+def test_spec_status_notification_vectors(case: dict[str, Any]) -> None:
+    transition, cause = case["transition"], case["cause"]
+    now = aware_timestamp("2026-09-02T00:00:00Z")
+    # Clock and failure causes commit no revision, so there is no revision transition.
+    added = _record_revision(cause) if cause["kind"] == "revision" else None
+    earlier = [
+        SimpleNamespace(reporting_revision_id=f"rpr_earlier_{index}")
+        for index in range(case.get("slice_commit_count_before", 0))
+    ]
+    obligation = SimpleNamespace(
+        revisions=(*earlier, *([added] if added else [])),
+        obligation=SimpleNamespace(
+            period=SimpleNamespace(expected_at=aware_timestamp("2026-09-03T00:00:00Z"))
+        ),
+    )
+    suppressed = _empty_first_snapshot_is_only_health_change(
+        SimpleNamespace(snapshot={"health": transition["previous_health"], "issues": []}),
+        SimpleNamespace(
+            health=transition["health"],
+            canonical=lambda: {"issues": []},
+            obligations=(obligation,),
+        ),
+        StatusRevisionTransition(added.reporting_revision_id, now) if added else None,
+    )
+    assert suppressed is (case["expected"] == "should_not_fire")

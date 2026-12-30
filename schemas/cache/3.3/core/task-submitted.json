@@ -8,7 +8,7 @@
       "const": "submitted"
     },
     "task_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.7/core/task-id.json"
     }
   },
   "required": [
