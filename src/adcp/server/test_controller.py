@@ -834,14 +834,17 @@ class TestControllerStore:
         raise NotImplementedError
 
 
-def _list_scenarios(store: TestControllerStore) -> list[str]:
-    """Detect which scenarios a store actually implements.
+def list_test_controller_scenarios(
+    store: TestControllerStore | type[TestControllerStore],
+) -> list[str]:
+    """Return the scenario names that ``list_scenarios`` would advertise.
 
-    Checks whether each scenario method is overridden in the store's
-    own class (not just inherited from TestControllerStore).
+    Pass a store class to build capabilities before a request creates a
+    store instance. Both forms include overrides inherited from intermediate
+    classes and exclude unimplemented ``TestControllerStore`` methods.
     """
     implemented = []
-    store_cls = type(store)
+    store_cls = store if isinstance(store, type) else type(store)
     for scenario in SCENARIOS:
         # Check if this class or any non-TestControllerStore ancestor defines it
         for cls in store_cls.__mro__:
@@ -862,7 +865,7 @@ def check_test_controller_store(store: TestControllerStore) -> None:
 
     :raises ConfigurationError: naming the scenario to implement.
     """
-    implemented = set(_list_scenarios(store))
+    implemented = set(list_test_controller_scenarios(store))
     missing = sorted(
         scenario
         for scenario in _REQUIRES_RESET_STATE & implemented
@@ -1204,7 +1207,7 @@ def _canonical_validation_error(params: dict[str, Any]) -> dict[str, Any] | None
     return _controller_error("INVALID_PARAMS", format_issues(validation.issues))
 
 
-async def _handle_test_controller(
+async def handle_test_controller(
     store: TestControllerStore,
     params: dict[str, Any],
     context: ToolContext | None = None,
@@ -1212,30 +1215,26 @@ async def _handle_test_controller(
     *,
     validate_schema: bool = False,
 ) -> dict[str, Any]:
-    """Dispatch a comply_test_controller request to the store.
+    """Dispatch a ``comply_test_controller`` request without registering a tool.
 
-    When ``context`` is supplied and the store's scenario method accepts
-    a ``context`` keyword, it's passed through — enabling header-driven
-    mock behavior composed with storyboard-driven compliance testing.
-    Methods without ``context`` in their signature keep working
-    unchanged.
+    Args:
+        store: The seller's scenario implementations.
+        params: The full request, including ``scenario`` and its nested ``params``.
+        context: Server-side context passed to store methods that accept it.
+        account_resolver: Sync or async callable that resolves the account
+            reference using the verified ``auth_info`` from ``context``. A live
+            account or a resolver exception yields ``FORBIDDEN``. Without a
+            resolver, the gate denies requests unless ``ADCP_SANDBOX=1``.
+        validate_schema: Pass ``True`` for wire requests, as MCP and A2A do.
+            The default accepts partial envelopes for in-process callers.
 
-    When ``account_resolver`` is supplied, the comply controller runs
-    the Phase 1 sandbox-authority gate before dispatching to the store
-    (see :func:`_apply_sandbox_gate`). When ``None``, falls through to
-    the legacy ``ADCP_SANDBOX=1`` env-fallback (with the fail-closed
-    observation guard). Phase 1 of the lifecycle-state-and-sandbox-
-    authority proposal — see
-    ``docs/proposals/lifecycle-state-and-sandbox-authority.md``.
-
-    Public MCP and A2A registrations set ``validate_schema=True`` so the
-    bundled canonical conditional schema is enforced before dispatch. The
-    default remains false for this private helper's legacy in-process test
-    callers, which exercise individual dispatch and sandbox-gate branches
-    with intentionally partial envelopes.
+    Returns:
+        A controller success or error dict. The sandbox gate runs before
+        schema validation in either mode. Only the read-only ``list_scenarios``
+        probe skips the gate.
     """
     scenario = params.get("scenario")
-    implemented = _list_scenarios(store)
+    implemented = list_test_controller_scenarios(store)
 
     if scenario == "list_scenarios":
         if validate_schema:
@@ -1667,6 +1666,11 @@ async def _handle_test_controller(
     return dict(result)
 
 
+# Keep existing imports working for callers migrating to the public API.
+_handle_test_controller = handle_test_controller
+_list_scenarios = list_test_controller_scenarios
+
+
 def _advertised_controller_schema(schema: dict[str, Any], schema_mode: str) -> dict[str, Any]:
     """The controller's request schema as ``tools/list`` shows it under ``schema_mode``."""
     from adcp.server.mcp_tools import (
@@ -1804,7 +1808,7 @@ def register_test_controller(
                 context.application_adcp_version = application_version
             if version is not None:
                 context.resolved_adcp_version = version
-        result = await _handle_test_controller(
+        result = await handle_test_controller(
             store,
             kwargs,
             context=context,
