@@ -222,6 +222,34 @@ async def get_products(params, context=None):
 serve(server, name="my-seller")
 ```
 
+### Test controller (`comply_test_controller`)
+
+Lets conformance storyboards force states in your sandbox. Subclass
+`TestControllerStore` and override only the scenarios you support.
+
+```python
+from adcp.server import (
+    TestControllerStore,
+    handle_test_controller,
+    list_test_controller_scenarios,
+    register_test_controller,
+)
+
+# FastMCP server: adds the tool and dispatches to the store
+register_test_controller(mcp, store, account_resolver=accounts.resolve)
+
+# Your own transport or handler: dispatch one request, no tool registration
+result = await handle_test_controller(
+    store, params, context=context, account_resolver=accounts.resolve, validate_schema=True
+)
+
+# Scenario names the store implements, for building capabilities (store or its class)
+scenarios = list_test_controller_scenarios(MyStore)
+```
+
+Pass an `account_resolver`. Without one, every scenario except the read-only
+`list_scenarios` is refused unless `ADCP_SANDBOX=1`. If the resolver returns a live account, the request is refused either way.
+
 ## Import Quick Reference
 
 ```python
@@ -251,6 +279,10 @@ from adcp.server.responses import capabilities_response, products_response
 # DX helpers
 from adcp.server import adcp_error, valid_actions_for_status, resolve_account
 from adcp.server import inject_context, cancel_media_buy_response
+
+# Test controller (sandbox scenarios for conformance storyboards)
+from adcp.server import TestControllerStore, register_test_controller
+from adcp.server import handle_test_controller, list_test_controller_scenarios
 
 # Pre-configured test agents (simple smoke testing)
 from adcp.testing import test_agent, creative_agent
