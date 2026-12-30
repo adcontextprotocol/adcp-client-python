@@ -104,7 +104,7 @@ jobs:
     # shared build/schema/type changes retain exhaustive interpreter coverage.
     # Recent coverage runs take 53 minutes before setup/type checks. Keep
     # 15 minutes beyond each full-suite step for those other required checks.
-    timeout-minutes: ${{ matrix.python-version == '3.12' && 85 || needs.changes.outputs.full_matrix == 'true' && 70 || 15 }}
+    timeout-minutes: ${{ matrix.python-version == '3.12' && 85 || needs.changes.outputs.full_matrix == 'true' && 70 || 25 }}
     strategy:
       # Complete exhaustive lanes independently so late interpreter failures
       # preserve coverage results. Fast PR compatibility checks cancel early.
@@ -137,8 +137,10 @@ jobs:
         if: matrix.python-version == '3.12'
         run: ruff check src/ packages/adcp-reporting-storage/src/
 
+      # mypy targets Python 3.10 (pyproject.toml), so check against the packages
+      # 3.10 installs. AnyIO 4.17 needs 3.11 and its types don't parse as 3.10.
       - name: Run type checker
-        if: matrix.python-version == '3.12'
+        if: matrix.python-version == '3.10'
         run: mypy src/adcp/ packages/adcp-reporting-storage/src/adcp_reporting_storage/
 
       - name: Run adopter type-check suite
