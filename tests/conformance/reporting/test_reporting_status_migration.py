@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import subprocess
 from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
@@ -36,6 +35,7 @@ from ._generation_support import (
     revision_for,
 )
 from ._provisional_catalog import PROVISIONAL_OBJECTS
+from ._release_source import export_release_source
 from ._reliable_support import (
     Barrier,
     service_process,
@@ -43,7 +43,6 @@ from ._reliable_support import (
 from .test_reporting_notification_migration import foundation, retained_physical_rows
 from .test_reporting_notification_outbox import statement
 
-ROOT = Path(__file__).resolve().parents[3]
 case_deadline = _process.case_deadline
 certificate = _process.certificate
 ARTIFACTS = {
@@ -68,31 +67,10 @@ C_QUEUES = (
 def actual_sources(tmp_path_factory):
     require_rolling_database()
     targets = {}
-    try:
-        for release, sha in ARTIFACTS.items():
-            target = tmp_path_factory.mktemp(f"status-{release}-artifact") / "worktree"
-            result = subprocess.run(
-                ["git", "worktree", "add", "--detach", str(target), sha],
-                cwd=ROOT,
-                capture_output=True,
-                timeout=60,
-                check=False,
-            )
-            assert (
-                result.returncode == 0
-            ), "rolling gate requires exact reviewed A/B history; fetch-depth: 0"
-            targets[release] = target
-        yield targets
-    finally:
-        for target in targets.values():
-            result = subprocess.run(
-                ["git", "worktree", "remove", "--force", str(target)],
-                cwd=ROOT,
-                capture_output=True,
-                timeout=60,
-                check=False,
-            )
-            assert result.returncode == 0, "task-owned compatibility worktree cleanup failed"
+    for release, sha in ARTIFACTS.items():
+        targets[release] = tmp_path_factory.mktemp(f"status-{release}-artifact") / "source"
+        export_release_source(sha, targets[release])
+    return targets
 
 
 async def physical_rows(pool, tables=C_QUEUES):
