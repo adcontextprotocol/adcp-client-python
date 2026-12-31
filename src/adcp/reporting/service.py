@@ -48,8 +48,10 @@ from adcp.reporting.ledger import (
     ReportingStatusCaller,
     ReportingStatusHandler,
     WorkerTurn,
+    iso_duration_to_timedelta,
 )
 from adcp.reporting.ledger.producer import _advertised_reporting_delivery
+from adcp.reporting.ledger.schedule import committed_periods
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service_lifecycle import (
     ReliableReportingServiceError,
@@ -67,6 +69,26 @@ from adcp.reporting.source import (
     ReportingSourceSliceRequestV1,
 )
 from adcp.types import ReportingDeliveryOffering
+
+
+def _current_daily_due(configuration: ReportingConfiguration, *, now: datetime) -> bool:
+    try:
+        if iso_duration_to_timedelta(configuration.schedule.period_duration) != timedelta(days=1):
+            return False
+        latest_closed = None
+        for period in committed_periods(configuration, near=now):
+            if period.end > now:
+                break
+            latest_closed = period
+        return latest_closed is not None and latest_closed.expected_at <= now
+    except Exception:
+        # The ordinary binding run owns configuration-error isolation and reporting.
+        logger.warning(
+            "Reliable Reporting daily priority classification failed; using ordinary order",
+            exc_info=True,
+        )
+        return False
+
 
 if TYPE_CHECKING:
     from adcp.reporting.production.contracts import ReportingProductionSourceBinding
@@ -1033,11 +1055,13 @@ class ReliableReportingService:
                         break
                     await self._recover_configuration(configuration, retrying=True)
                 turn.configuration_errors.update(self._initialization_errors)
+            priority_instant = now or self._clock()
             with source_turn():
                 for key, binding in sorted(
                     self._bindings.items(),
                     key=lambda item: (
                         item[0].account_id,
+                        not _current_daily_due(item[1].configuration, now=priority_instant),
                         item[0].delivery_config_id,
                         item[0].delivery_config_version,
                     ),
