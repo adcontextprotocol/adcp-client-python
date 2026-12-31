@@ -41,6 +41,7 @@ This README serves both sides of an AdCP integration. Jump to what you're doing:
   - [Signed webhooks (AdCP 3.0): receiver quickstart](#signed-webhooks-adcp-30-receiver-quickstart)
   - [Signed webhooks: sender quickstart](#signed-webhooks-sender-quickstart)
   - [Debug Mode](#debug-mode)
+  - [Original MCP Reply](#original-mcp-reply)
   - [Resource Management](#resource-management)
   - [Response size limits](#response-size-limits)
   - [Error Handling](#error-handling)
@@ -935,6 +936,44 @@ Or use the CLI:
 ```bash
 uvx adcp --debug myagent get_products '{"brief":"TV ads"}'
 ```
+
+### Original MCP Reply
+
+When a seller's reply fails validation, `result.data` is empty, so IDs and
+explanations in the reply are lost. Set `mcp_reply_max_bytes` to get the original
+reply next to the error. It is off by default and does not need `debug`:
+
+```python
+agent_config = AgentConfig(
+    id="agent_x",
+    agent_uri="https://agent-x.com",
+    protocol="mcp",
+    mcp_reply_max_bytes=256 * 1024,
+)
+
+if not result.success:
+    print(result.error)  # Validation errors, or the seller's error message
+    if result.mcp_reply and result.mcp_reply.reply:
+        content = result.mcp_reply.reply["content"]
+        structured = result.mcp_reply.reply.get("structuredContent")
+    elif result.mcp_reply:
+        print(result.mcp_reply.omitted, result.mcp_reply.size_bytes)
+```
+
+- `reply` has every content item, `structuredContent`, `isError` and `_meta` the
+  seller sent. It is the reply as the MCP library parsed it, not the raw bytes,
+  and a key that library does not know is missing.
+- A reply that the MCP library rejects against the tool's own output schema is
+  returned. One that the library cannot parse at all, such as a reply with no
+  `content` or an unknown content type, is not: `result.mcp_reply` is `None`.
+- A reply over the limit is never truncated. `reply` is `None`, `omitted` is
+  `"size_limit"`, and `size_bytes` gives the actual size.
+- Set the limit before the client connects.
+- Successful results carry the reply too. Calls that raise an exception, and A2A
+  calls, do not.
+- **The reply is not redacted.** It can hold credentials or personal data, so do
+  not log it. The SDK leaves it out of `repr(result)` and `result.model_dump()`.
+  Pickling a result includes the unredacted reply.
 
 ### Resource Management
 

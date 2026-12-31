@@ -2450,6 +2450,7 @@ class ADCPClient:
                 message=legacy_result.message,
                 metadata=legacy_result.metadata,
                 debug_info=legacy_result.debug_info,
+                mcp_reply=legacy_result.mcp_reply,
                 idempotency_key=legacy_result.idempotency_key,
                 replayed=legacy_result.replayed,
             )
@@ -2465,6 +2466,7 @@ class ADCPClient:
             error=legacy_result.error,
             metadata=metadata,
             debug_info=legacy_result.debug_info,
+            mcp_reply=legacy_result.mcp_reply,
             idempotency_key=legacy_result.idempotency_key,
             replayed=legacy_result.replayed,
         )
@@ -2527,6 +2529,7 @@ class ADCPClient:
                 error=f"Failed to project canonical {collection} response: {exc}",
                 message=legacy_result.message,
                 metadata=legacy_result.metadata,
+                mcp_reply=legacy_result.mcp_reply,
             )
         metadata = dict(legacy_result.metadata or {})
         metadata["projection"] = {"diagnostics": diagnostics}
@@ -2537,6 +2540,7 @@ class ADCPClient:
             success=True,
             metadata=metadata,
             debug_info=legacy_result.debug_info,
+            mcp_reply=legacy_result.mcp_reply,
             idempotency_key=legacy_result.idempotency_key,
             replayed=legacy_result.replayed,
         )
@@ -2566,6 +2570,7 @@ class ADCPClient:
                 error=f"Failed to project canonical lifecycle response: {exc}",
                 message=legacy_result.message,
                 metadata=legacy_result.metadata,
+                mcp_reply=legacy_result.mcp_reply,
             )
         return TaskResult[Any](
             status=legacy_result.status,
@@ -2574,6 +2579,7 @@ class ADCPClient:
             success=True,
             metadata=legacy_result.metadata,
             debug_info=legacy_result.debug_info,
+            mcp_reply=legacy_result.mcp_reply,
             idempotency_key=legacy_result.idempotency_key,
             replayed=legacy_result.replayed,
         )
@@ -2841,6 +2847,7 @@ class ADCPClient:
                         "task_id": task_id,
                         WIRE_RESPONSE_METADATA_KEY: terminal,
                     },
+                    mcp_reply=polled.mcp_reply,
                 )
                 return _verify_refinement_result(
                     request,

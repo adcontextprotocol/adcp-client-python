@@ -68,6 +68,20 @@ class AgentConfig(BaseModel):
     call with ``TaskOptions(max_response_bytes=...)``, or set ``None`` to
     disable the budget entirely (not recommended for untrusted agents).
     """
+    mcp_reply_max_bytes: int | None = Field(default=None, strict=True, gt=0)
+    """Opt in to :attr:`TaskResult.mcp_reply` and cap its size. Off (``None``) by default.
+
+    Set a byte limit to receive the seller's original MCP reply next to any
+    validation error, and on successful results. A reply that the MCP library
+    cannot parse at all, such as one with no ``content`` or an unknown content
+    type, is not available and leaves ``mcp_reply`` as ``None``.
+
+    A reply over the limit is left out whole and marked, never truncated. The
+    size is that of the parsed reply as compact UTF-8 JSON, so it can differ
+    from the bytes on the wire, which :attr:`max_response_bytes` caps separately.
+
+    Independent of :attr:`debug`. MCP only: A2A results never carry a reply.
+    """
     mcp_transport: str = (
         "streamable_http"  # "streamable_http" (default, modern) or "sse" (legacy fallback)
     )
@@ -245,6 +259,34 @@ class DebugInfo(BaseModel):
     duration_ms: float | None = None
 
 
+class McpReply(BaseModel):
+    """The original MCP reply behind a :class:`TaskResult`.
+
+    SENSITIVE: nothing is redacted. The reply can hold credentials, personal
+    data, or an echoed ``idempotency_key``, so do not log or store it as is.
+    ``repr()`` leaves it out; ``model_dump()`` on this object does not.
+    Pickling a :class:`TaskResult` includes the unredacted reply.
+    """
+
+    reply: dict[str, Any] | None = Field(default=None, repr=False)
+    """The MCP ``CallToolResult`` as a JSON-compatible dict with wire key names.
+
+    Holds every ``content`` item, ``structuredContent``, ``isError`` and
+    ``_meta`` that the seller sent. This is the reply as the MCP library parsed
+    it, before any AdCP handling: it is not the raw bytes, and a key the library
+    does not know is missing.
+    """
+    size_bytes: int | None = None
+    """Size of the reply as compact UTF-8 JSON, also set when it was over the limit."""
+    omitted: Literal["size_limit", "not_serializable"] | None = None
+    """Why ``reply`` is ``None``.
+
+    ``"size_limit"``: larger than :attr:`AgentConfig.mcp_reply_max_bytes`.
+    ``"not_serializable"``: it could not be copied, for example because an
+    injected session returned something other than a ``CallToolResult``.
+    """
+
+
 class TaskResult(BaseModel, Generic[T]):
     """Result from task execution."""
 
@@ -265,6 +307,10 @@ class TaskResult(BaseModel, Generic[T]):
     success: bool = Field(default=True)
     metadata: dict[str, Any] | None = None
     debug_info: DebugInfo | None = None
+    # The original MCP reply, set only when ``AgentConfig.mcp_reply_max_bytes``
+    # is. SENSITIVE and unredacted: left out of ``repr()`` and ``model_dump()``
+    # so that logging a TaskResult does not emit it. See :class:`McpReply`.
+    mcp_reply: McpReply | None = Field(default=None, repr=False, exclude=True)
     # The full idempotency_key the SDK used for this request — echoed here so
     # buyers can correlate against their own records. SENSITIVE inside the
     # seller's replay_ttl_seconds window (serves as a retry-pattern oracle);

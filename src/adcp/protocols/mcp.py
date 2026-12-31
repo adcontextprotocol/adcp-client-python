@@ -26,7 +26,8 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from mcp import ClientSession
-    from mcp.types import RequestParamsMeta
+    from mcp.types import CallToolResult, RequestParamsMeta
+    from pydantic import BaseModel
 
 try:
     import anyio
@@ -92,7 +93,7 @@ from adcp.protocols._adcp_errors import validate_adcp_error as _validate_adcp_er
 from adcp.protocols.base import ProtocolAdapter
 from adcp.signing.autosign import current_operation as _signing_operation
 from adcp.task_options import mark_task_dispatched
-from adcp.types.core import DebugInfo, TaskResult, TaskStatus
+from adcp.types.core import DebugInfo, McpReply, TaskResult, TaskStatus
 from adcp.validation.client_hooks import (
     validate_incoming_response,
     validate_outgoing_request,
@@ -114,6 +115,11 @@ _MCP_HTTP_BUDGET_ERRORS: ContextVar[list[ADCPError] | None] = ContextVar(
     "mcp_http_budget_errors", default=None
 )
 _BUDGET_ERRORS = (ADCPResponseTooLargeError, ADCPResponseEncodingError)
+
+# Replies the MCP library received during the current tool call.
+_MCP_RECEIVED_REPLIES: ContextVar[list[CallToolResult] | None] = ContextVar(
+    "mcp_received_replies", default=None
+)
 
 
 def _uncancel_current_task() -> None:
@@ -442,6 +448,42 @@ def _content_summary(result: Any) -> str:
     if len(rendered) <= _MAX_DIAGNOSTIC_TEXT:
         return rendered
     return f"{rendered[:_MAX_DIAGNOSTIC_TEXT]}… ({len(rendered)} chars total)"
+
+
+if MCP_AVAILABLE:
+
+    class _ReplyRecordingSession(_ClientSession):
+        """Keeps the reply when the MCP library itself rejects it.
+
+        ``call_tool`` checks a reply against the output schema the seller lists
+        for the tool, and raises without handing the reply over.
+        """
+
+        async def validate_tool_result(self, name: str, result: CallToolResult) -> None:
+            received = _MCP_RECEIVED_REPLIES.get()
+            if received is not None:
+                received.append(result)
+            await super().validate_tool_result(name, result)
+
+
+def _capture_reply(result: BaseModel, max_bytes: int) -> McpReply:
+    """Copy the reply as received, or mark why it was left out.
+
+    Never raises: by now the seller has acted on the request, so a reply that
+    cannot be copied must not turn its outcome into a failure.
+    """
+    try:
+        # exclude_unset keeps the library's own defaults out of the copy. The
+        # fields are JSON types already; mode="json" would turn NaN into null.
+        reply = result.model_dump(by_alias=True, exclude_unset=True)
+        encoded = json.dumps(reply, ensure_ascii=False, separators=(",", ":"))
+    except Exception:
+        return McpReply(omitted="not_serializable")
+    # surrogatepass: JSON allows a lone surrogate escape, strict UTF-8 does not.
+    size = len(encoded.encode("utf-8", "surrogatepass"))
+    if size > max_bytes:
+        return McpReply(size_bytes=size, omitted="size_limit")
+    return McpReply(reply=reply, size_bytes=size)
 
 
 def _result_is_error(result: Any) -> bool:
@@ -1063,8 +1105,13 @@ class MCPAdapter(ProtocolAdapter):
                             )
                         )
 
+                    session_type = (
+                        _ClientSession
+                        if self.agent_config.mcp_reply_max_bytes is None
+                        else _ReplyRecordingSession
+                    )
                     self._session = await self._exit_stack.enter_async_context(
-                        _ClientSession(read, write)
+                        session_type(read, write)
                     )
 
                     # Initialize the session
@@ -1202,6 +1249,7 @@ class MCPAdapter(ProtocolAdapter):
         """Call a tool using MCP protocol."""
         start_time = time.time() if self.agent_config.debug else None
         debug_info = None
+        mcp_reply: McpReply | None = None
         debug_request: dict[str, Any] = {}
         if _idempotency.is_mutating(tool_name) and self.idempotency_capability_check:
             await self.idempotency_capability_check()
@@ -1260,6 +1308,9 @@ class MCPAdapter(ProtocolAdapter):
             auth_token = _MCP_HTTP_AUTH_ERRORS.set(auth_errors)
             budget_errors: list[ADCPError] = []
             budget_token = _MCP_HTTP_BUDGET_ERRORS.set(budget_errors)
+            reply_limit = self.agent_config.mcp_reply_max_bytes
+            received: list[CallToolResult] = []
+            received_token = _MCP_RECEIVED_REPLIES.set(received)
             try:
                 # Call the tool using MCP client session
                 mark_task_dispatched(
@@ -1289,8 +1340,11 @@ class MCPAdapter(ProtocolAdapter):
                     raise budget_error from exc
                 if isinstance(exc, Exception) and auth_errors:
                     raise auth_errors[-1] from exc
+                if received and reply_limit is not None:
+                    mcp_reply = _capture_reply(received[-1], reply_limit)
                 raise
             finally:
+                _MCP_RECEIVED_REPLIES.reset(received_token)
                 _MCP_HTTP_BUDGET_ERRORS.reset(budget_token)
                 _MCP_HTTP_AUTH_ERRORS.reset(auth_token)
                 _signing_operation.reset(signing_token)
@@ -1298,6 +1352,9 @@ class MCPAdapter(ProtocolAdapter):
                 raise budget_errors[-1]
             if auth_errors:
                 raise auth_errors[-1]
+
+            if reply_limit is not None:
+                mcp_reply = _capture_reply(result, reply_limit)
 
             # Check if this is an error response
             is_error = _result_is_error(result)
@@ -1362,6 +1419,7 @@ class MCPAdapter(ProtocolAdapter):
                     adcp_error=adcp_error,
                     success=False,
                     debug_info=debug_info,
+                    mcp_reply=mcp_reply,
                     idempotency_key=idempotency_key,
                 )
 
@@ -1432,6 +1490,7 @@ class MCPAdapter(ProtocolAdapter):
                     message=message_text,
                     success=False,
                     debug_info=debug_info,
+                    mcp_reply=mcp_reply,
                     idempotency_key=idempotency_key,
                 )
 
@@ -1442,6 +1501,7 @@ class MCPAdapter(ProtocolAdapter):
                 message=message_text,
                 success=True,
                 debug_info=debug_info,
+                mcp_reply=mcp_reply,
             )
             return _idempotency.annotate_result(task_result, idempotency_key)
 
@@ -1470,6 +1530,7 @@ class MCPAdapter(ProtocolAdapter):
                 error=str(e),
                 success=False,
                 debug_info=debug_info,
+                mcp_reply=mcp_reply,
                 idempotency_key=idempotency_key,
             )
 
