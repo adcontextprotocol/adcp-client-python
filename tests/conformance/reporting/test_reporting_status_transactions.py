@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
+from typing import Any
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore, PgStatusNotificationStore
@@ -12,6 +13,7 @@ from adcp_reporting_storage.projection.pg import (
 )
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import (
     StatusProjectionInput,
@@ -31,6 +33,97 @@ from ._reliable_support import ManualClock, NotificationHarness, SimulatedCrash
 from .test_reporting_notification_outbox import statement
 
 status_harness = _contract.status_harness
+
+
+def _status_storage(
+    pool: Any, *, versioned: bool, clock: Any = None, consumer_status_enabled: bool = False
+) -> tuple[Any, Any]:
+    ledger = (
+        PgReportingProjectionStore(pool=pool, notifications=True, clock=clock)
+        if versioned
+        else PgReportingLedgerStore(pool=pool, notifications=True, clock=clock)
+    )
+    status = (
+        PgReportingStatusProjection(ledger, consumer_status_enabled=consumer_status_enabled)
+        if versioned
+        else PgStatusNotificationStore(ledger)
+    )
+    return ledger, status
+
+
+async def wait_for_account_lock_waiter(pool: Any, task: asyncio.Task[Any]) -> None:
+    for _ in range(200):
+        async with pool.connection() as observer:
+            row = await (
+                await observer.execute(
+                    "SELECT count(*) FROM pg_stat_activity"
+                    " WHERE wait_event_type='Lock' AND wait_event='advisory'"
+                    " AND state='active' AND pid<>pg_backend_pid()"
+                    " AND query LIKE 'SELECT pg_advisory_xact_lock%'"
+                )
+            ).fetchone()
+        if row[0]:
+            return
+        if task.done():
+            await task
+            raise AssertionError("account lock operation completed before waiting")
+        await asyncio.sleep(0.01)
+    raise AssertionError("account lock waiter not observed")
+
+
+@pytest.mark.parametrize("versioned", [False, True], ids=["status", "projection"])
+@pytest.mark.parametrize("phase", ["baseline", "projection"])
+async def test_busy_status_work_preserves_pending_state(versioned, phase, caplog):
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        ledger, status = _status_storage(pool, versioned=versioned, consumer_status_enabled=True)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        if phase == "projection":
+            assert await status.baseline(account_id="acct_a")
+            await ledger.record_consumer_status(
+                replace(statement(obligation), consumer_status="unreadable")
+            )
+        before = (
+            await status.checkpoints(account_id="acct_a"),
+            await status.outbox.list_events(account_id="acct_a"),
+        )
+
+        caplog.set_level("INFO", logger="adcp_reporting_storage.outbox.status_pg")
+        async with pool.connection() as holder, holder.transaction():
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            if phase == "baseline":
+                with pytest.raises(ReportingNotificationError, match="status_baseline_deferred"):
+                    await asyncio.wait_for(status.baseline(account_id="acct_a"), 20)
+            else:
+                turn = await asyncio.wait_for(status.project_one(account_id="acct_a"), 2)
+                assert not turn.did_work
+            assert (
+                await status.checkpoints(account_id="acct_a"),
+                await status.outbox.list_events(account_id="acct_a"),
+            ) == before
+
+        deferred = [
+            record for record in caplog.records if record.message == "reporting_status_deferred"
+        ]
+        assert len(deferred) == 1
+        assert deferred[0].phase == phase
+        assert deferred[0].attempts == 3
+        if phase == "baseline":
+            assert await status.baseline(account_id="acct_a")
+            assert await status.checkpoints(account_id="acct_a")
+            assert not await status.baseline(account_id="acct_a")
+        else:
+            assert (await status.project_one(account_id="acct_a")).did_work
+            events = await status.outbox.list_events(account_id="acct_a")
+            assert len(events) == 2
+            assert not (await status.project_one(account_id="acct_a")).did_work
+            assert await status.outbox.list_events(account_id="acct_a") == events
 
 
 @pytest.mark.parametrize("phase", ["claim", "replaced", "empty", "commit", "projection"])
@@ -149,6 +242,69 @@ async def test_sweep_retries_after_returning_the_connection(monkeypatch, caplog)
             assert turn.did_work and turn.events == 2
             assert len(delays) == 1 and 0.025 <= delays[0] < 0.050
             assert all(r.message != "reporting_sweep_deferred" for r in caplog.records)
+
+
+async def test_status_projection_retries_after_returning_the_connection(monkeypatch, caplog):
+    from adcp_reporting_storage.outbox import status_pg
+
+    async with isolated_reporting_pool() as pool:
+        ledger = PgReportingLedgerStore(pool=pool, notifications=True)
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        assert await status.baseline(account_id="acct_a")
+        await ledger.record_consumer_status(
+            replace(statement(obligation), consumer_status="unreadable")
+        )
+
+        async with pool.connection() as holder:
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            delays = []
+
+            async def release_during_backoff(delay):
+                stats = pool.get_stats()
+                assert stats["pool_available"] == stats["pool_size"] - 1
+                delays.append(delay)
+                await holder.commit()
+
+            caplog.set_level("INFO", logger=status_pg.__name__)
+            monkeypatch.setattr(status_pg, "sleep", release_during_backoff)
+            assert (await status.project_one(account_id="acct_a")).did_work
+            assert len(delays) == 1 and 0.025 <= delays[0] < 0.050
+            assert all(record.message != "reporting_status_deferred" for record in caplog.records)
+            events = await status.outbox.list_events(account_id="acct_a")
+            assert len(events) == 2
+            assert not (await status.project_one(account_id="acct_a")).did_work
+            assert await status.outbox.list_events(account_id="acct_a") == events
+
+
+@pytest.mark.parametrize("versioned", [False, True], ids=["status", "projection"])
+async def test_baseline_queues_behind_busy_account(versioned):
+    async with isolated_reporting_pool() as pool:
+        ledger, status = _status_storage(pool, versioned=versioned)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        await ledger.commit_obligation(obligation_for(config))
+
+        async with pool.connection() as holder:
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            baseline = asyncio.create_task(status.baseline(account_id="acct_a"))
+            try:
+                await wait_for_account_lock_waiter(pool, baseline)
+            finally:
+                await holder.commit()
+            completed = await asyncio.wait_for(baseline, 5)
+            assert completed
+            assert await status.baseline_ready(account_id="acct_a")
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):
