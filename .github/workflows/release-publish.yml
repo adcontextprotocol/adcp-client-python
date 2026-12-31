@@ -116,9 +116,10 @@ jobs:
       # newest published adcp-reporting-storage its range admits; for
       # adcp-reporting-storage it is the oldest and the newest published adcp
       # its own requirement accepts. On a storage contract bump the storage
-      # floor is the adcp release of this same commit, not yet on PyPI: the
-      # gate then smokes the storage wheel with the adcp wheel built above,
-      # after checking that wheel is the floor (#1947).
+      # floor is an adcp release not yet on PyPI: the gate then smokes the
+      # storage wheel with the adcp wheel built above, after checking that
+      # wheel is the floor, or a later adcp the requirement accepts whose
+      # floor's release tag declares the storage's contract (#1947).
       - name: Require a companion release the built distribution works with
         env:
           PACKAGE: ${{ inputs.package }}

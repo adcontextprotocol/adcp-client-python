@@ -26,14 +26,21 @@ first: the new ``adcp`` has no published storage of its contract, and the new
 storage's floor (the first ``adcp`` of that contract) is not on PyPI yet
 (adcp-client-python#1947). For that case the storage gate takes
 ``--adcp-dist``, the ``adcp`` wheel built from the same release commit: while
-the floor is newer than every ``adcp`` on PyPI, that wheel must *be* the floor
-and the pair must pass the smoke. Once any published ``adcp`` satisfies the
-floor, the published releases are smoked as before and the wheel is unused.
+the floor is newer than every ``adcp`` on PyPI, that wheel must be the floor,
+or a later ``adcp`` the requirement accepts whose floor's own release tag
+declares the storage contract this storage implements, and the pair must pass
+the smoke. The later wheel keeps the order of the two release PRs from
+deadlocking the line: once a later ``adcp`` release PR merges before a storage
+release of the new contract publishes, no storage release commit carries the
+floor's version again, and that later ``adcp`` cannot publish until a storage
+of its contract does. Once any published ``adcp`` satisfies the floor, the
+published releases are smoked as before and the wheel is unused.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import shutil
@@ -57,9 +64,15 @@ COMPANIONS = ("adcp-reporting-storage",)
 #: The extra that installs the PostgreSQL driver the smoke needs.
 STORAGE_EXTRA = "pg"
 SMOKE = Path(__file__).with_name("companion_smoke.py")
+#: Where adcp declares the storage contract it reads the ledger with.
+ADCP_CONTRACT_SOURCE = "src/adcp/reporting/ledger/storage_contract.py"
+#: Where a built storage wheel declares the storage contract it implements.
+STORAGE_CONTRACT_MODULE = "adcp_reporting_storage/contract.py"
 
 Fetch = Callable[[str], Any]
 Run = Callable[[list[str]], subprocess.CompletedProcess[str]]
+#: ``(adcp version, repository path)`` -> that file at the version's release tag, or ``None``.
+ReleaseSource = Callable[[Version, str], "str | None"]
 
 
 def _pypi(url: str) -> Any:
@@ -78,6 +91,50 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
         command, capture_output=True, text=True, timeout=900, env=environment, check=False
     )
+
+
+def _git_release_source(version: Version, path: str) -> str | None:
+    """``path`` at the ``adcp`` release tag of ``version`` in this checkout.
+
+    adcp tags are ``vX.Y.Z`` (``v10.0.0-beta.24`` for a beta), so tags are
+    matched by the version they parse to, not by spelling. The publish job
+    checks out with every tag.
+    """
+    listed = _run(["git", "tag", "--list", "v[0-9]*"])
+    if listed.returncode != 0:
+        return None
+    for tag in listed.stdout.split():
+        try:
+            tagged = Version(tag)
+        except InvalidVersion:
+            continue
+        if tagged == version:
+            shown = _run(["git", "show", f"{tag}:{path}"])
+            return shown.stdout if shown.returncode == 0 else None
+    return None
+
+
+def declared_int(source: str | None, name: str) -> int | None:
+    """The integer a module assigns to ``name`` at top level, read without importing it."""
+    if source is None:
+        return None
+    try:
+        module = ast.parse(source)
+    except SyntaxError:
+        return None
+    found = None
+    for node in module.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        named = any(isinstance(target, ast.Name) and target.id == name for target in targets)
+        if named:  # the last top-level assignment wins, as on import
+            literal = isinstance(value, ast.Constant) and type(value.value) is int
+            found = value.value if literal else None
+    return found
 
 
 def _adcp_requirement(requires_dist: list[str] | None) -> Requirement | None:
@@ -168,6 +225,16 @@ def wheel_adcp_version(distribution: Path) -> Version | None:
     return Version(headers["Version"])
 
 
+def wheel_storage_contract(distribution: Path) -> int | None:
+    """The storage contract a built storage wheel declares, or ``None`` without a declaration."""
+    with zipfile.ZipFile(distribution) as wheel:
+        try:
+            source = wheel.read(STORAGE_CONTRACT_MODULE).decode("utf-8")
+        except KeyError:
+            return None
+    return declared_int(source, "STORAGE_CONTRACT")
+
+
 def smoke(requirements: list[str], *, label: str, run: Run = _run) -> bool:
     """Install ``requirements`` into a private environment and run the companion smoke."""
     with tempfile.TemporaryDirectory(prefix="adcp-companion-") as root:
@@ -236,18 +303,22 @@ def gate_companion(
     fetch: Fetch = _pypi,
     run: Run = _run,
     adcp_distribution: Path | None = None,
+    release_source: ReleaseSource = _git_release_source,
 ) -> int:
     """A companion release must work with the oldest and newest adcp its range accepts.
 
     When its floor is newer than every ``adcp`` on PyPI (a storage contract
     bump, whose two releases wait on each other), no published ``adcp`` can
     vouch for it, so the pair is proven with ``adcp_distribution`` instead: the
-    ``adcp`` wheel built from the same release commit, which must be the floor.
+    ``adcp`` wheel built from the same release commit, which must be the floor
+    or a later ``adcp`` whose floor release declares this storage's contract.
     """
     requirement = wheel_adcp_requirement(distribution)
     floor = unreleased_floor(requirement, fetch)
     if floor is not None:
-        return _gate_unreleased_floor(distribution, requirement, floor, adcp_distribution, run)
+        return _gate_unreleased_floor(
+            distribution, requirement, floor, adcp_distribution, run, release_source
+        )
     accepted = accepted_adcp_releases(requirement, fetch)
     if not accepted:
         print(
@@ -280,8 +351,20 @@ def _gate_unreleased_floor(
     floor: Version,
     adcp_distribution: Path | None,
     run: Run,
+    release_source: ReleaseSource,
 ) -> int:
-    """Smoke the companion with the floor adcp built from the same release commit."""
+    """Smoke the companion with the adcp built from the same release commit.
+
+    That wheel is the floor itself when the storage release PR merges before
+    any later adcp release PR. When a later adcp release merged first (adcp
+    10.6.1 before any storage of contract 6 published), every later storage
+    release commit carries that later version, and requiring the floor would
+    leave neither package able to publish. A later wheel the requirement
+    accepts is smoked instead, once the floor's release tag shows the floor
+    declares the contract this storage implements: the floor stays proven to be
+    of this storage's contract, and the later adcp, the one adopters will
+    install, is proven to work with it.
+    """
     unpublished = (
         f"adcp {floor}, the floor of {distribution.name} ({requirement}), is not published"
     )
@@ -293,34 +376,75 @@ def _gate_unreleased_floor(
         )
         return 1
     built = wheel_adcp_version(adcp_distribution)
-    if built != floor:
-        found = f"adcp {built}" if built else f"{adcp_distribution.name}, not an adcp wheel"
+    if (
+        built is None
+        or built < floor
+        or not requirement.specifier.contains(built, prereleases=True)
+    ):
+        if built is None:
+            found = f"{adcp_distribution.name}, which is not an adcp wheel"
+        else:
+            found = f"adcp {built}, which its requirement does not accept"
         print(
             f"{unpublished}, and the adcp wheel built from this release commit is {found}. "
-            "Release the storage package from the commit whose adcp version is its floor, or "
-            "move the floor to the first adcp of its storage contract.",
+            "Release the storage package from a commit whose adcp version is its floor or "
+            "later, or move the floor to the first adcp of its storage contract.",
             file=sys.stderr,
         )
         return 1
-    print(
-        f"{distribution.name} ({requirement}) floors at the unpublished adcp {floor}; "
-        f"smoking it with {adcp_distribution.name}, built from this release commit"
-    )
+    if built == floor:
+        print(
+            f"{distribution.name} ({requirement}) floors at the unpublished adcp {floor}; "
+            f"smoking it with {adcp_distribution.name}, built from this release commit"
+        )
+    else:
+        implemented = wheel_storage_contract(distribution)
+        declared = declared_int(
+            release_source(floor, ADCP_CONTRACT_SOURCE), "REPORTING_STORAGE_CONTRACT"
+        )
+        if implemented is None or declared != implemented:
+            floor_declares = (
+                f"the adcp {floor} release tag declares storage contract {declared}"
+                if declared is not None
+                else f"no adcp {floor} release tag with a storage contract declaration was found"
+            )
+            storage_implements = (
+                f"implements contract {implemented}"
+                if implemented is not None
+                else "declares no storage contract"
+            )
+            print(
+                f"{unpublished}, the adcp wheel built from this release commit is adcp {built}, "
+                f"and {floor_declares}, but {distribution.name} {storage_implements}. Move the "
+                "floor to the first adcp release of its storage contract.",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            f"{distribution.name} ({requirement}) floors at the unpublished adcp {floor}, whose "
+            f"release tag declares storage contract {declared}, as this storage does; smoking "
+            f"it with {adcp_distribution.name} (adcp {built}), built from this release commit"
+        )
     if not smoke(
         [str(adcp_distribution), f"{distribution}[{STORAGE_EXTRA}]"],
-        label=f"{distribution.name} + adcp {floor} (this release commit)",
+        label=f"{distribution.name} + adcp {built} (this release commit)",
         run=run,
     ):
         print(
-            f"{distribution.name} does not work with adcp {floor}, its floor, built from this "
-            "release commit. Their storage contracts must match.",
+            f"{distribution.name} does not work with adcp {built}, built from this release "
+            "commit. Their storage contracts must match.",
             file=sys.stderr,
         )
         return 1
     return 0
 
 
-def main(argv: list[str] | None = None, fetch: Fetch = _pypi, run: Run = _run) -> int:
+def main(
+    argv: list[str] | None = None,
+    fetch: Fetch = _pypi,
+    run: Run = _run,
+    release_source: ReleaseSource = _git_release_source,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "adcp_version", nargs="?", help="the adcp version about to be published (package adcp)"
@@ -353,7 +477,7 @@ def main(argv: list[str] | None = None, fetch: Fetch = _pypi, run: Run = _run) -
         return gate_adcp(Version(args.adcp_version), args.dist, fetch, run)
     if args.dist is None:
         parser.error(f"--dist is required for --package {args.package}")
-    return gate_companion(args.dist, fetch, run, args.adcp_dist)
+    return gate_companion(args.dist, fetch, run, args.adcp_dist, release_source)
 
 
 if __name__ == "__main__":
