@@ -25,7 +25,7 @@ import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Literal, cast
 
-from adcp._idempotency import is_mutating
+from adcp._idempotency import OPTIONAL_KEY_REPLAY_TASKS, is_mutating
 from adcp.server._hooks import (
     PreValidationHookChain,
     PreValidationHookError,
@@ -3907,7 +3907,11 @@ def create_tool_caller(
         convert_payload,
         log_conversion_summary,
     )
-    from adcp.exceptions import ADCPFeatureUnsupportedError, ADCPTaskError
+    from adcp.exceptions import (
+        ADCPFeatureUnsupportedError,
+        ADCPTaskError,
+        IdempotencyScopeError,
+    )
     from adcp.platform_ids import _dual_emit_platform_ids
     from adcp.server._creative_batch import (
         normalize_lenient_creative_batch,
@@ -4067,6 +4071,61 @@ def create_tool_caller(
         return converted
 
     mutating = is_mutating(method_name)
+    idempotency_store = getattr(handler, "idempotency_store", None)
+    # Reporting receipts own a durable whole-batch replay of their own.
+    replay_protected = (
+        idempotency_store is not None
+        and (mutating or method_name in OPTIONAL_KEY_REPLAY_TASKS)
+        and method_name != "sync_reporting_receipts"
+        and (
+            _is_method_overridden(type(handler), adopter_method_name)
+            or adopter_method_name in vars(handler)
+        )
+    )
+
+    async def invoke_handler(
+        call_params: Any,
+        ctx: ToolContext,
+        raw_params: dict[str, Any],
+        idempotency_key: Any,
+        *,
+        key_required: bool,
+    ) -> Any:
+        """Call the handler, through the server-wide idempotency store if it has one."""
+        if not replay_protected or idempotency_store is None:
+            return await method(call_params, ctx)
+        if not isinstance(idempotency_key, str) or not idempotency_key:
+            if not key_required:
+                return await method(call_params, ctx)
+            missing_key = ADCPTaskError(
+                operation=method_name,
+                errors=[
+                    Error(
+                        code="INVALID_REQUEST",
+                        field="idempotency_key",
+                        message="idempotency_key is required on state-changing requests",
+                    )
+                ],
+            )
+            mark_not_applied(missing_key)
+            raise missing_key
+        # Before the lookup: a replay must not outlive the caller's access.
+        account_id = await handler.resolve_idempotency_account(method_name, call_params, ctx)
+        from adcp.server.auth import request_identity
+
+        verified_principal, verified_tenant = request_identity()
+        principal = ctx.caller_identity or verified_principal
+        if not principal:
+            raise IdempotencyScopeError(operation=method_name)
+        return await idempotency_store.run_tool(
+            method_name,
+            raw_params,
+            lambda: method(call_params, ctx),
+            idempotency_key=idempotency_key,
+            principal=principal,
+            tenant_id=ctx.tenant_id or verified_tenant,
+            account_id=account_id,
+        )
 
     async def call_tool(params: dict[str, Any], context: ToolContext | None = None) -> Any:
         if not mutating:
@@ -4646,7 +4705,14 @@ def create_tool_caller(
             else:
                 if dispatched is not None:
                     dispatched[0] = True
-                result = await method(call_params, ctx)
+                result = await invoke_handler(
+                    call_params,
+                    ctx,
+                    raw_params,
+                    params.get("idempotency_key"),
+                    # v2.5 has no idempotency_key; its adapters can't supply one.
+                    key_required=mutating and legacy_adapter is None,
+                )
         finally:
             _CREATIVE_BATCH_HASH_SOURCE.reset(hash_token)
             partial_creative_batch.reset(token)
@@ -4727,6 +4793,14 @@ def create_tool_caller(
         if hasattr(result, "model_dump"):
             result = result.model_dump(mode="json", exclude_none=True)
         if method_name == "get_adcp_capabilities" and isinstance(result, dict):
+            if idempotency_store is not None and "adcp_error" not in result:
+                # The wired store is the fact; it overrides the declaration.
+                adcp_block = dict(result.get("adcp") or {})
+                adcp_block["idempotency"] = {
+                    **(adcp_block.get("idempotency") or {}),
+                    **idempotency_store.capability(),
+                }
+                result = {**result, "adcp": adcp_block}
             result = project_supported_versions(result, selected_versions)
         # ADCP requires echoing context from request to response — read
         # from the raw dict the transport sent, not from the validated

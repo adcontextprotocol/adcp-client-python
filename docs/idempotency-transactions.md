@@ -36,7 +36,7 @@ reservation lookup. Reservations neither register a handler with `is_wrapped` no
 change capability advertisement. A platform using explicit reservations instead
 of the decorator can use the existing `_adcp_idempotency_external = True` wiring
 opt-out and declare its idempotency capability accurately. Do not combine `reserve`
-with `@store.wrap`; nesting in an active `hold` is rejected.
+with `@store.wrap` or a server-wide `idempotency_store`; nesting in an active `hold` is rejected.
 
 ## Ordering proof
 

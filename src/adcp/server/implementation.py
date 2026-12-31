@@ -34,7 +34,8 @@ responsibilities are SDK-owned):
     The served capabilities declare ``adcp.idempotency.supported: true``,
     deduplication is not declared external (``_adcp_idempotency_external``),
     and every advertised task whose request schema requires
-    ``idempotency_key`` resolves to a method wrapped by
+    ``idempotency_key`` is protected by the handler's ``idempotency_store`` or
+    resolves to a method wrapped by
     :meth:`adcp.server.idempotency.IdempotencyStore.wrap`.
 ``webhooks``
     Decisioning only: task webhooks are delivered by the SDK's atomic task
@@ -372,8 +373,9 @@ class ImplementationReporter:
             )
         )
         target = getattr(self._handler, "_platform", None) if self._is_platform else self._handler
-        mutating_covered = target is not None and not getattr(
-            target, "_adcp_idempotency_external", False
+        server_wide = getattr(self._handler, "idempotency_store", None) is not None
+        mutating_covered = target is not None and (
+            server_wide or not getattr(target, "_adcp_idempotency_external", False)
         )
         has_mutating = False
         has_adopter_webhooks = bool(advertised & _ADOPTER_NOTIFICATION_TASKS)
@@ -382,7 +384,9 @@ class ImplementationReporter:
             required, properties = _schema_shape(name, version)
             if "idempotency_key" in required:
                 has_mutating = True
-                if mutating_covered and not _is_idempotency_wrapped(getattr(target, name, None)):
+                # Receipts replay through the reporting service, not the store.
+                covered = server_wide and name != "sync_reporting_receipts"
+                if not covered and not _is_idempotency_wrapped(getattr(target, name, None)):
                     mutating_covered = False
             if properties & _ADOPTER_WEBHOOK_FIELDS:
                 has_adopter_webhooks = True

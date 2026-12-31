@@ -491,6 +491,19 @@ def test_reporter_ignores_other_tools_and_error_envelopes() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_a_server_wide_store_claims_idempotency_without_wrapped_methods(
+    executor: ThreadPoolExecutor,
+) -> None:
+    handler = PlatformHandler(
+        _UnwrappedSignals(),
+        executor=executor,
+        registry=InMemoryTaskRegistry(),
+        idempotency=_store,
+    )
+    sdk = _sdks(_capabilities(handler, _reporter(handler)))[0]
+    assert "idempotency" in sdk["components"]
+
+
 def test_platform_with_every_mutating_task_wrapped_claims_idempotency(
     executor: ThreadPoolExecutor,
 ) -> None:

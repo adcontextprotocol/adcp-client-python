@@ -476,6 +476,24 @@ def _read_request_state_auth(
     )
 
 
+def request_identity() -> tuple[str | None, str | None]:
+    """Return the ``(principal, tenant)`` that scope the current request's state.
+
+    What the SDK's auth middleware verified, for callers with no
+    ``context_factory``. The tenant is the principal's own, else the one
+    subdomain routing selected. Reads the request before the ContextVars, which
+    a stateful MCP session does not refresh for each request.
+    """
+    from adcp.server.serve import _get_starlette_request_for_dispatch  # noqa: PLC0415
+
+    request = _get_starlette_request_for_dispatch()
+    triple = _read_request_state_auth(request)
+    if triple is None:
+        return current_principal.get(), current_tenant.get() or _current_routed_tenant_id()
+    routed_tenant_id = getattr(request.state, REQUEST_STATE_ROUTED_TENANT, None)
+    return triple[0], triple[1] or routed_tenant_id
+
+
 class BearerTokenAuthMiddleware(BaseHTTPMiddleware):
     """Starlette HTTP middleware that gates every non-discovery JSON-RPC
     request on a valid bearer token.

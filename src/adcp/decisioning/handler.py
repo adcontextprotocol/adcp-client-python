@@ -298,6 +298,7 @@ if TYPE_CHECKING:
     from adcp.reporting.outbox.activity import ReportingActivityProjector
     from adcp.reporting.outbox.status_support import ReportingStatusSupport
     from adcp.reporting.outbox.support import ReportingActivitySupport
+    from adcp.server.idempotency import IdempotencyStore
     from adcp.webhook_sender import WebhookSender
     from adcp.webhook_supervisor import WebhookDeliverySupervisor
 
@@ -1422,6 +1423,29 @@ def _to_store_dict(value: Any, *, patch: bool = False) -> Any:
     return value
 
 
+# Tasks that name several accounts, or create the first one.
+_NO_SINGLE_ACCOUNT_TASKS = frozenset({"request_account", "sync_accounts", "sync_principal"})
+
+# Tasks whose method resolves its account under another name.
+_ACCOUNT_TASK_NAMES = {
+    "build_creative": "build_creative_legacy",
+    "sync_reporting_status": "_invoke_reporting_method",
+}
+
+# Tasks whose account check also reads the request (see ``_resolve_account``'s
+# ``request_params``). Must match what each tool passes.
+_REQUEST_AUTHORIZED_TASKS = frozenset(
+    {
+        "accept_proposal",
+        "buy_products",
+        "control_media_buy",
+        "decline_proposals",
+        "request_proposals",
+        "update_media_buy",
+    }
+)
+
+
 class PlatformHandler(ADCPHandler[ToolContext]):
     """ADCPHandler subclass that routes wire requests to a
     :class:`DecisioningPlatform` via :func:`_invoke_platform_method`.
@@ -1676,8 +1700,10 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         account_activity: ReportingActivityProjector | None = None,
         reporting_activity: ReportingActivitySupport | None = None,
         reporting_status: ReportingStatusSupport | None = None,
+        idempotency: IdempotencyStore | None = None,
     ) -> None:
         super().__init__()
+        self.idempotency_store = idempotency
         # ``None`` resolves to the protocol version bundled with this SDK, so
         # every PlatformHandler has a concrete pin for schema discovery and
         # unnegotiated dispatch.
@@ -1798,6 +1824,29 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                 auth_info,
             )
             ctx.metadata[_BUYER_AGENT_METADATA_KEY] = buyer_agent
+
+    async def resolve_idempotency_account(
+        self, tool_name: str, params: Any, context: ToolContext
+    ) -> str | None:
+        """Resolve and authorize the account that scopes this request's key.
+
+        The checks are those the tool itself makes, so a replay is refused
+        whenever a fresh call would be. When there is nothing to replay, the
+        tool resolves the account again.
+        """
+        if tool_name in _NO_SINGLE_ACCOUNT_TASKS:
+            await self._prime_auth_context(context)
+            return None
+        ref = (
+            params.get("account") if isinstance(params, dict) else getattr(params, "account", None)
+        )
+        account = await self._resolve_account(
+            ref,
+            context,
+            tool_name=_ACCOUNT_TASK_NAMES.get(tool_name, tool_name),
+            request_params=params if tool_name in _REQUEST_AUTHORIZED_TASKS else None,
+        )
+        return None if isinstance(account, _PublicAccount) else account.id
 
     async def _resolve_account(
         self,
@@ -2253,7 +2302,8 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             )
             from adcp.decisioning.webhook_emit import validate_webhook_signing_for_capabilities
 
-            validate_idempotency_wiring_for_capabilities(self._platform, caps)
+            if self.idempotency_store is None:
+                validate_idempotency_wiring_for_capabilities(self._platform, caps)
             validate_webhook_signing_for_capabilities(
                 capabilities=caps,
                 sender=self._webhook_sender,

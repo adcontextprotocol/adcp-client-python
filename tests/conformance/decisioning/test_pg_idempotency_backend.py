@@ -35,7 +35,9 @@ if not TEST_URL:
         allow_module_level=True,
     )
 
-from adcp.server.idempotency import IdempotencyStore  # noqa: E402
+from adcp.decisioning import AdcpError  # noqa: E402
+from adcp.exceptions import IdempotencyExpiredError  # noqa: E402
+from adcp.server.idempotency import IdempotencyInsertLimit, IdempotencyStore  # noqa: E402
 from adcp.server.idempotency.backends import CachedResponse, PgBackend  # noqa: E402
 from adcp.server.idempotency.webhook_dedup import WebhookDedupStore  # noqa: E402
 
@@ -382,3 +384,39 @@ async def test_lock_bookkeeping_does_not_retain_finished_keys(isolated_backend):
 
     await asyncio.gather(*(run(str(n)) for n in range(100)))
     assert len(backend._key_locks) == 0
+
+
+# ----- server-wide protection (IdempotencyStore.run_tool) -----------------
+
+
+@pytest.mark.asyncio
+async def test_server_wide_replay_limit_and_expiry(isolated_backend: PgBackend) -> None:
+    now = time.time()
+    store = IdempotencyStore(
+        backend=isolated_backend,
+        ttl_seconds=3600,
+        clock=lambda: now,
+        insert_limit=IdempotencyInsertLimit(per_second=0.5, burst=1),
+    )
+    runs = 0
+
+    async def create(key: str) -> dict[str, object]:
+        async def call() -> dict[str, object]:
+            nonlocal runs
+            runs += 1
+            return {"media_buy_id": f"mb_{runs}"}
+
+        result: dict[str, object] = await store.run_tool(
+            "create_media_buy", {}, call, idempotency_key=key, principal="agent-a"
+        )
+        return result
+
+    assert await create("k" * 16) == {"media_buy_id": "mb_1"}
+    assert await create("k" * 16) == {"media_buy_id": "mb_1", "replayed": True}
+    with pytest.raises(AdcpError, match="idempotency keys"):
+        await create("j" * 16)
+
+    now += 3661
+    with pytest.raises(IdempotencyExpiredError):
+        await create("k" * 16)
+    assert runs == 1

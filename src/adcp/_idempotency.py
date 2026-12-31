@@ -61,6 +61,10 @@ IDEMPOTENT_TASKS: frozenset[str] = frozenset(
     }
 )
 
+# Reads whose key is optional but which can start a task or finalize a proposal.
+# A seller declaring idempotency support must replay these when a key is sent.
+OPTIONAL_KEY_REPLAY_TASKS: frozenset[str] = frozenset({"get_products"})
+
 # Text-mode fallback for MCP servers that emit error codes only in the message
 # body (is_error=true with no structuredContent). FastMCP's default behavior.
 _TEXT_CODE_PATTERN = re.compile(r"\b(IDEMPOTENCY_CONFLICT|IDEMPOTENCY_EXPIRED)\b")
