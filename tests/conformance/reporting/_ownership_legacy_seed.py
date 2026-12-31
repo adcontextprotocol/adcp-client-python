@@ -19,6 +19,7 @@ def _storage_split():
 import asyncio
 import hashlib
 import importlib
+import importlib.metadata
 import json
 import sys
 from dataclasses import asdict, replace
@@ -47,6 +48,14 @@ async def image(connection, schema):
             )
         ).fetchall()
     return result
+
+
+def tested_sdk_package(workspace):
+    package = Path(importlib.import_module("adcp").__file__).resolve().parent
+    if package != workspace / "src" / "adcp":
+        installed = importlib.metadata.distribution("adcp").locate_file("adcp")
+        assert package == Path(installed).resolve(), package
+    return package
 
 
 async def main(settings):
@@ -402,11 +411,12 @@ async def main(settings):
                         await c.execute(
                             sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(archive))
                         )
+        tested = tested_sdk_package(workspace) if source_runtime else None
         for name, module in tuple(sys.modules.items()):
             if (name == "adcp" or name.startswith("adcp.")) and getattr(module, "__file__", None):
                 path = Path(module.__file__).resolve()
-                if source_runtime:
-                    assert path.is_relative_to(workspace / "src")
+                if tested:
+                    assert path.is_relative_to(tested), path
                 else:
                     assert "site-packages" in str(path) and not path.is_relative_to(workspace)
         return {**result, "origins": origins, "python": list(sys.version_info[:2])}

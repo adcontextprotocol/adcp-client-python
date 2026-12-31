@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import traceback
-
 import pytest
 from adcp_reporting_storage import PgReportingSubmissionIntentStore
 
@@ -13,7 +11,7 @@ from adcp.reporting.submissions import (
     prepare_reporting_receipt_submission,
 )
 
-from ._buyer_submission_support import SCOPE, SECRET, mixed, response_for
+from ._buyer_submission_support import SCOPE, SECRET, closed_refusal, mixed, response_for
 from ._generation_support import isolated_reporting_pool
 
 
@@ -173,12 +171,9 @@ async def test_pg_corruption_and_driver_diagnostics_never_escape_or_permit_repla
                     "ALTER TABLE reporting_buyer_submission_intents DROP COLUMN confirmed_results"
                 )
         for operation in (lambda: store.get(SCOPE), lambda: store.reserve(state)):
-            with pytest.raises(ReportingSubmissionError) as error:
-                await operation()
-            assert error.value.code == (
+            error = await closed_refusal(operation)
+            assert error.code == (
                 ReportingSubmissionCode.STORAGE_UNAVAILABLE
                 if mutation == "driver"
                 else ReportingSubmissionCode.HISTORY_CORRUPT
             )
-            assert error.value.__context__ is None and error.value.__cause__ is None
-            assert "PRIVATE_SENTINEL" not in "".join(traceback.format_exception(error.value))

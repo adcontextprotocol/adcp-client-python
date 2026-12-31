@@ -11,8 +11,11 @@ import pytest
 
 from adcp.validation.schema_loader import get_named_validator, get_validator
 from adcp.validation.schema_validator import validate_request
+from tests._release_lanes import needs_frozen_input
 
-PIN = "3.2.0-rc.3"
+SHIPPED = "3.2"
+FROZEN = "3.2.0-rc.3"
+RELEASES = (SHIPPED, pytest.param(FROZEN, marks=needs_frozen_input(FROZEN)))
 FRACTIONS = ("", ".1", ".12", ".123", ".1234", ".12345", ".123456", ".123456789012")
 OFFSETS = ("Z", "z", "+00:00", "-00:00", "+05:45", "-03:30", "+23:59")
 VALID = tuple(
@@ -62,8 +65,8 @@ INVALID = (
 )
 
 
-def reporting_timestamp_field():
-    validator = get_named_validator("core/reporting-delivery-config-state.json", version=PIN)
+def reporting_timestamp_field(release=SHIPPED):
+    validator = get_named_validator("core/reporting-delivery-config-state.json", version=release)
     assert validator is not None
     field = validator.schema["properties"]["activated_at"]
     assert field["type"] == "string" and field["format"] == "date-time"
@@ -82,19 +85,21 @@ def request_with_timestamp(value):
     }
 
 
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize("value", VALID)
-def test_named_reporting_format_accepts_fractional_precision_without_coercion(value):
+def test_named_reporting_format_accepts_fractional_precision_without_coercion(release, value):
     original = value.encode()
-    reporting_timestamp_field().validate(value)
+    reporting_timestamp_field(release).validate(value)
     assert value.encode() == original
 
 
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize("value", INVALID)
-def test_named_reporting_format_preserves_invalid_input_rejection(value):
-    assert not reporting_timestamp_field().is_valid(value)
+def test_named_reporting_format_preserves_invalid_input_rejection(release, value):
+    assert not reporting_timestamp_field(release).is_valid(value)
 
 
-@pytest.mark.parametrize("version", ["3.1", PIN])
+@pytest.mark.parametrize("version", ["3.1", *RELEASES])
 @pytest.mark.parametrize("value", VALID)
 def test_public_request_format_preserves_exact_value_and_oneof(version, value):
     payload = request_with_timestamp(value)
@@ -107,7 +112,7 @@ def test_public_request_format_preserves_exact_value_and_oneof(version, value):
     assert payload == original
 
 
-@pytest.mark.parametrize("version", ["3.1", PIN])
+@pytest.mark.parametrize("version", ["3.1", *RELEASES])
 @pytest.mark.parametrize("value", INVALID)
 def test_public_request_format_preserves_invalid_input_rejection(version, value):
     payload = request_with_timestamp(value)
@@ -118,19 +123,21 @@ def test_public_request_format_preserves_invalid_input_rejection(version, value)
     assert payload == original
 
 
-@pytest.mark.parametrize("version", ["3.1", PIN])
+@pytest.mark.parametrize("version", ["3.1", *RELEASES])
 def test_public_request_asap_still_selects_only_the_const_branch(version):
     payload = request_with_timestamp("asap")
     assert validate_request("create_media_buy", payload, version=version).valid
     payload["end_time"] = "asap"
     assert not validate_request("create_media_buy", payload, version=version).valid
-    assert not reporting_timestamp_field().is_valid("asap")
+    release = SHIPPED if version == "3.1" else version
+    assert not reporting_timestamp_field(release).is_valid("asap")
 
 
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize("value", [None, 5, True, {}, []])
-def test_format_annotation_does_not_impose_a_string_type(value):
+def test_format_annotation_does_not_impose_a_string_type(release, value):
     # JSON Schema format applies to strings. The actual cached field's type
     # constraint, rather than a new format coercion, rejects nonstrings.
-    field = reporting_timestamp_field()
+    field = reporting_timestamp_field(release)
     assert field.evolve(schema={"format": "date-time"}).is_valid(value)
     assert not field.is_valid(value)

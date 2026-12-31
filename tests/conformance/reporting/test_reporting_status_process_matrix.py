@@ -173,7 +173,8 @@ async def test_two_real_database_clock_sweepers_at_every_exact_deadline(case, pr
     async with isolated_reporting_pool(autocommit=True) as pool:
         _, status, at, escalation = await database_seed(pool, case)
         checkpoints = await status.checkpoints(account_id="acct_a")
-        assert len([c for c in checkpoints if c.next_due_at == at]) == 2
+        due_scopes = {c.scope.checkpoint_key for c in checkpoints if c.next_due_at == at}
+        assert len(due_scopes) == 2
         async with (
             service_process(
                 pool,
@@ -196,7 +197,7 @@ async def test_two_real_database_clock_sweepers_at_every_exact_deadline(case, pr
             assert ready[0]["backend_pid"] != ready[1]["backend_pid"]
             for child in (first, second):
                 await child.send(**{"continue": "status_worker_ready"})
-            await asyncio.gather(first.event("after_due_claim"), second.event("after_due_claim"))
+                await child.event("after_due_claim")
             leases = [
                 c.lease_token
                 for c in await status.checkpoints(account_id="acct_a")
@@ -205,10 +206,11 @@ async def test_two_real_database_clock_sweepers_at_every_exact_deadline(case, pr
             assert len(set(leases)) == len(leases) == 2
             for child in (first, second):
                 await child.send(**{"continue": "after_due_claim"})
-            await asyncio.gather(first.event("done"), second.event("done"))
+                await child.event("done")
             await asyncio.gather(first.finish(), second.finish())
         events = await status.outbox.list_events(account_id="acct_a")
         assert len(events) == 2
+        assert {e.cause.scope.checkpoint_key for e in events} == due_scopes
         assert {(e.cause.previous_health, e.cause.health) for e in events} == {(previous, health)}
         assert all(e.fired_at >= at for e in events)
         assert len({e.notification_id for e in events}) == 2

@@ -18,6 +18,7 @@ from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.types import GetReportingStatusRequest
 from adcp.validation.schema_loader import get_named_validator, get_validator
+from tests._release_lanes import frozen_input_available
 
 from ._feed_support import MountedFeed, feed_harness, walk
 from ._generation_support import START, UncalledSource, configuration, revision_for
@@ -210,7 +211,8 @@ async def test_mounted_summary_periods_schema_and_client_use_the_same_pin(
                     assert "health" in raw, raw
                     assert (raw["health"] == "complete") == complete
                     advertised.validate(raw)
-                    get_validator("get_reporting_status", "sync", version=version).validate(raw)
+                    if frozen_input_available(version):
+                        get_validator("get_reporting_status", "sync", version=version).validate(raw)
                     if complete and view == "summary":
                         assert raw["next_expected_at"] == (
                             "2026-09-01T01:00:00Z" if version == CURRENT else "2026-09-01T02:00:00Z"
@@ -580,7 +582,10 @@ async def test_admitted_producer_verified_artifact_and_receipt_keep_the_future_s
                         client, "get_reporting_status", request(version, view), transport=transport
                     )
                     assert page["health"] == "complete", page
-                    get_validator("get_reporting_status", "sync", version=version).validate(page)
+                    if frozen_input_available(version):
+                        get_validator("get_reporting_status", "sync", version=version).validate(
+                            page
+                        )
                     if version == CURRENT:
                         for relative in (
                             "media-buy/get-reporting-status-response.json",

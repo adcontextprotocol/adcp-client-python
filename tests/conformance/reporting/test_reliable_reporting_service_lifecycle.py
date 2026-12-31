@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import threading
 from dataclasses import replace
-from datetime import timedelta
+from datetime import timedelta, timezone
 from typing import Any
 
 import pytest
@@ -35,7 +35,7 @@ async def test_configuration_database_error_isolated_and_retried(autocommit: boo
 
         async with pool.connection() as connection:
             row = await (await connection.execute("SELECT clock_timestamp()")).fetchone()
-        now = row[0]
+        now = row[0].astimezone(timezone.utc)
         boundary = now.replace(minute=0, second=0, microsecond=0)
         errors: list[tuple[str, BaseException]] = []
 
@@ -192,7 +192,7 @@ async def test_cancelled_public_producer_settles_thread_and_recovers_same_durabl
     async with isolated_reporting_pool() as pool:
         async with pool.connection() as connection:
             row = await (await connection.execute("SELECT clock_timestamp()")).fetchone()
-        now = row[0]
+        now = row[0].astimezone(timezone.utc)
         boundary = now.replace(minute=0, second=0, microsecond=0)
         configuration = replace(
             _configuration(),

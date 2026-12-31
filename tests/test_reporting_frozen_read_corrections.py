@@ -15,6 +15,7 @@ from adcp.reporting import (
 )
 from adcp.reporting.ownership import with_revision_ownership
 from adcp.validation.schema_loader import get_named_validator
+from tests._release_lanes import needs_frozen_input
 from tests.test_reporting_frozen_read_safety import (
     ARRAYS,
     NOW,
@@ -30,14 +31,17 @@ from tests.test_reporting_frozen_read_safety import (
     _with_status,
 )
 
+RELEASES = ("3.2", pytest.param("3.2.0-rc.6", marks=needs_frozen_input("3.2.0-rc.6")))
+
 
 @pytest.mark.parametrize("explicit", [False, True])
 @pytest.mark.parametrize("declare_pending", [False, True])
+@pytest.mark.parametrize("release", RELEASES)
 @pytest.mark.parametrize(
     "evidence", ["missing", "rejected", "accepted", "accepted-leaf", "partial"]
 )
 async def test_delivery_only_adjustments_require_each_accepted_current_leaf(
-    explicit, declare_pending, evidence
+    release, explicit, declare_pending, evidence
 ):
     raw = _history(adjustments=True)
     raw["receipts"] = []
@@ -74,7 +78,7 @@ async def test_delivery_only_adjustments_require_each_accepted_current_leaf(
     accepted = evidence in {"accepted", "accepted-leaf"}
     if declare_pending:
         owner["pending_adjustment_count"] = int(not accepted)
-    validator = get_named_validator("core/reporting-obligation.json", version="3.2.0-rc.6")
+    validator = get_named_validator("core/reporting-obligation.json", version=release)
     assert validator is not None
     assert list(validator.iter_errors(owner)) == []
 
@@ -148,8 +152,9 @@ async def _load_distinct(raw: dict[str, Any], explicit: bool):
 
 @pytest.mark.parametrize("explicit", [False, True])
 @pytest.mark.parametrize("distinction", ["campaigns", "profile", "identical"])
+@pytest.mark.parametrize("release", RELEASES)
 async def test_ownerless_revisionless_status_does_not_certify_multiple_obligations(
-    explicit, distinction
+    release, explicit, distinction
 ):
     raw = _distinct_histories(2, distinction=distinction)
     status = _with_status(_history())["consumer_statuses"][0]
@@ -160,7 +165,7 @@ async def test_ownerless_revisionless_status_does_not_certify_multiple_obligatio
     ):
         status.pop(key)
     status["consumer_status"] = "obligation_missing"
-    validator = get_named_validator("core/reporting-consumer-status.json", version="3.2.0-rc.6")
+    validator = get_named_validator("core/reporting-consumer-status.json", version=release)
     assert validator is not None
     assert list(validator.iter_errors(status)) == []
     raw["consumer_statuses"] = [status]
@@ -249,8 +254,9 @@ async def test_exact_status_owner_and_revision_binding_cannot_disagree(explicit)
         "accepted_adjustment_receipt_count",
     ],
 )
+@pytest.mark.parametrize("release", RELEASES)
 async def test_absent_optional_count_is_diagnostic_but_contradictory_count_is_rejected(
-    explicit, field
+    release, explicit, field
 ):
     raw = _history(adjustments=True)
     raw["periods"][0]["health"] = "waiting"
@@ -260,7 +266,7 @@ async def test_absent_optional_count_is_diagnostic_but_contradictory_count_is_re
     actual = raw["periods"][0].pop(field)
     # These tier counts are schema-optional; missing evidence is not a false count.
     # Keep the conditional requirements for healthy/complete projections intact.
-    validator = get_named_validator("core/reporting-obligation.json", version="3.2.0-rc.6")
+    validator = get_named_validator("core/reporting-obligation.json", version=release)
     assert validator is not None
     assert list(validator.iter_errors(raw["periods"][0])) == []
     result = evaluate_reporting_ledger(

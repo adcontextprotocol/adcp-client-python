@@ -21,6 +21,7 @@ from adcp.server import ADCPHandler, create_mcp_server, mcp_tools
 from adcp.server.a2a_server import create_a2a_server
 from adcp.validation import schema_loader as loader
 from adcp.validation.schema_validator import validate_request
+from tests._release_lanes import source_only
 
 PINS = ("3.2.0-rc.3", "3.2.0-rc.6", "3.2.0-beta.6")
 
@@ -103,6 +104,7 @@ def count_materializations(monkeypatch):
     return calls
 
 
+@source_only
 @pytest.mark.parametrize("version", PINS)
 def test_repeated_public_schema_construction_materializes_once(monkeypatch, version):
     calls = count_materializations(monkeypatch)
@@ -119,6 +121,7 @@ def test_repeated_public_schema_construction_materializes_once(monkeypatch, vers
     assert list(calls.values()) == [1]
 
 
+@source_only
 def test_public_handler_pins_have_isolated_materializations(monkeypatch):
     calls = count_materializations(monkeypatch)
     saved = {}
@@ -138,6 +141,7 @@ def test_public_handler_pins_have_isolated_materializations(monkeypatch):
     assert len(set(saved.values())) == len(PINS)
 
 
+@source_only
 def test_loader_reset_discards_materializations(monkeypatch):
     calls = count_materializations(monkeypatch)
     first = loader.get_mcp_schema("get_products", "request", version=PINS[1])
@@ -148,6 +152,7 @@ def test_loader_reset_discards_materializations(monkeypatch):
     assert list(calls.values()) == [2]
 
 
+@source_only
 def test_failed_materialization_is_not_cached(monkeypatch):
     original = loader._self_contained_schema
     attempts = 0
@@ -169,6 +174,7 @@ def test_failed_materialization_is_not_cached(monkeypatch):
     assert attempts == 2
 
 
+@source_only
 def test_concurrent_first_callers_share_one_materialization(monkeypatch):
     workers = 8
     ready = threading.Barrier(workers + 1)
@@ -210,6 +216,7 @@ def test_concurrent_first_callers_share_one_materialization(monkeypatch):
     assert attempts == 1
 
 
+@source_only
 def test_pinned_schemas_do_not_copy_superseded_current_models(monkeypatch):
     class SupersededSchema(dict):
         def __deepcopy__(self, memo):
@@ -243,6 +250,7 @@ def test_current_model_fallback_retains_exact_definitions_and_mutation_isolation
     assert canonical(repeated) == snapshot
 
 
+@source_only
 def test_unsupported_public_pin_never_reuses_a_warm_supported_schema():
     public_definitions(PINS[1])
     with pytest.raises(ValueError, match="no bundled AdCP schemas"):
@@ -251,6 +259,7 @@ def test_unsupported_public_pin_never_reuses_a_warm_supported_schema():
     assert unsupported is None
 
 
+@source_only
 @pytest.mark.parametrize("version", PINS)
 @pytest.mark.asyncio
 async def test_mutation_cannot_change_mounted_discovery_registration_or_validation(version):
