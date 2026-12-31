@@ -188,6 +188,25 @@ jobs:
           python -m build --outdir "${RUNNER_TEMP}/release-metadata-dist"
           python -m scripts.ci.check_release_artifacts "${RUNNER_TEMP}/release-metadata-dist"
 
+  # A skipped matrix job reports one check under its unexpanded name, so the
+  # required "Test Python 3.x" checks would never arrive on a documentation-only
+  # PR and it could not merge. Report them here only when the verified scope says
+  # there is no SDK code to test. If the scope job fails, neither job runs and the
+  # required checks stay missing.
+  test-documentation-only:
+    needs: changes
+    if: needs.changes.outputs.run_tests == 'false'
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: No SDK tests needed for a documentation-only change
+        run: echo "CI scope found only documentation changes, so the SDK tests were not run."
+
   pg-conformance:
     needs: changes
     if: needs.changes.outputs.run_postgres == 'true'

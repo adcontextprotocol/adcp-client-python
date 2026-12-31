@@ -13,6 +13,8 @@ import yaml
 
 from scripts.ci import ci_scope
 
+DOCUMENTATION_ONLY_JOB = "test-documentation-only"
+
 
 @pytest.fixture
 def repository(tmp_path: Path) -> tuple[Path, str]:
@@ -306,14 +308,36 @@ def test_every_sdk_lane_uses_verified_scope_and_policy_jobs_always_run() -> None
     for name, job in workflow["jobs"].items():
         if name in policy_jobs:
             assert "needs" not in job
-        elif not name.endswith("required-gate"):
+        elif name != DOCUMENTATION_ONLY_JOB and not name.endswith("required-gate"):
             assert job["needs"] == "changes"
             assert job["if"] == f"needs.changes.outputs.{ci_scope.JOB_GROUPS[name]} == 'true'"
     assert set(ci_scope.JOB_GROUPS) == {
         name
         for name in workflow["jobs"]
-        if name not in policy_jobs and not name.endswith("required-gate")
+        if name not in policy_jobs
+        and name != DOCUMENTATION_ONLY_JOB
+        and not name.endswith("required-gate")
     }
+
+
+def test_documentation_only_changes_report_the_required_python_checks() -> None:
+    """Exactly one of the two jobs reports the "Test Python 3.x" checks."""
+    root = Path(__file__).resolve().parent.parent
+    jobs = yaml.load((root / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)[
+        "jobs"
+    ]
+    real, documentation = jobs["test"], jobs[DOCUMENTATION_ONLY_JOB]
+    assert documentation["name"] == real["name"] == "Test Python ${{ matrix.python-version }}"
+    assert documentation["strategy"]["matrix"] == real["strategy"]["matrix"]
+    # Neither condition holds when the scope job fails or omits its output, so
+    # the required checks stay missing instead of passing untested code.
+    assert documentation["needs"] == real["needs"] == "changes"
+    assert real["if"] == "needs.changes.outputs.run_tests == 'true'"
+    assert documentation["if"] == "needs.changes.outputs.run_tests == 'false'"
+    # Any path outside the documentation list selects the real tests.
+    assert ci_scope.scope_for_paths(["AGENTS.md", "docs/guide.md"]) == ci_scope.Scope()
+    for path in ("src/adcp/client.py", "tests/test_client.py", "docs/conf.py", "README.md"):
+        assert ci_scope.scope_for_paths(["AGENTS.md", path]).run_tests
 
 
 def test_scope_cli_falls_back_to_full_matrix_on_unreadable_metadata(
