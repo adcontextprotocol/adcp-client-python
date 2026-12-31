@@ -70,13 +70,17 @@ async def test_default_sdk_refuses_to_broaden_legacy_category_scope():
     assert caught.value.errors[0].code == "VERSION_UNSUPPORTED"
 
 
-async def test_demo_does_not_accept_categories_on_the_current_contract():
+async def test_demo_leaves_categories_alone_on_the_current_contract(caplog):
     request = legacy_request()
     request.pop("adcp_major_version")
     request["adcp_version"] = "3.2"
-    with pytest.raises(ADCPTaskError) as caught:
-        await caller(demo_policy=True)(request)
-    assert caught.value.errors[0].code == "VALIDATION_ERROR"
+    hook = seller.DEMO_PRE_VALIDATION_HOOKS["sync_governance"]
+    assert hook("sync_governance", request) is request
+    # AdCP 3.2.11 opened the governance agent entry, so the current contract
+    # admits categories as an unknown member. It carries no category scope.
+    response = await caller(demo_policy=True)(request)
+    assert validate_response("sync_governance", response, version="3.2").valid
+    assert "legacy category scope" not in caplog.text
 
 
 async def test_demo_does_not_collapse_multiple_legacy_governance_agents():

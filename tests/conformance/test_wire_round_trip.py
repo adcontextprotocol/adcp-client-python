@@ -98,6 +98,11 @@ REFUSING = frozenset(
         "brand/verify-brand-claims-response.json",
         "core/publisher-property-selector.json",
         "core/reporting-delivery-capabilities.json",
+        # AdCP 3.2.11 opened the reporting scope object, so one unknown key is
+        # schema-valid. The model keeps refusing it: an unrecognized selector
+        # would otherwise become all_media_buys.
+        "core/reporting-delivery-config-state.json",
+        "core/reporting-delivery-config.json",
         "media-buy/change-term.json",
     }
 )

@@ -31,7 +31,7 @@
               "kind",
               "agent_url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -82,7 +82,7 @@
               "verification_modes",
               "max_age_seconds"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         ]
       }
@@ -91,5 +91,5 @@
   "required": [
     "any_of"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

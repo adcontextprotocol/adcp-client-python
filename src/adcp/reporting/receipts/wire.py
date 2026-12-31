@@ -140,9 +140,15 @@ def validate_receipt_results(
             expected = [item["reporting_receipt_id"] for _, item in batch.items]
             valid = valid and ids == (expected if complete else expected[: len(results)])
             for (kind, _), result in zip(batch.items, results):
-                if result["result"] != "failed":
-                    key = "receipt" if kind == "revision_receipt" else "adjustment_receipt"
+                key = "receipt" if kind == "revision_receipt" else "adjustment_receipt"
+                if result["result"] == "failed":
+                    members = {"result", "reporting_receipt_id", "errors"}
+                else:
+                    members = {"result", key}
                     valid = valid and key in result
+                # The published result arms are open. Retained history is ours
+                # alone, so any other member means the record was altered.
+                valid = valid and set(result) <= members
     except (ValueError, TypeError, KeyError):
         valid = False
     if not valid:

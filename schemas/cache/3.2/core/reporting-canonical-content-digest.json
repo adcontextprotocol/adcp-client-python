@@ -36,5 +36,5 @@
     "canonicalization_uri",
     "canonicalization_sha256"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }
