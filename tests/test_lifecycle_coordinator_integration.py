@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import TypeAdapter
 
 from adcp import ADCPClient
 from adcp.compat import (
@@ -25,7 +26,14 @@ from adcp.compat.purchase_continuation import LegacyPurchaseExecution
 from adcp.negotiation import compute_terms_digest
 from adcp.server import ADCPHandler, create_mcp_tools
 from adcp.server.responses import capabilities_response, media_buy_response
-from adcp.types import LegacyCreateMediaBuyRequest, LegacyGetProductsRequest, ListProductsRequest
+from adcp.types import (
+    AcceptProposalResponse,
+    BuyProductsResponse,
+    LegacyCreateMediaBuyRequest,
+    LegacyGetProductsRequest,
+    ListProductsRequest,
+)
+from adcp.validation.schema_loader import get_named_validator
 
 _VECTOR_FILE = (
     Path(__file__).parent
@@ -215,6 +223,36 @@ def _purchase_request(product_id: str) -> dict[str, Any]:
         "start_time": "2099-01-01T00:00:00Z",
         "end_time": "2099-02-01T00:00:00Z",
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "tool, model",
+    [("buy-products", BuyProductsResponse), ("accept-proposal", AcceptProposalResponse)],
+    ids=["buy-products", "accept-proposal"],
+)
+@pytest.mark.parametrize("status", ["completed", "failed", "submitted"])
+async def test_commitment_response_preserves_extensions(tool: str, model: Any, status: str) -> None:
+    """Exercise each concrete response wrapper, including the shared allOf arms."""
+    if status == "completed":
+        payload = await _LifecycleHandler("3.2").buy_products(_purchase_request("product-1"))
+    elif status == "failed":
+        payload = {"status": status, "errors": [{"code": "INVALID_REQUEST", "message": "invalid"}]}
+    else:
+        payload = {"status": status, "task_id": "task-1"}
+
+    validator = get_named_validator(f"media-buy/{tool}-response.json")
+    assert validator is not None
+    payload["ext"] = {"example": {"nested": True}}
+    validator.validate(payload)
+    # 3.2.7 closes these arms. Probe each additional field as soon as the
+    # pinned schema admits it, independently of the generated model's config.
+    for key, value in {"adcp_version": "3.2", "future_field": {"nested": True}}.items():
+        if validator.is_valid({**payload, key: value}):
+            payload[key] = value
+
+    response = TypeAdapter(model).validate_json(json.dumps(payload))
+    assert response.model_dump_as_received() == payload
 
 
 @pytest.mark.asyncio

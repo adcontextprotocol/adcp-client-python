@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 # Add examples dir to path so the storyboard adopter modules import.
 _EXAMPLES = Path(__file__).parent.parent / "examples"
@@ -290,6 +291,61 @@ async def test_finalize_commits_proposal(
     assert record is not None
     assert record.state == ProposalState.COMMITTED
     assert record.expires_at is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "action, proposal_id, root",
+    [
+        ("include", "missing", {}),
+        ("finalize", PROPOSAL_ID, {}),
+        (
+            "finalize",
+            PROPOSAL_ID,
+            {"scope": "proposal", "action": "finalize", "proposal_id": "other"},
+        ),
+    ],
+    ids=["missing-proposal", "empty-root", "conflicting-id"],
+)
+async def test_proposal_dispatch_respects_outer_fields(
+    handler: PlatformHandler,
+    action: str,
+    proposal_id: str,
+    root: dict[str, str],
+) -> None:
+    """An extension called root must never bypass lookup or redirect finalization."""
+    from adcp.types import GetProductsRequest
+    from adcp.validation.schema_loader import get_named_validator
+
+    entry = {"scope": "proposal", "proposal_id": proposal_id, "action": action}
+    validator = get_named_validator("media-buy/get-products-request.json")
+    assert validator is not None
+    validator.validate({"buying_mode": "refine", "refine": [entry]})
+    payload = {"buying_mode": "refine", "refine": [{**entry, "root": root}]}
+    if not validator.is_valid(payload):
+        # The 3.2.7 schema still forbids extra refinement fields.
+        with pytest.raises(ValidationError) as exc:
+            GetProductsRequest.model_validate(payload)
+        assert any(
+            e["type"] == "extra_forbidden" and e["loc"][-1] == "root" for e in exc.value.errors()
+        )
+        return
+
+    req = GetProductsRequest.model_validate(payload)
+    assert req.model_dump_as_received() == payload
+    await _seed_draft(handler)
+    if action == "include":
+        with pytest.raises(AdcpError) as error:
+            await handler.get_products(req, ToolContext())
+        assert error.value.code == "PROPOSAL_NOT_FOUND"
+        assert error.value.field == "refine[0].proposal_id"
+        return
+
+    result = await handler.get_products(req, ToolContext())
+    response = result if isinstance(result, dict) else result.model_dump(mode="json")
+    assert response["proposals"][0]["proposal_status"] == "committed"
+    assert response["proposals"][0]["proposal_id"] == proposal_id
+    assert response["refinement_applied"][0]["proposal_id"] == proposal_id
 
 
 @pytest.mark.asyncio

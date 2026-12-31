@@ -21,11 +21,11 @@ default settings, and compares the result to the input under JCS.
 
 Two tiers. A schema whose bytes the protocol binds
 (:data:`_round_trip.DIGEST_COVERED`, :data:`_round_trip.ECHO_COVERED`) must
-round-trip with no difference of any class. Every other schema may show only
-the classes named in :data:`ACCEPTED`, each with the reason it remains and the
-issue that tracks it; the set only shrinks, and a class that stops occurring
-must be deleted from it. A class outside ``ACCEPTED`` — a rewritten URL,
-datetime, UUID or email, a changed value, a changed shape — fails anywhere.
+round-trip with no difference of any class. For other schemas, :data:`ACCEPTED`
+lists the allowed differences. Only schemas in :data:`KNOWN_FIELD_DROPS`
+may additionally lose fields. Both sets shrink as defects are
+fixed. A rewritten URL, datetime, UUID or email, a changed value or a changed
+shape fails anywhere.
 """
 
 from __future__ import annotations
@@ -49,11 +49,6 @@ ACCEPTED: dict[str, str] = {
     # optional default off the dump; until then, dump as received
     # (``exclude_unset=True``) to recover the bytes.
     "default_emitted": "the generator materializes schema defaults on dump (#1613)",
-    # ``extra='ignore'`` drops a property the pinned model does not declare,
-    # and a union arm declares only its own properties while the schema's arm
-    # admits its siblings'. No digest-covered schema is affected at this pin;
-    # the hazard is a newer-spec field inside one. #1614.
-    "field_dropped": "unknown and sibling-arm properties are dropped (#1614)",
     # ``model_dump()`` without ``by_alias`` writes ``field_schema`` for
     # ``$schema`` and ``pass_`` for ``pass``; the SDK's own wire paths pass
     # ``by_alias=True``. #1615.
@@ -62,6 +57,18 @@ ACCEPTED: dict[str, str] = {
     # admits it; on the Python side ``None`` means "not supplied". #1615.
     "null_dropped": "exclude_none drops an admitted explicit null (#1615)",
 }
+
+#: Unknown and sibling-arm fields lost to ``extra="ignore"`` (#1614). Only these
+#: schemas may lose fields. Remove each entry as its model is fixed.
+KNOWN_FIELD_DROPS = frozenset(
+    {
+        "core/localized-creative-asset.json",
+        "core/product-format-declaration.json",
+        "core/signal-pricing-option.json",
+        "core/vendor-pricing-option.json",
+        "extensions/extension-meta.json",
+    }
+)
 
 #: Schemas whose bytes the protocol binds. Under ``model_dump_as_received``
 #: no difference of any class; under the default dump no rewrite, no dropped
@@ -190,15 +197,16 @@ def test_bound_object_is_never_rewritten_by_the_default_dump(schema: str) -> Non
 def test_schema_round_trips_or_declares_its_differences(schema: str) -> None:
     """Every difference belongs to a class this SDK declares, with its reason."""
     graded, _refusals = _graded(schema)
-    undeclared = [d for _, differences in graded for d in differences if d.kind not in ACCEPTED]
+    allowed = set(ACCEPTED)
+    if schema in KNOWN_FIELD_DROPS:
+        allowed.add("field_dropped")
+    undeclared = [d for _, differences in graded for d in differences if d.kind not in allowed]
     assert not undeclared, "\n".join(
         [
             f"{len(undeclared)} rewrite(s) of a class this SDK does not declare ({schema}):",
             *(f"  {d.describe()}" for d in undeclared[:20]),
             "",
-            "A wire value the model did not change must dump as received. Either fix the",
-            "type (see adcp.types._wire) or, for a new class of difference, add it to",
-            "tests/conformance/test_wire_round_trip.py ACCEPTED with its reason.",
+            "Check the generated model and its extra-field policy for lost wire values.",
         ]
     )
 
@@ -214,7 +222,7 @@ def test_every_accepted_class_still_occurs() -> None:
     assert not unknown, f"ACCEPTED names classes the sweep does not produce: {unknown}"
 
 
-def test_dump_as_received_leaves_only_unknown_fields() -> None:
+def test_dump_as_received_only_drops_fields_in_known_schemas() -> None:
     """The explicit "as received" dump recovers everything but what the model never held.
 
     ``AdCPBaseModel.model_dump_as_received`` leaves off unset defaults, keeps
@@ -222,17 +230,20 @@ def test_dump_as_received_leaves_only_unknown_fields() -> None:
     a property the model dropped on input (#1614). This is the path a verifier
     uses to recompute a digest over a parsed object today.
     """
-    residue: dict[str, set[str]] = defaultdict(set)
+    dropped: set[str] = set()
+    unexpected: list[str] = []
     for schema in SCHEMAS:
         for document, _ in _graded(schema)[0]:
             if document.origin == "variant":
                 continue
             for d in rt.round_trip(document, as_received=True)[0]:
-                residue[d.kind].add(schema)
-    unexpected = {
-        kind: sorted(schemas) for kind, schemas in residue.items() if kind != "field_dropped"
-    }
-    assert not unexpected, f"dump-as-received residue beyond dropped fields: {unexpected}"
+                if d.kind == "field_dropped" and schema in KNOWN_FIELD_DROPS:
+                    dropped.add(schema)
+                else:
+                    unexpected.append(d.describe())
+    assert not unexpected, "\n".join(unexpected[:20])
+    fixed = sorted(KNOWN_FIELD_DROPS - dropped)
+    assert not fixed, f"schemas that no longer drop fields: {fixed}; delete from KNOWN_FIELD_DROPS"
 
 
 def test_refusing_schemas_are_declared() -> None:
