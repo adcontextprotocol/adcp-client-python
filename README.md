@@ -114,6 +114,26 @@ from adcp.server.test_controller import TestControllerStore
 serve(MySeller(), name="my-seller", test_controller=MyStore())
 ```
 
+If your sandbox server registers its own MCP tools or A2A skills, advertise
+the scenarios your store implements and dispatch `comply_test_controller`
+directly. Pass `validate_schema=True` for wire requests, as the SDK transports do.
+
+```python
+from adcp.server import handle_test_controller, list_test_controller_scenarios
+
+scenarios = list_test_controller_scenarios(MyStore)
+store = MyStore()
+
+async def comply_test_controller(params, context):
+    return await handle_test_controller(
+        store, params, context=context, account_resolver=accounts.resolve, validate_schema=True
+    )
+```
+
+Use your own account resolver (`accounts.resolve` above) to verify the caller's account. The sandbox
+gate rejects live accounts with `FORBIDDEN`. The read-only `list_scenarios`
+probe returns the same names as the helper without requiring sandbox access.
+
 Each skill file in [`skills/`](skills/) contains the complete pattern, response shapes, and validation loop for coding agents (Claude, Codex) to generate passing servers.
 
 Decisioning sellers can choose SDK or platform ownership of property-list
