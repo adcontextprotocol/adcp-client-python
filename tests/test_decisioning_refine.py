@@ -160,7 +160,15 @@ def test_refinement_applied_product_scope_echoes_product_id() -> None:
 
 
 def test_refinement_applied_proposal_scope_echoes_proposal_id() -> None:
+    from adcp.validation import validate_request
+
     req = _refine_request_proposal_scope("prop_xyz")
+    # On open refinement arms a buyer can send a field named root. The
+    # projection must still use the scope and proposal ID on the entry itself.
+    payload = req.model_dump_as_received()
+    payload["refine"][0]["root"] = {}
+    if validate_request("get_products", payload).valid:
+        req = type(req).model_validate(payload)
     outcomes = [RefinementOutcome(status="unable", notes="not available in inventory")]
     out = build_refinement_applied(req.refine or [], outcomes)
     inner = out[0]
