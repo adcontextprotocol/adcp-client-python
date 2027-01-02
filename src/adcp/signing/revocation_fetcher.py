@@ -139,7 +139,7 @@ class RevocationListFreshnessError(Exception):
 class FetchResult:
     """Output of a successful revocation-list fetch.
 
-    ``body`` is the raw JWS document — compact string or general-JSON
+    ``body`` is the raw JWS document — compact string or JSON-serialization
     dict. ``etag`` / ``last_modified`` capture server-side freshness
     hints for the next conditional request. ``not_modified=True``
     indicates a 304 response; in that case ``body`` is unused and the

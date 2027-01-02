@@ -313,6 +313,11 @@ from adcp.signing.revocation_fetcher import (
     async_default_revocation_list_fetcher,
     default_revocation_list_fetcher,
 )
+from adcp.signing.revocation_publisher import (
+    async_sign_revocation_list,
+    build_revocation_list,
+    sign_revocation_list,
+)
 from adcp.signing.signer import (
     SignedHeaders,
     async_sign_request,
@@ -487,6 +492,7 @@ __all__ = [
     "async_default_revocation_list_fetcher",
     "async_resolve_agent",
     "async_sign_request",
+    "async_sign_revocation_list",
     "averify_detached_jws",
     "averify_jws_document",
     "b64url_decode",
@@ -497,6 +503,7 @@ __all__ = [
     "build_capability_cache_key",
     "build_ip_pinned_transport",
     "build_ip_pinned_transport2",
+    "build_revocation_list",
     "build_signature_base",
     "BrandDomainValidationError",
     "canonicalize_authority",
@@ -532,6 +539,7 @@ __all__ = [
     "same_registrable_domain",
     "same_development_brand_domain",
     "sign_request",
+    "sign_revocation_list",
     "sign_signature_base",
     "signing_profile_for_adcp_version",
     "sign_standard_webhook",

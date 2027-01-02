@@ -138,6 +138,27 @@ def parse_general_json_jws(doc: dict[str, Any]) -> tuple[str, str, bytes]:
     return b64_header, b64_payload, signature
 
 
+def parse_json_jws(doc: dict[str, Any]) -> tuple[str, str, bytes]:
+    """Parse a JWS in either JSON serialization, flattened or general.
+
+    The flattened form (RFC 7515 section 7.2.2) is the one the AdCP
+    specification shows for revocation lists. It is the general form with a
+    single signature moved to the top level, so both share one parser. A
+    document carrying ``signature`` and ``signatures`` is ambiguous and is
+    refused, as the RFC requires.
+    """
+    if isinstance(doc, dict) and "signature" in doc:
+        if "signatures" in doc:
+            raise JwsMalformedError(
+                "JWS JSON document must not have both 'signature' and 'signatures'"
+            )
+        if "payload" not in doc:
+            raise JwsMalformedError("JWS flattened JSON document must have a 'payload'")
+        entry = {"protected": doc.get("protected"), "signature": doc["signature"]}
+        doc = {"payload": doc["payload"], "signatures": [entry]}
+    return parse_general_json_jws(doc)
+
+
 def _validate_header(
     b64_protected: str,
     *,
@@ -159,9 +180,7 @@ def _validate_header(
 
     typ = header.get("typ")
     if typ != expected_typ:
-        raise JwsMalformedError(
-            f"JWS typ {typ!r} does not match expected {expected_typ!r}"
-        )
+        raise JwsMalformedError(f"JWS typ {typ!r} does not match expected {expected_typ!r}")
 
     crit = header.get("crit")
     if crit is not None and (not isinstance(crit, list) or len(crit) > 0):
@@ -289,7 +308,7 @@ def verify_jws_document(
     expected_typ: str,
     allowed_algs: frozenset[str] = ALLOWED_JWS_ALGS,
 ) -> dict[str, Any]:
-    """Parse a JWS (compact string or general-JSON dict) and verify in one call.
+    """Parse a JWS (compact string or JSON dict) and verify in one call.
 
     Dispatches to the right parser based on the input shape, then calls
     :func:`verify_detached_jws`. Returns the verified payload dict.
@@ -297,10 +316,10 @@ def verify_jws_document(
     if isinstance(doc, str):
         b64_header, b64_payload, signature = parse_compact_jws(doc)
     elif isinstance(doc, dict):
-        b64_header, b64_payload, signature = parse_general_json_jws(doc)
+        b64_header, b64_payload, signature = parse_json_jws(doc)
     else:
         raise JwsMalformedError(
-            "JWS document must be a compact string or JSON general-serialization object"
+            "JWS document must be a compact string or JSON-serialization object"
         )
     return verify_detached_jws(
         b64_protected=b64_header,
@@ -327,10 +346,10 @@ async def averify_jws_document(
     if isinstance(doc, str):
         b64_header, b64_payload, signature = parse_compact_jws(doc)
     elif isinstance(doc, dict):
-        b64_header, b64_payload, signature = parse_general_json_jws(doc)
+        b64_header, b64_payload, signature = parse_json_jws(doc)
     else:
         raise JwsMalformedError(
-            "JWS document must be a compact string or JSON general-serialization object"
+            "JWS document must be a compact string or JSON-serialization object"
         )
     return await averify_detached_jws(
         b64_protected=b64_header,
@@ -355,6 +374,7 @@ __all__ = [
     "averify_jws_document",
     "parse_compact_jws",
     "parse_general_json_jws",
+    "parse_json_jws",
     "verify_detached_jws",
     "verify_jws_document",
 ]
