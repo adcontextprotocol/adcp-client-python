@@ -26,7 +26,8 @@ def authorize(tmp_path: Path):
         if step.get("name") == "Authorize mutation-capable trigger"
     )
     stub = tmp_path / "gh"
-    stub.write_text("""#!/usr/bin/env bash
+    stub.write_text(
+        """#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\\n' "$*" >> "$API_CALLS"
 [[ "$GH_TOKEN" == fixture-token ]]
@@ -39,7 +40,8 @@ if [[ "$API_STATUS" != 200 ]]; then
   exit 1
 fi
 printf '%s' "$API_RESPONSE" | jq -r "$4"
-""")
+"""
+    )
     stub.chmod(0o755)
     calls = tmp_path / "calls"
 
@@ -132,11 +134,12 @@ def test_triage_authorization_and_reactions_use_job_token() -> None:
 def test_dispatch_uses_repository_scoped_app_and_job_reaction_token() -> None:
     config = workflow("slash-command-dispatch.yml")
     job = config["jobs"]["dispatch"]
+    assert job["environment"] == {"name": "automation", "deployment": False}
     mint, dispatch = job["steps"]
     assert mint["id"] == "app-token"
     assert mint["with"] == {
-        "app-id": "${{ secrets.IPR_APP_ID }}",
-        "private-key": "${{ secrets.IPR_APP_PRIVATE_KEY }}",
+        "app-id": "${{ secrets.SECRETARIAT_APP_ID }}",
+        "private-key": "${{ secrets.SECRETARIAT_APP_PRIVATE_KEY }}",
         "owner": "${{ github.repository_owner }}",
         "repositories": "adcp-client-python",
         "permission-contents": "write",

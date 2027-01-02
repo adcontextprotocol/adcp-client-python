@@ -13,7 +13,7 @@ name: Claude Issue Triage
 # capped) — the routine's prompt treats anything inside the fence as
 # untrusted content.
 #
-# Required repo secrets:
+# Required secrets, in the `automation` environment:
 #   CLAUDE_ROUTINE_TRIAGE_URL    — full /fire URL including routine ID
 #   CLAUDE_ROUTINE_TRIAGE_TOKEN  — bearer token for that routine
 #
@@ -41,6 +41,9 @@ jobs:
   fire-routine:
     name: Fire triage routine
     runs-on: ubuntu-latest
+    environment:
+      name: automation
+      deployment: false
     timeout-minutes: 3
     # Three trigger paths, each with its own gate:
     #   - issues.opened/reopened    → skip bot-opened issues; skip

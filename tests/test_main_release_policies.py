@@ -76,7 +76,7 @@ class PolicyAPI(policies.GitHub):
         assert method == "GET" and body is None, "policy must not write any evidence"
         self.reads.append(path)
         prefix = f"/repos/{policies.LEDGER_REPOSITORY}"
-        if path == prefix + "/git/ref/heads/main":
+        if path == prefix + "/git/ref/heads/ipr-ledger":
             return {"object": {"type": "commit", "sha": LEDGER_SHA}}
         assert path == prefix + f"/contents/signatures/ipr-signatures.json?ref={LEDGER_SHA}"
         return {

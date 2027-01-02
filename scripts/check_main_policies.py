@@ -79,6 +79,7 @@ class GitHub:
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER_REPOSITORY = "adcontextprotocol/adcp"
+LEDGER_BRANCH = "ipr-ledger"
 # Last published source before the guarded release path. This immutable floor
 # never follows a tag or moves forward automatically: every subsequent main
 # integration is checked again, including the complete staged foundation stack.
@@ -247,7 +248,7 @@ def conventional(
 
 def signatures(api: GitHub) -> tuple[str, dict[int, dict[str, Any]]]:
     remote = f"/repos/{LEDGER_REPOSITORY}"
-    ref = api.request(remote + "/git/ref/heads/main")
+    ref = api.request(remote + f"/git/ref/heads/{LEDGER_BRANCH}")
     sha = ref["object"]["sha"]
     require(ref["object"]["type"] == "commit" and SHA.fullmatch(sha), "invalid ledger revision")
     blob = api.request(remote + f"/contents/signatures/ipr-signatures.json?ref={sha}")

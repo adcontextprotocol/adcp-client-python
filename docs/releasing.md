@@ -49,8 +49,9 @@ One-time setup:
   `adcontextprotocol`, repository `adcp-client-python`, workflow
   `release-publish.yml`, and environment `release-publish`. The
   `adcp-reporting-storage` project needs the same (see below).
-- Keep the existing `IPR_APP_ID` and `IPR_APP_PRIVATE_KEY` secrets available to
-  `release-please.yml`.
+- Keep `IPR_APP_PRIVATE_KEY` in the `release` environment, with `main` and
+  `next` as its deployment branches. `release-please.yml` and
+  `release-please-next.yml` use it. `IPR_APP_ID` is an organization secret.
   The App needs repository contents and pull-request write access.
 
 ## adcp-reporting-storage

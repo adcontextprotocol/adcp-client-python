@@ -9,6 +9,11 @@ name: AI PR Review (Ladon)
 #
 # pull_request_target (not pull_request) is required on a public repo so that PRs
 # from forks can access the App token and Anthropic key.
+#
+# Required secrets:
+#   SECRETARIAT_APP_ID           - organization secret
+#   SECRETARIAT_APP_PRIVATE_KEY  - in the `automation` environment
+#   ANTHROPIC_API_KEY            - in the `automation` environment
 
 on:
   pull_request_target:
@@ -22,6 +27,9 @@ jobs:
   code_review:
     if: github.actor != 'dependabot[bot]' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    environment:
+      name: automation
+      deployment: false
     timeout-minutes: 20
     permissions:
       contents: read

@@ -68,7 +68,7 @@ jobs:
       - name: Lint workflows
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
         with:
-          version: 1.7.7
+          version: 1.7.12
           shellcheck: false
           # actionlint v1.7.x predates GitHub's `queue: max` concurrency
           # syntax. Keep linting every other workflow field until its parser
