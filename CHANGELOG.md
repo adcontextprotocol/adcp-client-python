@@ -192,6 +192,24 @@
   change public consumer defaults. See
   [format-kind migration](docs/canonical-format-kinds-migration.md).
 
+## [9.8.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v9.7.1...v9.8.0) (2027-01-02)
+
+
+### Features
+
+* **server:** expose test controller dispatch and scenario discovery ([#2202](https://github.com/adcontextprotocol/adcp-client-python/issues/2202)) ([8fc8e34](https://github.com/adcontextprotocol/adcp-client-python/commit/8fc8e3455d10b43db9de3bcc90bc65ab20e22345)), closes [#2195](https://github.com/adcontextprotocol/adcp-client-python/issues/2195)
+
+
+### Bug Fixes
+
+* **compat:** preserve installment collection identity on downgrade ([#1903](https://github.com/adcontextprotocol/adcp-client-python/issues/1903)) ([09e0299](https://github.com/adcontextprotocol/adcp-client-python/commit/09e029922f696f2dccd158b4f5ea9350b32052d3))
+* **reporting-storage:** batch status checkpoint updates under the account lock ([#2099](https://github.com/adcontextprotocol/adcp-client-python/issues/2099)) ([97b1a41](https://github.com/adcontextprotocol/adcp-client-python/commit/97b1a41724cecbcea993af7e3e2886dfae0ea433))
+* **reporting-storage:** defer deadline sweeps on busy account locks ([#2104](https://github.com/adcontextprotocol/adcp-client-python/issues/2104)) ([4b60576](https://github.com/adcontextprotocol/adcp-client-python/commit/4b605766bac9c6a00222d5d32275d13543a90f7f))
+* **reporting:** stop superseded obligations at cutover ([#2081](https://github.com/adcontextprotocol/adcp-client-python/issues/2081)) ([1edae3f](https://github.com/adcontextprotocol/adcp-client-python/commit/1edae3fb5af878b78b7250cbb9127af2df60c6cf))
+* **server:** pass HTTP request context to compliance controllers ([#1830](https://github.com/adcontextprotocol/adcp-client-python/issues/1830)) ([b13d15f](https://github.com/adcontextprotocol/adcp-client-python/commit/b13d15fb2363b09f3db0366c078a4925f78542bb))
+* **server:** refuse with FORBIDDEN in the test controller sandbox gate ([#2198](https://github.com/adcontextprotocol/adcp-client-python/issues/2198)) ([f22f642](https://github.com/adcontextprotocol/adcp-client-python/commit/f22f6429188ca4dde62b3e173c9bf8270146c4b7))
+* **signing:** accept a bodyless signed request without content-digest ([#2191](https://github.com/adcontextprotocol/adcp-client-python/issues/2191)) ([39b5de6](https://github.com/adcontextprotocol/adcp-client-python/commit/39b5de6e5d3fb33477615bb1aae4c82772c38542))
+
 ## [9.7.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v9.7.0...v9.7.1) (2026-11-22)
 
 
