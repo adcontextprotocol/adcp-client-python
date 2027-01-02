@@ -26,6 +26,7 @@ from adcp.signing.jws import (
     JwsUnknownKeyError,
     parse_compact_jws,
     parse_general_json_jws,
+    parse_json_jws,
     verify_jws_document,
 )
 
@@ -214,6 +215,35 @@ def test_general_json_jws_round_trip_verifies() -> None:
         expected_typ=EXPECTED_TYP,
     )
     assert verified == PAYLOAD_JSON
+
+
+def test_flattened_json_jws_round_trip_verifies() -> None:
+    jwk, key = _ed25519_jwk_and_key()
+    header = {"alg": "EdDSA", "kid": jwk["kid"], "typ": EXPECTED_TYP}
+    token = _sign_compact(header, PAYLOAD_JSON, jws_alg="EdDSA", private_key=key)
+    protected, payload, signature = token.split(".")
+    doc = {"protected": protected, "payload": payload, "signature": signature}
+
+    verified = verify_jws_document(doc, jwks_resolver=_resolver_for(jwk), expected_typ=EXPECTED_TYP)
+    assert verified == PAYLOAD_JSON
+
+    tampered = {**doc, "payload": b64url_encode(b'{"version":2}')}
+    with pytest.raises(JwsSignatureInvalidError):
+        verify_jws_document(tampered, jwks_resolver=_resolver_for(jwk), expected_typ=EXPECTED_TYP)
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"protected": "h", "signature": "cw"},
+        {"payload": "cA", "signature": "cw"},
+        {"payload": "cA", "protected": 1, "signature": "cw"},
+        {"payload": "cA", "protected": "h", "signature": "cw", "signatures": []},
+    ],
+)
+def test_malformed_flattened_json_is_refused(doc: dict[str, object]) -> None:
+    with pytest.raises(JwsMalformedError):
+        parse_json_jws(doc)
 
 
 # -- verify_detached_jws: negative cases --------------------------------

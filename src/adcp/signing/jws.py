@@ -210,6 +210,27 @@ def parse_general_json_jws(doc: dict[str, Any]) -> tuple[str, str, bytes]:
     return parse_compact_jws(f"{entry['protected']}.{doc['payload']}.{entry['signature']}")
 
 
+def parse_json_jws(doc: dict[str, Any]) -> tuple[str, str, bytes]:
+    """Parse a JWS in either JSON serialization, flattened or general.
+
+    The flattened form (RFC 7515 section 7.2.2) is the one the AdCP
+    specification shows for revocation lists. It is the general form with a
+    single signature moved to the top level, so both share one parser. A
+    document carrying ``signature`` and ``signatures`` is ambiguous and is
+    refused, as the RFC requires.
+    """
+    if isinstance(doc, dict) and "signature" in doc:
+        if "signatures" in doc:
+            raise JwsMalformedError(
+                "JWS JSON document must not have both 'signature' and 'signatures'"
+            )
+        if "payload" not in doc:
+            raise JwsMalformedError("JWS flattened JSON document must have a 'payload'")
+        entry = {"protected": doc.get("protected"), "signature": doc["signature"]}
+        doc = {"payload": doc["payload"], "signatures": [entry]}
+    return parse_general_json_jws(doc)
+
+
 def _validate_header(
     b64_protected: str,
     *,
@@ -354,10 +375,8 @@ def _parse_document(doc: str | dict[str, Any]) -> tuple[str, str, bytes]:
     if isinstance(doc, str):
         return parse_compact_jws(doc)
     if isinstance(doc, dict):
-        return parse_general_json_jws(doc)
-    raise JwsMalformedError(
-        "JWS document must be a compact string or JSON general-serialization object"
-    )
+        return parse_json_jws(doc)
+    raise JwsMalformedError("JWS document must be a compact string or JSON-serialization object")
 
 
 def verify_jws_document(
@@ -367,7 +386,7 @@ def verify_jws_document(
     expected_typ: str,
     allowed_algs: frozenset[str] = ALLOWED_JWS_ALGS,
 ) -> dict[str, Any]:
-    """Parse a JWS (compact string or general-JSON dict) and verify in one call.
+    """Parse a JWS (compact string or JSON dict) and verify in one call.
 
     Dispatches to the right parser based on the input shape, then calls
     :func:`verify_detached_jws`. Returns the verified payload dict.
@@ -419,6 +438,7 @@ __all__ = [
     "averify_jws_document",
     "parse_compact_jws",
     "parse_general_json_jws",
+    "parse_json_jws",
     "verify_detached_jws",
     "verify_jws_document",
 ]

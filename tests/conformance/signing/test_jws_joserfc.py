@@ -510,12 +510,11 @@ def test_unprotected_header_is_ignored() -> None:
         _verify(doc, jwk)
 
 
-def test_flattened_json_rejected() -> None:
+def test_flattened_json_accepted() -> None:
     jwk, key = _ed25519()
     b64_header, b64_payload, b64_signature = _sign(key).split(".")
     doc = {"payload": b64_payload, "protected": b64_header, "signature": b64_signature}
-    with pytest.raises(JwsMalformedError, match="must have"):
-        _verify(doc, jwk)
+    assert _verify(doc, jwk) == PAYLOAD
 
 
 # -- size -----------------------------------------------------------------

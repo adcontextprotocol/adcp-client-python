@@ -401,6 +401,31 @@ Two JWKS publishes plus a signer cutover:
 3. **Grace period.** Hold both kids in the JWKS for at least **2× the max validity window** (10 minutes with the default 300-second window). Reasoning: one window for the last request you signed under the old kid to reach its `expires`, plus one window for its replay-cache entry to age out so you can't distinguish a real replay from a drained entry. Add operational headroom on top (1–2× the deploy cadence of your slowest counterparty) so in-flight retries under the old kid still verify.
 4. **Remove the old kid.** Publish a JWKS with only the new kid.
 
+### Publishing your revocation list
+
+Serve one signed list at `/.well-known/governance-revocations.json` on the origin that hosts your `brand.json`:
+
+```python
+from adcp.signing import build_revocation_list, sign_revocation_list
+
+
+@app.get("/.well-known/governance-revocations.json")
+def revocations() -> Response:
+    payload = build_revocation_list(
+        "https://seller.example.com",
+        revoked_kids=store.all_revoked_key_ids(),
+    )
+    body = sign_revocation_list(
+        payload, private_key=active_key, key_id="seller-2026-02", alg="ed25519"
+    )
+    return Response(body, media_type="application/jose")
+```
+
+- Include every key you have ever revoked. Dropping one from a later list makes it trusted again.
+- Sign with a current key from the same JWKS. Signing with a revoked key raises `ValueError`, so add the new key before you revoke your only one.
+- Readers poll every 15 minutes by default. Set `interval_seconds` between 60 and 1800 to change that.
+- If your key is in a KMS, use `await async_sign_revocation_list(payload, provider=...)`.
+
 ### Compromise rotation
 
 Ordering is different — the old kid must stop being trusted *before* anything else happens, because during routine step 1 ("publish both"), counterparties still accept signatures under the old kid for the full JWKS-propagation window:
