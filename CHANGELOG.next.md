@@ -7,6 +7,20 @@
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 
+## [10.7.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.6.1...v10.7.0) (2027-01-02)
+
+
+### Features
+
+* **server:** expose test controller dispatch and scenario discovery ([#2203](https://github.com/adcontextprotocol/adcp-client-python/issues/2203)) ([f3cd0c2](https://github.com/adcontextprotocol/adcp-client-python/commit/f3cd0c2d4a552d6b572bd1b831bbaaf18537d259)), closes [#2195](https://github.com/adcontextprotocol/adcp-client-python/issues/2195)
+
+
+### Bug Fixes
+
+* **reporting-storage:** batch baseline checkpoint updates under the account lock ([#2182](https://github.com/adcontextprotocol/adcp-client-python/issues/2182)) ([ab6516e](https://github.com/adcontextprotocol/adcp-client-python/commit/ab6516edc1c9f313fb761cc8801acc4aa5b0f1c0))
+* **server:** refuse with FORBIDDEN in the test controller sandbox gate ([#2199](https://github.com/adcontextprotocol/adcp-client-python/issues/2199)) ([4e210f5](https://github.com/adcontextprotocol/adcp-client-python/commit/4e210f587f47a9509dbacca17bb9b64cff4563ff))
+* **signing:** accept a bodyless signed request without content-digest ([#2192](https://github.com/adcontextprotocol/adcp-client-python/issues/2192)) ([53d52f8](https://github.com/adcontextprotocol/adcp-client-python/commit/53d52f851170113be86170fe013e6bd2681d2a86))
+
 ## [10.6.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.6.0...v10.6.1) (2026-12-27)
 
 
