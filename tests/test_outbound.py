@@ -138,6 +138,7 @@ def origin(tls_files: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Itera
 
     server = Server(("127.0.0.1", 0), Handler)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(cert_path, key_path)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     state.url = f"https://localhost:{server.server_port}/hook"
