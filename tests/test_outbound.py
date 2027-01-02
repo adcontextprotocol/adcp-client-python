@@ -97,6 +97,14 @@ def origin(tls_files: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Itera
     # Honoured by ssl.create_default_context(), which the pinned transports use,
     # so the certificate is verified rather than verification being turned off.
     monkeypatch.setenv("SSL_CERT_FILE", cert_path)
+    # The server listens on IPv4 only, and some machines list ::1 first for localhost.
+    resolve = socket.getaddrinfo
+    monkeypatch.setattr(
+        "socket.getaddrinfo",
+        lambda host, *args, **kwargs: resolve(
+            "127.0.0.1" if host == "localhost" else host, *args, **kwargs
+        ),
+    )
     state = Origin("")
 
     class Handler(BaseHTTPRequestHandler):
