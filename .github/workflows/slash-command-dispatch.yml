@@ -7,8 +7,9 @@ name: Slash Command Dispatch
 #   - Reactions on the triggering comment (eyes on ack, +1 on success, -1 on fail)
 #   - Clean separation: this workflow routes, downstream handlers do the work
 #
-# Required repo secrets:
-#   IPR_APP_ID / IPR_APP_PRIVATE_KEY — existing AAO IPR Bot App installation.
+# Required secrets:
+#   SECRETARIAT_APP_ID           — organization secret
+#   SECRETARIAT_APP_PRIVATE_KEY  — in the `automation` environment
 # The repository-scoped App token needs contents:write for dispatch and
 # pull-requests:read for PR context. The job token adds comment reactions.
 #
@@ -27,6 +28,9 @@ jobs:
   dispatch:
     name: Dispatch slash command
     runs-on: ubuntu-latest
+    environment:
+      name: automation
+      deployment: false
     timeout-minutes: 2
     # Mint credentials only for human-authored /triage command candidates.
     if: >-
@@ -38,8 +42,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          app-id: ${{ secrets.IPR_APP_ID }}
-          private-key: ${{ secrets.IPR_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.SECRETARIAT_APP_ID }}
+          private-key: ${{ secrets.SECRETARIAT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: adcp-client-python
           permission-contents: write

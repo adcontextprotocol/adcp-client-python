@@ -1,18 +1,25 @@
 name: IPR Agreement
 
-# Checks signatures against the central ledger in adcontextprotocol/adcp.
-# Executable code is checked out at an immutable reviewed commit, separately
-# from the mutable main-branch ledger that receives signature records.
+# Checks signatures against the central ledger, which is kept on the
+# `ipr-ledger` branch of adcontextprotocol/adcp. Executable code is checked out
+# at an immutable reviewed commit, separately from the mutable ledger branch
+# that receives signature records.
+#
+# `check` reads the ledger and posts the `IPR Policy / Signature` status for a
+# pull request. `record` adds a signature to the ledger when the author comments
+# with the sign phrase.
 #
 # Action refs are pinned to immutable SHAs. Update them in a dedicated PR by
 # verifying the SHA against the upstream release tag, reviewing release notes,
-# and running actionlint. Update the pinned IPR code commit only after reviewing
-# the callable implementation and scripts at that adcontextprotocol/adcp commit.
+# and running actionlint. Update the pinned IPR code commit, in both jobs, only
+# after reviewing the callable implementation and scripts at that
+# adcontextprotocol/adcp commit.
 #
-# Required repo secrets:
-#   IPR_APP_ID           — AAO IPR Bot GitHub App ID
-#   IPR_APP_PRIVATE_KEY  — GitHub App private key PEM
-# Rotation/setup: governance/ipr-bot-setup.md
+# Required secrets, for `record` only:
+#   IPR_APP_ID           — AAO IPR Bot GitHub App ID, an organization secret
+#   IPR_APP_PRIVATE_KEY  — GitHub App private key PEM, in the `ipr-ledger`
+#                          environment
+# Rotation/setup: governance/ipr-bot-setup.md in adcontextprotocol/adcp
 
 on:
   issue_comment:
@@ -23,12 +30,14 @@ on:
 # Do not serialize this workflow with a repository-wide concurrency group.
 # GitHub keeps at most one pending run in a group and cancels older pending
 # runs, which can leave their required IPR status unpublished. The job-level
-# queue below serializes events for one PR without blocking unrelated PRs.
+# queue below serializes events for one PR without blocking unrelated PRs. Both
+# jobs use the same group name.
 
 jobs:
   check:
+    if: github.event_name == 'pull_request_target'
     concurrency:
-      group: adcp-ipr-${{ github.event.pull_request.number || github.event.issue.number }}
+      group: adcp-ipr-${{ github.event.pull_request.number }}
       # Retain both synchronize and signature events instead of replacing an
       # older pending run; the order matters for the final signature status.
       queue: max
@@ -38,16 +47,67 @@ jobs:
       statuses: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: >-
-      github.event_name == 'pull_request_target' ||
-      (github.event_name == 'issue_comment' &&
-       github.event.issue.pull_request != null &&
-       contains(github.event.comment.body, 'I have read the IPR Policy'))
     steps:
       # SECURITY: do not add a checkout of the caller repo to this job. The
-      # App token + caller's GITHUB_TOKEN both live in this job's env; a step
-      # that runs PR-head code (npm scripts, builds, or any caller workspace
-      # executable) would expose them to attacker-controlled code.
+      # caller's GITHUB_TOKEN lives in this job's env; a step that runs PR-head
+      # code (npm scripts, builds, or any caller workspace executable) would
+      # expose it to that code.
+      - name: Checkout reviewed IPR executable code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: adcontextprotocol/adcp
+          ref: 9dda42cc7832054e3689eebcb9b2bed7875f110d
+          token: ${{ github.token }}
+          path: .ipr-code
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout central IPR ledger
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: adcontextprotocol/adcp
+          ref: ipr-ledger
+          token: ${{ github.token }}
+          path: .ipr-ledger
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+
+      - name: Check IPR signature
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LEDGER_DIR: ${{ github.workspace }}/.ipr-ledger
+          CODE_DIR: ${{ github.workspace }}/.ipr-code
+        run: |
+          set -euo pipefail
+          node "$CODE_DIR/scripts/ipr/check-and-record.mjs"
+
+  record:
+    # The script checks the exact phrase; this filter keeps other comments from
+    # starting a runner.
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      contains(github.event.comment.body, 'I have read the IPR Policy')
+    environment:
+      name: ipr-ledger
+      deployment: false
+    concurrency:
+      group: adcp-ipr-${{ github.event.issue.number }}
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # SECURITY: do not add a checkout of the caller repo to this job. The
+      # App token and the caller's GITHUB_TOKEN both live here.
       - name: Mint AAO IPR Bot installation token
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -62,7 +122,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: adcontextprotocol/adcp
-          ref: 82a671607c92945f0fec513c4375af583fdea914
+          ref: 9dda42cc7832054e3689eebcb9b2bed7875f110d
           token: ${{ github.token }}
           path: .ipr-code
           fetch-depth: 1
@@ -72,7 +132,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: adcontextprotocol/adcp
-          ref: main
+          ref: ipr-ledger
           token: ${{ steps.app-token.outputs.token }}
           path: .ipr-ledger
           fetch-depth: 1
@@ -83,7 +143,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check and record IPR signature
+      - name: Record IPR signature
         env:
           GITHUB_TOKEN: ${{ github.token }}
           LEDGER_DIR: ${{ github.workspace }}/.ipr-ledger
